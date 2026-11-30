@@ -1,0 +1,108 @@
+hash,offset,span,exact_name,hashed_string,declared_type,nominal_width,span_status,legacy_alias,evidence
+2654BE7C,4,4,AudioPreset,AudioPreset.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER
+9C32CF82,8,4,CarpetMaterial,CarpetMaterial s32,s32,4,equal,,CRC32_EXACT_3_0_3_HEADER
+690E3379,12,4,ClothGroup,ClothGroup.hshCstringRef,hshCstringRef,4,equal,cloth_group_reference,CRC32_EXACT_3_0_3_HEADER
+A6B1A7FD,16,4,Color1,Color1.hshCstringRef,hshCstringRef,4,equal,color1_reference,CRC32_EXACT_3_0_3_HEADER
+B7CCCD84,20,4,Color2,Color2.hshCstringRef,hshCstringRef,4,equal,color2_reference,CRC32_EXACT_3_0_3_HEADER
+0E0ACF95,24,4,DebugFtrSeries,DebugFtrSeries.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER
+F8316716,28,4,Depth,Depth f32,f32,4,equal,,CRC32_EXACT_3_0_3_HEADER
+43507F0D,32,4,DragSE,DragSE.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER
+D7F212EA,36,4,FossilSet,FossilSet.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER
+9AF292FA,40,4,,,,,unresolved,,UNKNOWN
+C187C516,44,4,Height,Height f32,f32,4,equal,,CRC32_EXACT_3_0_3_HEADER
+F1246E5F,48,4,ItemAct,ItemAct.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER
+DAF0238C,52,4,ItemCatalogType,ItemCatalogType.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER
+A9BED6BF,56,4,,,,,unresolved,,UNKNOWN
+8900B8A0,60,4,ItemDailyCategory,ItemDailyCategory.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER
+DB1A2F07,64,4,ItemFrom,ItemFrom.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER
+F44FAB3B,68,4,,,,,unresolved,,UNKNOWN
+094E5AF8,72,4,,,,,unresolved,,UNKNOWN
+F80E9FEE,76,4,ItemGender,ItemGender.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER
+F17F8753,80,4,ItemHHACategory,ItemHHACategory.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER
+16A66E06,84,4,ItemHHAPart,ItemHHAPart.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER
+05639AB0,88,4,ItemHHASeason,ItemHHASeason.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER
+059D1682,92,4,ItemHHASet,ItemHHASet.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER
+A7C79784,96,4,ItemHHASituation1,ItemHHASituation1.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER
+B6BAFDFD,100,4,ItemHHASituation2,ItemHHASituation2.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER
+D61205D0,104,4,ItemHHATheme,ItemHHATheme.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER
+7B2FDFC1,108,4,ItemHobbyType,ItemHobbyType.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER
+5270EB75,112,4,ItemKind,ItemKind.hshCstringRef,hshCstringRef,4,equal,base_kind_label_crc32,CRC32_EXACT_3_0_3_HEADER
+9DCEA17E,116,4,ItemLayout,ItemLayout.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER
+A69385C1,120,4,ItemLightColor,ItemLightColor.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER
+7DCD5BE1,124,4,,,,,unresolved,,UNKNOWN
+70E19913,128,4,ItemMailAttachCategory,ItemMailAttachCategory.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER
+348D7B06,132,4,ItemMenu,ItemMenu.hshCstringRef,hshCstringRef,4,equal,menu_icon_reference,CRC32_EXACT_3_0_3_HEADER
+5032EF59,136,4,ItemMessageCategory,ItemMessageCategory.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER
+164A5F24,140,4,,,,,unresolved,,UNKNOWN
+9BA040C2,144,4,,,,,unresolved,,UNKNOWN
+AA6A39C6,148,4,ItemNpcFtrActionType,ItemNpcFtrActionType.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER
+D9855B4E,152,4,ItemNpcFtrWatchType,ItemNpcFtrWatchType.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER
+A812E496,156,4,ItemNpcReactionGenreType,ItemNpcReactionGenreType.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER
+EFFADAB6,160,4,ItemNpcReactionThemeType,ItemNpcReactionThemeType.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER
+BF80F575,164,4,ItemNpcRoomLayoutLimit,ItemNpcRoomLayoutLimit.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER
+EAD62C46,168,4,ItemNpcRoomReplaceCategory,ItemNpcRoomReplaceCategory.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER
+263C3CED,172,4,,,,,unresolved,,UNKNOWN
+BA4FD546,176,4,ItemOrderSale,ItemOrderSale.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER
+7724BF93,180,4,ItemOutfitInfo,ItemOutfitInfo.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER
+9FEB9DA6,184,4,ItemPlayerTopsBottomsForm,ItemPlayerTopsBottomsForm.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER
+510F21DC,188,4,ItemPriorityPlace,ItemPriorityPlace.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER
+5504464E,192,4,ItemRandomColorGroup,ItemRandomColorGroup.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER
+EA9FC92A,196,4,ItemRegionFilter,ItemRegionFilter.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER
+E06FB090,200,4,ItemSize,ItemSize.hshCstringRef,hshCstringRef,4,equal,size_reference,CRC32_EXACT_3_0_3_HEADER
+28297660,204,4,ItemUICategory,ItemUICategory.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER
+8221388C,208,4,ItemUIFurnitureCategory,ItemUIFurnitureCategory.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER
+010D74A6,212,4,ItemUnitIcon,ItemUnitIcon.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER
+D65F862B,216,4,LampType,LampType.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER
+9A3FB47C,220,4,LocalWindType,LocalWindType.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER
+85C63B71,224,4,NpcFtrWatchPos,NpcFtrWatchPos f32,f32,4,equal,,CRC32_EXACT_3_0_3_HEADER
+8392798C,228,4,NpcGender,NpcGender.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER
+60C99A5E,232,4,NpcOutfit,NpcOutfit.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER
+041C3234,236,4,OutfitSE,OutfitSE.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER
+718B024D,240,4,Price,Price s32,s32,4,equal,Price s32,CRC32_EXACT_3_0_3_HEADER
+B662662C,244,4,RideHeight,RideHeight f32,f32,4,equal,,CRC32_EXACT_3_0_3_HEADER
+0E6CA0D4,248,4,Seasonality,Seasonality.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER
+F676C9F8,252,4,,,,,unresolved,,UNKNOWN
+E1BF0894,256,4,WallPlaceType,WallPlaceType.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER
+5C1C3044,260,2,BridgeTypeId,BridgeTypeId u16,u16,2,equal,,CRC32_EXACT_3_0_3_HEADER
+20812562,262,2,,,,,unresolved,,UNKNOWN
+02169DC7,264,2,ColorGroupSortId,ColorGroupSortId u16,u16,2,equal,ColorGroupSortId u16,CRC32_EXACT_3_0_3_HEADER
+BCF5D17A,266,2,DiyRecipeID,DiyRecipeID s16,s16,2,equal,,CRC32_EXACT_3_0_3_HEADER
+BEE071DA,268,2,FakeArtConvertId,FakeArtConvertId u16,u16,2,equal,,CRC32_EXACT_3_0_3_HEADER
+C833B068,270,2,FloorTableId,FloorTableId u16,u16,2,equal,,CRC32_EXACT_3_0_3_HEADER
+9EC34ED4,272,2,,,,,unresolved,,UNKNOWN
+9BD046A2,274,2,ItemShareTextureUniqueID,ItemShareTextureUniqueID u16,u16,2,equal,,CRC32_EXACT_3_0_3_HEADER
+CB5EB33F,276,2,RemakeID,RemakeID s16,s16,2,equal,RemakeID s16,CRC32_EXACT_3_0_3_HEADER
+BFBA247C,278,2,SlopeTableId,SlopeTableId u16,u16,2,equal,,CRC32_EXACT_3_0_3_HEADER
+54706054,280,2,UniqueID,UniqueID u16,u16,2,equal,UniqueID u16,CRC32_EXACT_3_0_3_HEADER
+0F9F6747,282,2,WallTableId,WallTableId u16,u16,2,equal,,CRC32_EXACT_3_0_3_HEADER
+E8C448B2,284,7,AITagBitRankA,AITagBitRankA u8,u8,1,different_preserve_full_span,,CRC32_EXACT_3_0_3_HEADER
+FA71E75C,291,7,AITagBitRankB,AITagBitRankB u8,u8,1,different_preserve_full_span,,CRC32_EXACT_3_0_3_HEADER
+42CD8039,298,7,AITagBitRankC,AITagBitRankC u8,u8,1,different_preserve_full_span,,CRC32_EXACT_3_0_3_HEADER
+12D4D7A6,305,7,AITagBitRankS,AITagBitRankS u8,u8,1,different_preserve_full_span,,CRC32_EXACT_3_0_3_HEADER
+622C3346,312,1,CanHide,CanHide u8,u8,1,equal,,CRC32_EXACT_3_0_3_HEADER
+FD415A4C,313,1,CanNotLookFace,CanNotLookFace u8,u8,1,equal,,CRC32_EXACT_3_0_3_HEADER
+E4697080,314,1,CaptureClosetIcon,CaptureClosetIcon u8,u8,1,equal,,CRC32_EXACT_3_0_3_HEADER
+0489D102,315,1,,,,,unresolved,,UNKNOWN
+E24D9B0E,316,1,CaptureDiyIcon,CaptureDiyIcon u8,u8,1,equal,,CRC32_EXACT_3_0_3_HEADER
+B91EA6C2,317,1,CaptureDoorOrnamentIcon,CaptureDoorOrnamentIcon u8,u8,1,equal,,CRC32_EXACT_3_0_3_HEADER
+F179F796,318,1,,,,,unresolved,,UNKNOWN
+E65DF243,319,1,CaptureFtrIcon,CaptureFtrIcon u8,u8,1,equal,,CRC32_EXACT_3_0_3_HEADER
+116F007F,320,1,CaptureGardeningIcon,CaptureGardeningIcon u8,u8,1,equal,,CRC32_EXACT_3_0_3_HEADER
+FC275E86,321,32,CapturePreset,CapturePreset string32,string32,32,equal,item_kind_label,CRC32_EXACT_3_0_3_HEADER
+D862189A,353,1,DefaultSwitch,DefaultSwitch u8,u8,1,equal,,CRC32_EXACT_3_0_3_HEADER
+147E658D,354,1,FrontSwitch,FrontSwitch u8,u8,1,equal,,CRC32_EXACT_3_0_3_HEADER
+A4DB9685,355,1,HasJmp,HasJmp u8,u8,1,equal,,CRC32_EXACT_3_0_3_HEADER
+4B97CDAB,356,1,,,,,unresolved,,UNKNOWN
+6B0589C4,357,1,,,,,unresolved,,UNKNOWN
+BEA3E8B8,358,1,IsSwingFtr,IsSwingFtr u8,u8,1,equal,,CRC32_EXACT_3_0_3_HEADER
+3CDA3274,359,1,ItemHHADirection,ItemHHADirection u8,u8,1,equal,,CRC32_EXACT_3_0_3_HEADER
+B8CC232C,360,64,ItemName,ItemName string64,string64,64,equal,ItemName string64,CRC32_EXACT_3_0_3_HEADER
+805CDABB,424,1,ItemReleaseVersion,ItemReleaseVersion u8,u8,1,equal,,CRC32_EXACT_3_0_3_HEADER
+3FEBC642,425,50,Label,Label string50,string50,50,equal,internal_name,CRC32_EXACT_3_0_3_HEADER
+DEB3F8DC,475,1,NpcDefaultSwitch,NpcDefaultSwitch u8,u8,1,equal,,CRC32_EXACT_3_0_3_HEADER
+48EF0398,476,64,ResName,ResName string64,string64,64,equal,ResName string64,CRC32_EXACT_3_0_3_HEADER
+86EFA036,540,1,RumbleForEdit,RumbleForEdit u8,u8,1,equal,,CRC32_EXACT_3_0_3_HEADER
+B5677509,541,1,,,,,unresolved,,UNKNOWN
+0EB7FA40,542,1,ToiletType,ToiletType u8,u8,1,equal,,CRC32_EXACT_3_0_3_HEADER
+7404EBB3,543,1,TouchRumble,TouchRumble u8,u8,1,equal,,CRC32_EXACT_3_0_3_HEADER
+49CC96D0,544,4,ValidEffect,ValidEffect u8,u8,1,different_preserve_full_span,,CRC32_EXACT_3_0_3_HEADER

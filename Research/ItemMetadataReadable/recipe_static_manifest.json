@@ -1,0 +1,11 @@
+{
+  "source_path": "UnPack/1/Bcsv/RecipeCraftParam.csv",
+  "source_blob": "88107c688891515b070ae753915503a869bd7913",
+  "recipes": 924,
+  "material_slots": 1809,
+  "empty_slots": 3735,
+  "known_recipe_fields": 14,
+  "known_itemparam_aliases": 14,
+  "typed_itemparam_crc_matches": 6,
+  "runtime_verified": false
+}
