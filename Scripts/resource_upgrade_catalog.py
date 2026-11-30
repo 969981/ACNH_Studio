@@ -103,7 +103,7 @@ def build(old,root,version,out):
             items[uid]={"id":uid,"res_name":r[RES],"original_kind":r[KIND],"base_kind":base,"kind_evidence":evidence}
         db.executemany("INSERT INTO item VALUES(?,?,?,?,?)",((r["id"],r["res_name"],r["original_kind"],r["base_kind"],r["kind_evidence"]) for r in items.values()))
         npcs,npc_sources=npc_identity_rows(tables)
-        db.executemany("INSERT INTO npc VALUES(?,?,?,?,?)",((r["res_name"],r["npc_type"],r["source_index"],r["npc_key"]) for r in npcs.values()))
+        db.executemany("INSERT INTO npc(res_name,npc_type,source_index,npc_key) VALUES(?,?,?,?)",((r["res_name"],r["npc_type"],r["source_index"],r["npc_key"]) for r in npcs.values()))
         db.executemany("INSERT INTO npc_source VALUES(?,?,?)",((r["res_name"],r["table_name"],r["row_index"]) for r in npc_sources))
         counts["npc_identities"]=len(npcs)
         counts["npc_source_rows"]=len(npc_sources)
