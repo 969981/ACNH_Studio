@@ -1,0 +1,13 @@
+{
+  "source": "969981/ACNH_Resources",
+  "commit": "48f6c579c52ad3a4fe1d12957b0e3060f2244d76",
+  "blobs": {
+    "Scripts/resource_upgrade_catalog.py": "c0b6f10a09c336cd920173c31c54d2715affb3a6",
+    "Scripts/resource_upgrade_msbt.py": "2313b2298defbf446566383b1a8a08cad50839e3",
+    "Scripts/resource_upgrade_records.py": "98f05a7c677e67670af6d2fb5d2aa0522f4929ad",
+    "Scripts/acnh303_r77_build_native_catalog.py": "d8aba84a8c14c6d772191c628b5f62c898017b67",
+    "Scripts/acnh303_r75_original_message_npc_audit.py": "cf2a6522c5cec5cd2d9df73a2c96b83b4a78d947",
+    "Scripts/acnh303_r74_metadata_stack_research.py": "94b1883127daf513eae8aee9a39337b63f2ed34b",
+    "docs/ACNH303_R74_R75_ORIGINAL_ITEM_NPC_METADATA_AND_LANGUAGES.md": "e4d9863abb370138f9b67cd72281c6806109c50c"
+  }
+}
