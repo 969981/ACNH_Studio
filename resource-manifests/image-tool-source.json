@@ -1,0 +1,13 @@
+{
+  "source": "969981/ACNH_Resources",
+  "commit": "48f6c579c52ad3a4fe1d12957b0e3060f2244d76",
+  "blobs": {
+    "Scripts/resource_upgrade_images.py": "954d832e53dcfd3b15853a9812893aafd8f5b458",
+    "Scripts/acnh303_babybed_texture_export.py": "8eb2dd4558e6b52033f356597010087ba343823f",
+    "Scripts/acnh303_assets.py": "8223c9746e411981928d9c94163ea60ff855062d",
+    "Scripts/acnh303_media_l3.py": "5f2385212e8f008bb45857fdbfff37fe98be3f43",
+    "Scripts/probe_acnh_babybed_textures.py": "dd72415e25b9828bd439f9568316a32fee467377",
+    "docs/ACNH303_R69_R73_ALL_FOUR_ORIGINAL_ICON_FAMILIES.md": "b1cee698d2c78fb6f2cc49c155ff8ae8ce683845",
+    "docs/ACNH303_ROM_VILLAGER_PHOTO_EXTRACTION.md": "4bf9ee907eb290b485e1ddc5b810990a5c6bb160"
+  }
+}
