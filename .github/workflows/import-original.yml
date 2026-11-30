@@ -1,0 +1,35 @@
+name: Import ACNH 3.0.3 original resources
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/import-original.yml']
+permissions:
+  contents: write
+concurrency:
+  group: acnh-original-303
+  cancel-in-progress: false
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Prepare resumable resource branch
+        shell: bash
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if git ls-remote --exit-code --heads origin resource/acnh-3.0.3; then
+            git fetch --depth=1 origin resource/acnh-3.0.3
+            git switch -c resource/acnh-3.0.3 FETCH_HEAD
+          else
+            git switch -c resource/acnh-3.0.3
+          fi
+      - name: Archive and verify
+        run: python Scripts/import_studio_resources.py --destination . --publish-branch resource/acnh-3.0.3
