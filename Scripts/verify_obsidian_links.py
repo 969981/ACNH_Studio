@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]/"docs"
 notes={p.stem:p for p in root.glob("*.md")}
-studio={name:p for name,p in notes.items() if re.match(r"^\d\d-",name)}
+studio={name:p for name,p in notes.items() if re.match(r"^(0[0-9]|10)-",name)}
 errors=[]
 for name,path in studio.items():
     body=path.read_text(encoding="utf-8")

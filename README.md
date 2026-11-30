@@ -1,8 +1,10 @@
 # ACNH Studio resource pipeline
 
+Obsidian vault: open `docs/` as a vault and start with [00-Home](docs/00-Home.md). Original Markdown reference snapshots are preserved.
+
 Source: [ACNH_Resources 3.0.3](https://github.com/969981/ACNH_Resources/tree/48f6c579c52ad3a4fe1d12957b0e3060f2244d76), pinned by commit. See [original archive](docs/STUDIO_ORIGINAL_RESOURCES.md) and [upstream technical reference](docs/ACNH_RESOURCE_UPGRADE_GUIDE.md).
 
-The main branch contains parsers. Original bytes are imported into the separate `resource/acnh-3.0.3` branch in verified batches; only its final complete manifest establishes full coverage. Combine the two branches after verification to run locally. Neither a queued workflow nor an incomplete branch is a release.
+The main branch contains parsers, the Obsidian knowledge base and selected verified decoded data. Historical converted files (actual PNG/CSV/JSON/SQLite and supporting evidence) are being archived to `resource/converted-3.0.3`; its complete manifest is required before claiming archive completion. Original bytes are imported into the separate `resource/acnh-3.0.3` branch in verified batches; only its final complete manifest establishes full coverage. Combine the two branches after verification to run locally. Neither a queued workflow nor an incomplete branch is a release.
 
 Windows:
 
