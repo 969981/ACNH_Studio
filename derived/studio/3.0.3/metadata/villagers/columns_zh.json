@@ -1,0 +1,298 @@
+[
+  {
+    "column": "npc_type",
+    "description_zh": "NPC 类型"
+  },
+  {
+    "column": "source_index",
+    "description_zh": "原版行索引"
+  },
+  {
+    "column": "res_name",
+    "description_zh": "原版资源名称"
+  },
+  {
+    "column": "npc_key",
+    "description_zh": "普通村民原版名称键"
+  },
+  {
+    "column": "unique_id",
+    "description_zh": "原版编号"
+  },
+  {
+    "column": "unique_id_hex",
+    "description_zh": "编号十六进制"
+  },
+  {
+    "column": "birth_month",
+    "description_zh": "生日月份"
+  },
+  {
+    "column": "birth_day",
+    "description_zh": "生日日期（日）"
+  },
+  {
+    "column": "birthday",
+    "description_zh": "生日（月-日）"
+  },
+  {
+    "column": "race_code",
+    "description_zh": "种族原版编码"
+  },
+  {
+    "column": "race_zh",
+    "description_zh": "种族中文说明（译名）"
+  },
+  {
+    "column": "race_row_indices",
+    "description_zh": "种族表原版行号"
+  },
+  {
+    "column": "npc_looks",
+    "description_zh": "原版性格分组"
+  },
+  {
+    "column": "npc_looks_index",
+    "description_zh": "原版性格索引"
+  },
+  {
+    "column": "personality_zh",
+    "description_zh": "常用性格中文译名"
+  },
+  {
+    "column": "gender_group",
+    "description_zh": "原版 boy/girl 分组"
+  },
+  {
+    "column": "gender_zh",
+    "description_zh": "性别分组中文说明"
+  },
+  {
+    "column": "hobby_candidate",
+    "description_zh": "爱好候选枚举"
+  },
+  {
+    "column": "hobby_zh",
+    "description_zh": "爱好候选中文译名"
+  },
+  {
+    "column": "collaboration_type_raw",
+    "description_zh": "联动分组原始值"
+  },
+  {
+    "column": "collaboration_zh",
+    "description_zh": "联动分组中文说明"
+  },
+  {
+    "column": "initial_live_raw",
+    "description_zh": "初始居住相关标记"
+  },
+  {
+    "column": "initial_remake_id",
+    "description_zh": "初始改造 ID"
+  },
+  {
+    "column": "initial_tops_id",
+    "description_zh": "初始上衣 ID"
+  },
+  {
+    "column": "initial_umbrella_id",
+    "description_zh": "初始雨伞 ID"
+  },
+  {
+    "column": "rain_hat_id_raw",
+    "description_zh": "雨帽候选 ID"
+  },
+  {
+    "column": "rain_wear_id_raw",
+    "description_zh": "雨衣候选 ID"
+  },
+  {
+    "column": "wall_type_raw",
+    "description_zh": "墙面配置原始值"
+  },
+  {
+    "column": "floor_type_raw",
+    "description_zh": "地面配置原始值"
+  },
+  {
+    "column": "smartphone_remake_raw",
+    "description_zh": "手机改造原始值"
+  },
+  {
+    "column": "npc_color_raw",
+    "description_zh": "NPC 颜色原始值"
+  },
+  {
+    "column": "npc_talk_type_raw",
+    "description_zh": "对话类型原始值"
+  },
+  {
+    "column": "bromide_item_id_raw",
+    "description_zh": "照片道具原始 ID"
+  },
+  {
+    "column": "poster_item_id_raw",
+    "description_zh": "海报道具原始 ID"
+  },
+  {
+    "column": "havok_res_name",
+    "description_zh": "物理资源名称"
+  },
+  {
+    "column": "helper_bone_res_name",
+    "description_zh": "辅助骨骼资源名称"
+  },
+  {
+    "column": "source_table",
+    "description_zh": "原版数据表"
+  },
+  {
+    "column": "source_row_offset",
+    "description_zh": "原始记录偏移"
+  },
+  {
+    "column": "source_sha256",
+    "description_zh": "原版文件 SHA256"
+  },
+  {
+    "column": "source_row_sha256",
+    "description_zh": "原版记录 SHA256"
+  },
+  {
+    "column": "can_adopt",
+    "description_zh": "跨岛招募资格（未知）"
+  },
+  {
+    "column": "can_invite_amiibo",
+    "description_zh": "amiibo 邀请资格（未知）"
+  },
+  {
+    "column": "image_candidates_json",
+    "description_zh": "图片候选及来源证据"
+  },
+  {
+    "column": "raw_fields_json",
+    "description_zh": "全部原版哈希字段"
+  },
+  {
+    "column": "raw_field_hex_json",
+    "description_zh": "全部原版字段字节"
+  },
+  {
+    "column": "raw_row_hex",
+    "description_zh": "原版整行字节"
+  },
+  {
+    "column": "name_CNzh",
+    "description_zh": "简体中文名称"
+  },
+  {
+    "column": "name_status_CNzh",
+    "description_zh": "简体中文名称来源状态"
+  },
+  {
+    "column": "name_TWzh",
+    "description_zh": "繁体中文名称"
+  },
+  {
+    "column": "name_status_TWzh",
+    "description_zh": "繁体中文名称来源状态"
+  },
+  {
+    "column": "name_JPja",
+    "description_zh": "日语名称"
+  },
+  {
+    "column": "name_status_JPja",
+    "description_zh": "日语名称来源状态"
+  },
+  {
+    "column": "name_KRko",
+    "description_zh": "韩语名称"
+  },
+  {
+    "column": "name_status_KRko",
+    "description_zh": "韩语名称来源状态"
+  },
+  {
+    "column": "name_USen",
+    "description_zh": "美版英语名称"
+  },
+  {
+    "column": "name_status_USen",
+    "description_zh": "美版英语名称来源状态"
+  },
+  {
+    "column": "name_EUen",
+    "description_zh": "欧版英语名称"
+  },
+  {
+    "column": "name_status_EUen",
+    "description_zh": "欧版英语名称来源状态"
+  },
+  {
+    "column": "name_USes",
+    "description_zh": "美版西语名称"
+  },
+  {
+    "column": "name_status_USes",
+    "description_zh": "美版西语名称来源状态"
+  },
+  {
+    "column": "name_EUes",
+    "description_zh": "欧版西语名称"
+  },
+  {
+    "column": "name_status_EUes",
+    "description_zh": "欧版西语名称来源状态"
+  },
+  {
+    "column": "name_USfr",
+    "description_zh": "美版法语名称"
+  },
+  {
+    "column": "name_status_USfr",
+    "description_zh": "美版法语名称来源状态"
+  },
+  {
+    "column": "name_EUfr",
+    "description_zh": "欧版法语名称"
+  },
+  {
+    "column": "name_status_EUfr",
+    "description_zh": "欧版法语名称来源状态"
+  },
+  {
+    "column": "name_EUde",
+    "description_zh": "德语名称"
+  },
+  {
+    "column": "name_status_EUde",
+    "description_zh": "德语名称来源状态"
+  },
+  {
+    "column": "name_EUit",
+    "description_zh": "意大利语名称"
+  },
+  {
+    "column": "name_status_EUit",
+    "description_zh": "意大利语名称来源状态"
+  },
+  {
+    "column": "name_EUnl",
+    "description_zh": "荷兰语名称"
+  },
+  {
+    "column": "name_status_EUnl",
+    "description_zh": "荷兰语名称来源状态"
+  },
+  {
+    "column": "name_EUru",
+    "description_zh": "俄语名称"
+  },
+  {
+    "column": "name_status_EUru",
+    "description_zh": "俄语名称来源状态"
+  }
+]
