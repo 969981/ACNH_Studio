@@ -1,0 +1,746 @@
+[
+  {
+    "column": "item_id",
+    "description_zh": "原版道具 ID"
+  },
+  {
+    "column": "item_id_hex",
+    "description_zh": "道具 ID 十六进制"
+  },
+  {
+    "column": "internal_name",
+    "description_zh": "内部资源名称"
+  },
+  {
+    "column": "model_name",
+    "description_zh": "原版模型资源名称"
+  },
+  {
+    "column": "original_kind",
+    "description_zh": "原版详细分类标签"
+  },
+  {
+    "column": "base_kind",
+    "description_zh": "基础分类标签"
+  },
+  {
+    "column": "kind_zh",
+    "description_zh": "基础分类中文译名"
+  },
+  {
+    "column": "kind_id",
+    "description_zh": "原版基础分类 ID"
+  },
+  {
+    "column": "kind_crc32",
+    "description_zh": "基础分类标签 CRC32"
+  },
+  {
+    "column": "kind_evidence",
+    "description_zh": "分类关联证据"
+  },
+  {
+    "column": "stack_raw_u16",
+    "description_zh": "堆叠原始无符号 16 位值"
+  },
+  {
+    "column": "stack_raw_s16",
+    "description_zh": "堆叠原始有符号 16 位值"
+  },
+  {
+    "column": "stack_candidate",
+    "description_zh": "静态堆叠上限候选（特殊哨兵为空）"
+  },
+  {
+    "column": "quantity_model",
+    "description_zh": "数量模型（普通堆叠或独立面额等）"
+  },
+  {
+    "column": "nominal_amount",
+    "description_zh": "独立面额标称数量"
+  },
+  {
+    "column": "nominal_unit",
+    "description_zh": "面额计量单位"
+  },
+  {
+    "column": "price_raw_u32",
+    "description_zh": "原版价格字段无符号原值"
+  },
+  {
+    "column": "price_raw_s32",
+    "description_zh": "原版价格字段有符号值（非已证实买卖价）"
+  },
+  {
+    "column": "size_crc32",
+    "description_zh": "名义尺寸标签 CRC32"
+  },
+  {
+    "column": "size_label",
+    "description_zh": "名义尺寸标签"
+  },
+  {
+    "column": "size_id",
+    "description_zh": "原版尺寸 ID"
+  },
+  {
+    "column": "width_tiles",
+    "description_zh": "名义宽度（格）"
+  },
+  {
+    "column": "depth_or_height_tiles",
+    "description_zh": "名义深度或高度（格）"
+  },
+  {
+    "column": "menu_icon_crc32",
+    "description_zh": "菜单图标标签 CRC32"
+  },
+  {
+    "column": "menu_icon_label",
+    "description_zh": "菜单图标标签"
+  },
+  {
+    "column": "menu_icon_id",
+    "description_zh": "菜单图标 ID"
+  },
+  {
+    "column": "cloth_group_raw",
+    "description_zh": "服装组相关原始值"
+  },
+  {
+    "column": "color1_raw",
+    "description_zh": "颜色一相关原始值"
+  },
+  {
+    "column": "color2_raw",
+    "description_zh": "颜色二相关原始值"
+  },
+  {
+    "column": "color_group_sort_raw",
+    "description_zh": "颜色组排序相关原始值"
+  },
+  {
+    "column": "source_row_index",
+    "description_zh": "原版记录行号"
+  },
+  {
+    "column": "source_row_offset",
+    "description_zh": "原版记录字节偏移"
+  },
+  {
+    "column": "source_row_sha256",
+    "description_zh": "原版整行 SHA-256"
+  },
+  {
+    "column": "CanPut",
+    "description_zh": "地面投放资格"
+  },
+  {
+    "column": "CanSetItem",
+    "description_zh": "背包道具设置资格"
+  },
+  {
+    "column": "CanFtr",
+    "description_zh": "家具布置资格"
+  },
+  {
+    "column": "CanBury",
+    "description_zh": "埋入地下资格"
+  },
+  {
+    "column": "CanPlant",
+    "description_zh": "种植资格"
+  },
+  {
+    "column": "CanEat",
+    "description_zh": "食用资格"
+  },
+  {
+    "column": "CanSell",
+    "description_zh": "出售资格"
+  },
+  {
+    "column": "CanSellSimple",
+    "description_zh": "简易出售相关资格"
+  },
+  {
+    "column": "CanGift",
+    "description_zh": "礼物相关资格"
+  },
+  {
+    "column": "CanSetChest",
+    "description_zh": "仓库存放资格"
+  },
+  {
+    "column": "CanSetCloset",
+    "description_zh": "衣柜相关资格"
+  },
+  {
+    "column": "CanSetInTrashBox",
+    "description_zh": "回收箱相关资格"
+  },
+  {
+    "column": "CanPutWallAndFloor",
+    "description_zh": "墙面及地板布置资格"
+  },
+  {
+    "column": "CanNpcPresent",
+    "description_zh": "NPC 赠礼资格"
+  },
+  {
+    "column": "CanNpcBirthdayPresent",
+    "description_zh": "NPC 生日赠礼资格"
+  },
+  {
+    "column": "CanUsePhotoStudio",
+    "description_zh": "摄影工作室相关资格"
+  },
+  {
+    "column": "CantTakeOver",
+    "description_zh": "继承或携带限制标记"
+  },
+  {
+    "column": "IsCollectAchievement",
+    "description_zh": "收集成就相关标记"
+  },
+  {
+    "column": "name_CNzh",
+    "description_zh": "简体中文道具名称"
+  },
+  {
+    "column": "name_status_CNzh",
+    "description_zh": "简体中文名称关联证据状态"
+  },
+  {
+    "column": "name_TWzh",
+    "description_zh": "繁体中文道具名称"
+  },
+  {
+    "column": "name_status_TWzh",
+    "description_zh": "繁体中文名称关联证据状态"
+  },
+  {
+    "column": "name_JPja",
+    "description_zh": "日语道具名称"
+  },
+  {
+    "column": "name_status_JPja",
+    "description_zh": "日语名称关联证据状态"
+  },
+  {
+    "column": "name_KRko",
+    "description_zh": "韩语道具名称"
+  },
+  {
+    "column": "name_status_KRko",
+    "description_zh": "韩语名称关联证据状态"
+  },
+  {
+    "column": "name_USen",
+    "description_zh": "美版英语道具名称"
+  },
+  {
+    "column": "name_status_USen",
+    "description_zh": "美版英语名称关联证据状态"
+  },
+  {
+    "column": "name_EUen",
+    "description_zh": "欧版英语道具名称"
+  },
+  {
+    "column": "name_status_EUen",
+    "description_zh": "欧版英语名称关联证据状态"
+  },
+  {
+    "column": "name_USes",
+    "description_zh": "美版西班牙语道具名称"
+  },
+  {
+    "column": "name_status_USes",
+    "description_zh": "美版西班牙语名称关联证据状态"
+  },
+  {
+    "column": "name_EUes",
+    "description_zh": "欧版西班牙语道具名称"
+  },
+  {
+    "column": "name_status_EUes",
+    "description_zh": "欧版西班牙语名称关联证据状态"
+  },
+  {
+    "column": "name_USfr",
+    "description_zh": "美版法语道具名称"
+  },
+  {
+    "column": "name_status_USfr",
+    "description_zh": "美版法语名称关联证据状态"
+  },
+  {
+    "column": "name_EUfr",
+    "description_zh": "欧版法语道具名称"
+  },
+  {
+    "column": "name_status_EUfr",
+    "description_zh": "欧版法语名称关联证据状态"
+  },
+  {
+    "column": "name_EUde",
+    "description_zh": "德语道具名称"
+  },
+  {
+    "column": "name_status_EUde",
+    "description_zh": "德语名称关联证据状态"
+  },
+  {
+    "column": "name_EUit",
+    "description_zh": "意大利语道具名称"
+  },
+  {
+    "column": "name_status_EUit",
+    "description_zh": "意大利语名称关联证据状态"
+  },
+  {
+    "column": "name_EUnl",
+    "description_zh": "荷兰语道具名称"
+  },
+  {
+    "column": "name_status_EUnl",
+    "description_zh": "荷兰语名称关联证据状态"
+  },
+  {
+    "column": "name_EUru",
+    "description_zh": "俄语道具名称"
+  },
+  {
+    "column": "name_status_EUru",
+    "description_zh": "俄语名称关联证据状态"
+  },
+  {
+    "column": "hash_2654BE7C",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（2654BE7C）"
+  },
+  {
+    "column": "hash_9C32CF82",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（9C32CF82）"
+  },
+  {
+    "column": "hash_690E3379",
+    "description_zh": "服装组相关原始值（690E3379）"
+  },
+  {
+    "column": "hash_A6B1A7FD",
+    "description_zh": "颜色一相关原始值（A6B1A7FD）"
+  },
+  {
+    "column": "hash_B7CCCD84",
+    "description_zh": "颜色二相关原始值（B7CCCD84）"
+  },
+  {
+    "column": "hash_0E0ACF95",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（0E0ACF95）"
+  },
+  {
+    "column": "hash_F8316716",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（F8316716）"
+  },
+  {
+    "column": "hash_43507F0D",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（43507F0D）"
+  },
+  {
+    "column": "hash_D7F212EA",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（D7F212EA）"
+  },
+  {
+    "column": "hash_9AF292FA",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（9AF292FA）"
+  },
+  {
+    "column": "hash_C187C516",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（C187C516）"
+  },
+  {
+    "column": "hash_F1246E5F",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（F1246E5F）"
+  },
+  {
+    "column": "hash_DAF0238C",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（DAF0238C）"
+  },
+  {
+    "column": "hash_A9BED6BF",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（A9BED6BF）"
+  },
+  {
+    "column": "hash_8900B8A0",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（8900B8A0）"
+  },
+  {
+    "column": "hash_DB1A2F07",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（DB1A2F07）"
+  },
+  {
+    "column": "hash_F44FAB3B",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（F44FAB3B）"
+  },
+  {
+    "column": "hash_094E5AF8",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（094E5AF8）"
+  },
+  {
+    "column": "hash_F80E9FEE",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（F80E9FEE）"
+  },
+  {
+    "column": "hash_F17F8753",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（F17F8753）"
+  },
+  {
+    "column": "hash_16A66E06",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（16A66E06）"
+  },
+  {
+    "column": "hash_05639AB0",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（05639AB0）"
+  },
+  {
+    "column": "hash_059D1682",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（059D1682）"
+  },
+  {
+    "column": "hash_A7C79784",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（A7C79784）"
+  },
+  {
+    "column": "hash_B6BAFDFD",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（B6BAFDFD）"
+  },
+  {
+    "column": "hash_D61205D0",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（D61205D0）"
+  },
+  {
+    "column": "hash_7B2FDFC1",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（7B2FDFC1）"
+  },
+  {
+    "column": "hash_5270EB75",
+    "description_zh": "基础分类标签 CRC32（5270EB75）"
+  },
+  {
+    "column": "hash_9DCEA17E",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（9DCEA17E）"
+  },
+  {
+    "column": "hash_A69385C1",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（A69385C1）"
+  },
+  {
+    "column": "hash_7DCD5BE1",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（7DCD5BE1）"
+  },
+  {
+    "column": "hash_70E19913",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（70E19913）"
+  },
+  {
+    "column": "hash_348D7B06",
+    "description_zh": "菜单图标标签 CRC32（348D7B06）"
+  },
+  {
+    "column": "hash_5032EF59",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（5032EF59）"
+  },
+  {
+    "column": "hash_164A5F24",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（164A5F24）"
+  },
+  {
+    "column": "hash_9BA040C2",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（9BA040C2）"
+  },
+  {
+    "column": "hash_AA6A39C6",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（AA6A39C6）"
+  },
+  {
+    "column": "hash_D9855B4E",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（D9855B4E）"
+  },
+  {
+    "column": "hash_A812E496",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（A812E496）"
+  },
+  {
+    "column": "hash_EFFADAB6",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（EFFADAB6）"
+  },
+  {
+    "column": "hash_BF80F575",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（BF80F575）"
+  },
+  {
+    "column": "hash_EAD62C46",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（EAD62C46）"
+  },
+  {
+    "column": "hash_263C3CED",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（263C3CED）"
+  },
+  {
+    "column": "hash_BA4FD546",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（BA4FD546）"
+  },
+  {
+    "column": "hash_7724BF93",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（7724BF93）"
+  },
+  {
+    "column": "hash_9FEB9DA6",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（9FEB9DA6）"
+  },
+  {
+    "column": "hash_510F21DC",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（510F21DC）"
+  },
+  {
+    "column": "hash_5504464E",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（5504464E）"
+  },
+  {
+    "column": "hash_EA9FC92A",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（EA9FC92A）"
+  },
+  {
+    "column": "hash_E06FB090",
+    "description_zh": "尺寸标签 CRC32（E06FB090）"
+  },
+  {
+    "column": "hash_28297660",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（28297660）"
+  },
+  {
+    "column": "hash_8221388C",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（8221388C）"
+  },
+  {
+    "column": "hash_010D74A6",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（010D74A6）"
+  },
+  {
+    "column": "hash_D65F862B",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（D65F862B）"
+  },
+  {
+    "column": "hash_9A3FB47C",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（9A3FB47C）"
+  },
+  {
+    "column": "hash_85C63B71",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（85C63B71）"
+  },
+  {
+    "column": "hash_8392798C",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（8392798C）"
+  },
+  {
+    "column": "hash_60C99A5E",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（60C99A5E）"
+  },
+  {
+    "column": "hash_041C3234",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（041C3234）"
+  },
+  {
+    "column": "hash_718B024D",
+    "description_zh": "原版 Price s32 字段（无符号原值）（718B024D）"
+  },
+  {
+    "column": "hash_B662662C",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（B662662C）"
+  },
+  {
+    "column": "hash_0E6CA0D4",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（0E6CA0D4）"
+  },
+  {
+    "column": "hash_F676C9F8",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（F676C9F8）"
+  },
+  {
+    "column": "hash_E1BF0894",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（E1BF0894）"
+  },
+  {
+    "column": "hash_5C1C3044",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（5C1C3044）"
+  },
+  {
+    "column": "hash_20812562",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（20812562）"
+  },
+  {
+    "column": "hash_02169DC7",
+    "description_zh": "颜色组排序相关原始值（02169DC7）"
+  },
+  {
+    "column": "hash_BCF5D17A",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（BCF5D17A）"
+  },
+  {
+    "column": "hash_BEE071DA",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（BEE071DA）"
+  },
+  {
+    "column": "hash_C833B068",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（C833B068）"
+  },
+  {
+    "column": "hash_9EC34ED4",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（9EC34ED4）"
+  },
+  {
+    "column": "hash_9BD046A2",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（9BD046A2）"
+  },
+  {
+    "column": "hash_CB5EB33F",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（CB5EB33F）"
+  },
+  {
+    "column": "hash_BFBA247C",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（BFBA247C）"
+  },
+  {
+    "column": "hash_54706054",
+    "description_zh": "原版道具 ID（54706054）"
+  },
+  {
+    "column": "hash_0F9F6747",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（0F9F6747）"
+  },
+  {
+    "column": "hash_E8C448B2",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（E8C448B2）"
+  },
+  {
+    "column": "hash_FA71E75C",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（FA71E75C）"
+  },
+  {
+    "column": "hash_42CD8039",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（42CD8039）"
+  },
+  {
+    "column": "hash_12D4D7A6",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（12D4D7A6）"
+  },
+  {
+    "column": "hash_622C3346",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（622C3346）"
+  },
+  {
+    "column": "hash_FD415A4C",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（FD415A4C）"
+  },
+  {
+    "column": "hash_E4697080",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（E4697080）"
+  },
+  {
+    "column": "hash_0489D102",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（0489D102）"
+  },
+  {
+    "column": "hash_E24D9B0E",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（E24D9B0E）"
+  },
+  {
+    "column": "hash_B91EA6C2",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（B91EA6C2）"
+  },
+  {
+    "column": "hash_F179F796",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（F179F796）"
+  },
+  {
+    "column": "hash_E65DF243",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（E65DF243）"
+  },
+  {
+    "column": "hash_116F007F",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（116F007F）"
+  },
+  {
+    "column": "hash_FC275E86",
+    "description_zh": "原版分类标签（FC275E86）"
+  },
+  {
+    "column": "hash_D862189A",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（D862189A）"
+  },
+  {
+    "column": "hash_147E658D",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（147E658D）"
+  },
+  {
+    "column": "hash_A4DB9685",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（A4DB9685）"
+  },
+  {
+    "column": "hash_4B97CDAB",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（4B97CDAB）"
+  },
+  {
+    "column": "hash_6B0589C4",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（6B0589C4）"
+  },
+  {
+    "column": "hash_BEA3E8B8",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（BEA3E8B8）"
+  },
+  {
+    "column": "hash_3CDA3274",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（3CDA3274）"
+  },
+  {
+    "column": "hash_B8CC232C",
+    "description_zh": "原版日文内部名称（B8CC232C）"
+  },
+  {
+    "column": "hash_805CDABB",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（805CDABB）"
+  },
+  {
+    "column": "hash_3FEBC642",
+    "description_zh": "内部资源名（3FEBC642）"
+  },
+  {
+    "column": "hash_DEB3F8DC",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（DEB3F8DC）"
+  },
+  {
+    "column": "hash_48EF0398",
+    "description_zh": "模型资源名称（48EF0398）"
+  },
+  {
+    "column": "hash_86EFA036",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（86EFA036）"
+  },
+  {
+    "column": "hash_B5677509",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（B5677509）"
+  },
+  {
+    "column": "hash_0EB7FA40",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（0EB7FA40）"
+  },
+  {
+    "column": "hash_7404EBB3",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（7404EBB3）"
+  },
+  {
+    "column": "hash_49CC96D0",
+    "description_zh": "原版字段语义未恢复；保留原始值及字节（49CC96D0）"
+  }
+]
