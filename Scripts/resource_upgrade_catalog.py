@@ -43,6 +43,27 @@ def read_tables(old,root):
     return result
 
 
+def npc_identity_rows(tables):
+    """Separate resource identities from all original parameter rows."""
+    npcs = {}
+    sources = []
+    for name,tp in (("NmlNpcParam","normal"),("SpNpcParam","special")):
+        for i,r in enumerate(tables[name][1]):
+            res=r[NPC]
+            if not isinstance(res,str) or not res:
+                raise ValueError("empty NPC ResName")
+            if tp=="normal" and not res.startswith("NpcNml"):
+                raise ValueError("unknown normal NPC ResName scheme")
+            if res in npcs:
+                if tp!="special" or npcs[res]["npc_type"]!=tp:
+                    raise ValueError("duplicate or cross-type NPC ResName: "+res)
+            else:
+                npcs[res]={"res_name":res,"npc_type":tp,"source_index":i,
+                           "npc_key":res[6:].lower() if tp=="normal" else None}
+            sources.append({"res_name":res,"table_name":name,"row_index":i})
+    return npcs,sources
+
+
 def build(old,root,version,out):
     old,root,out=(x.resolve() for x in (old,root,out))
     if any(out.is_relative_to(r) or r.is_relative_to(out) for r in (old,root)):
@@ -60,6 +81,7 @@ def build(old,root,version,out):
         CREATE TABLE bcsv_row(name TEXT REFERENCES bcsv_schema(name), row_index INTEGER, values_json TEXT NOT NULL, raw_row BLOB NOT NULL, PRIMARY KEY(name,row_index));
         CREATE TABLE item(id INTEGER PRIMARY KEY,res_name TEXT NOT NULL,original_kind TEXT NOT NULL,base_kind TEXT,kind_evidence TEXT NOT NULL);
         CREATE TABLE npc(res_name TEXT PRIMARY KEY,npc_type TEXT NOT NULL,source_index INTEGER NOT NULL,npc_key TEXT);
+        CREATE TABLE npc_source(res_name TEXT NOT NULL REFERENCES npc(res_name), table_name TEXT NOT NULL, row_index INTEGER NOT NULL, PRIMARY KEY(table_name,row_index), FOREIGN KEY(table_name,row_index) REFERENCES bcsv_row(name,row_index));
         CREATE TABLE msbt(locale TEXT, member TEXT, text_index INTEGER,label TEXT,text_raw TEXT NOT NULL,text_plain TEXT NOT NULL,malformed_controls INTEGER NOT NULL,PRIMARY KEY(locale,member,text_index));
         CREATE TABLE item_locale(item_id INTEGER REFERENCES item(id),locale TEXT,name TEXT,status TEXT NOT NULL,member TEXT,label TEXT,PRIMARY KEY(item_id,locale));
         CREATE TABLE npc_locale(res_name TEXT REFERENCES npc(res_name),locale TEXT,name TEXT,status TEXT NOT NULL,PRIMARY KEY(res_name,locale));
@@ -80,15 +102,13 @@ def build(old,root,version,out):
             base,evidence=kind_join(r[KIND],kinds)
             items[uid]={"id":uid,"res_name":r[RES],"original_kind":r[KIND],"base_kind":base,"kind_evidence":evidence}
         db.executemany("INSERT INTO item VALUES(?,?,?,?,?)",((r["id"],r["res_name"],r["original_kind"],r["base_kind"],r["kind_evidence"]) for r in items.values()))
-        npcs={}
-        for name,tp in (("NmlNpcParam","normal"),("SpNpcParam","special")):
-            for i,r in enumerate(tables[name][1]):
-                res=r[NPC]
-                if res in npcs: raise ValueError("duplicate NPC ResName")
-                if tp=="normal" and not res.startswith("NpcNml"):
-                    raise ValueError("unknown normal NPC ResName scheme")
-                npcs[res]={"res_name":res,"npc_type":tp,"source_index":i,"npc_key":res[6:].lower() if tp=="normal" else None}
-        db.executemany("INSERT INTO npc VALUES(?,?,?,?)",((r["res_name"],r["npc_type"],r["source_index"],r["npc_key"]) for r in npcs.values()))
+        npcs,npc_sources=npc_identity_rows(tables)
+        db.executemany("INSERT INTO npc VALUES(?,?,?,?,?)",((r["res_name"],r["npc_type"],r["source_index"],r["npc_key"]) for r in npcs.values()))
+        db.executemany("INSERT INTO npc_source VALUES(?,?,?)",((r["res_name"],r["table_name"],r["row_index"]) for r in npc_sources))
+        counts["npc_identities"]=len(npcs)
+        counts["npc_source_rows"]=len(npc_sources)
+        counts["npc_duplicate_source_rows"]=len(npc_sources)-len(npcs)
+        dump(out/"npc.sources.json",npc_sources)
         byname=defaultdict(set); reps=defaultdict(set)
         for r in tables["ItemClothGroup"][1]:
             gid,rep=int(r[ID]),int(r["hash_65503F9F"])
@@ -165,7 +185,7 @@ def build(old,root,version,out):
         assert db.execute("SELECT count(*) FROM npc_locale").fetchone()[0]==len(npcs)*len(LOCALES)
     finally:
         db.close()
-    manifest={"schema":"acnh-native-upgrade-catalog-v1","version":version,"locales":list(LOCALES),
+    manifest={"schema":"acnh-native-upgrade-catalog-v1.1","version":version,"locales":list(LOCALES),
               "counts":dict(counts),"artifacts":{p.name:sha256(p) for p in sorted(out.iterdir()) if p.is_file()},
               "sqlite_integrity":"ok","publication_ready":False,
               "warning":"New schema, not legacy Web14/R82 parity; group names are candidates, raw field types and runtime behaviour not inferred."}
