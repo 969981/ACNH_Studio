@@ -1,0 +1,63 @@
+name: Build bilingual item and villager metadata
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/build-metadata.yml', 'Scripts/publish_metadata.py', 'Scripts/resource_upgrade_*metadata.py', 'metadata/**']
+permissions:
+  contents: write
+concurrency:
+  group: studio-metadata-303
+  cancel-in-progress: false
+jobs:
+  metadata:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 8a1583aa6471898c2cb8523f312515519ddbb065
+          path: raw-input
+          sparse-checkout: |
+            e10617820db06889e1638499478da0de_NCA/1/Bcsv
+            e10617820db06889e1638499478da0de_NCA/1/Message
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 902d2b62054afee413b18057ee8bd13528456e8f
+          path: catalog-input
+          sparse-checkout: derived/studio/3.0.3/catalog
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r Scripts/requirements.txt -r Scripts/requirements-media.txt
+      - name: Build metadata from original bytes
+        run: |
+          rom="$PWD/raw-input/e10617820db06889e1638499478da0de_NCA/1"
+          cat="$PWD/catalog-input/derived/studio/3.0.3/catalog"
+          python -c 'import sys,zstandard,shutil; s=sys.argv[1]; a=open(s+".zst","rb"); b=open(s,"xb"); shutil.copyfileobj(zstandard.ZstdDecompressor().stream_reader(a),b); b.close(); a.close()' "$cat/catalog.sqlite3"
+          out="$RUNNER_TEMP/metadata"
+          mkdir "$out"
+          python Scripts/resource_upgrade_item_metadata.py --old-romfs "$rom" --new-romfs "$rom" --catalog "$cat/catalog.sqlite3" --version 3.0.3 --out "$out/items"
+          python Scripts/resource_upgrade_villager_metadata.py --old-romfs "$rom" --new-romfs "$rom" --catalog "$cat/catalog.sqlite3" --version 3.0.3 --out "$out/villagers"
+          python Scripts/resource_upgrade_full_metadata.py --item "$out/items/item_metadata.sqlite3" --npc "$out/villagers/villager_metadata.sqlite3" --version 3.0.3 --out "$out/full"
+          python Scripts/publish_metadata.py "$out"
+      - name: Commit actual metadata artifacts
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if git ls-remote --exit-code --heads origin resource/metadata-3.0.3; then
+            git fetch --depth=1 origin resource/metadata-3.0.3
+            git switch -c resource/metadata-3.0.3 FETCH_HEAD
+          else
+            git switch -c resource/metadata-3.0.3
+          fi
+          mkdir -p derived/studio/3.0.3/metadata
+          cp -a "$RUNNER_TEMP/metadata/." derived/studio/3.0.3/metadata/
+          git add -- derived/studio/3.0.3/metadata
+          if ! git diff --cached --quiet; then
+            git commit -m 'Archive verified bilingual item and villager metadata CSV JSON SQLite'
+            git push origin HEAD:refs/heads/resource/metadata-3.0.3
+          fi

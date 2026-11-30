@@ -61,8 +61,8 @@ def build(old,root,catalog,out,version,history=None):
         sources=dict(db.execute("SELECT path,sha256 FROM sources"))
         for rel,h in sources.items():
             if sha256(root/rel)!=h:raise ValueError("catalog source drift")
-        names={(t,i,l):(n,s) for t,i,l,n,s in db.execute("SELECT npc_type,source_index,locale,name,status FROM npc_locale")}
-        identities={(t,i):(r,k) for t,i,r,k in db.execute("SELECT npc_type,source_index,res_name,npc_key FROM npc")}
+        names={(t,i,l):(n,s) for t,i,l,n,s in db.execute("SELECT npc.npc_type,npc_source.row_index,npc_locale.locale,npc_locale.name,npc_locale.status FROM npc_source JOIN npc USING(res_name) JOIN npc_locale USING(res_name)")}
+        identities={(t,i):(r,k) for t,i,r,k in db.execute("SELECT npc.npc_type,npc_source.row_index,npc.res_name,npc.npc_key FROM npc_source JOIN npc USING(res_name)")}
     image_index=defaultdict(list);image_rows=[]
     if history:
         h=json.loads(history.read_text("utf-8"))
