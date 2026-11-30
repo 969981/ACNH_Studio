@@ -1,0 +1,35 @@
+{
+  "schema": "acnh303_r80_native_group_names_clothing_join_v1",
+  "version": "3.0.3",
+  "totals": {
+    "item_records": 11178,
+    "original_R77_item_locale_verified": 75712,
+    "original_closet_images_in_Git_corpus": 5480,
+    "item_rows_with_native_closet_image_path": 5422,
+    "item_rows_with_any_native_filename_candidate": 10405,
+    "native_clothing_group_BCSV_rows": 1461,
+    "native_clothing_groups_linked_items": 5164,
+    "native_group_locale_candidate_links": 72296,
+    "exact_ROM_item_ID_locale_links_preserved": 75712,
+    "remaining_item_locale_without_name": 8484,
+    "normal_npc_locale_exact": 5838,
+    "unlinked_clothing_items": 299,
+    "ambiguous_clothing_items": 4,
+    "counts": {
+      "exact_ResName_without_trailing_variant_digits": 3710,
+      "new_locale_candidate": 72296,
+      "no_exact_native_clothing_group": 299,
+      "original_representative_item_id": 1454,
+      "multiple_native_group_ids": 4,
+      "typed_group_MSBT_missing": 9
+    }
+  },
+  "sqlite_zstd": "assets/evidence/rom-database/r80-acnh303-multilingual-clothing-enriched.sqlite3.zst",
+  "uncompressed_sqlite_bytes": 172425216,
+  "sqlite_sha256": "d5817c7756c7a450a18a6556b5d469175d9823a7f233f7ec708c1f70863394d8",
+  "zstd_sha256": "a4c4ae47658ab0957f5cdb9d3b1aa6a1a7129dc85804de6d452ce3c36726ca7f",
+  "zstd_roundtrip_proved": true,
+  "exact_item_locale_names_not_modified": true,
+  "clothing_group_resname_link_is_not_proof_of_individual_variant_text": true,
+  "native_pickup_behavior_unverified": true
+}
