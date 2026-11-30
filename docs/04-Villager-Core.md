@@ -17,3 +17,5 @@ baseline: "3.0.3"
 
 ## 特殊 NPC 资源名重复（V1.1）
 原版 SpNpcParam 的 74 行只有 72 个独立 ResName；`NpcSpTkk`、`NpcSpRcm` 各有两条参数记录。普通村民 417 个身份，加上特殊 NPC 72 个资源身份，共 489 个资源身份、491 个来源行。`npc_source` 外键关联原始 `bcsv_row`，保留所有行；不把资源身份误作所有运行时角色身份。见 [[07-Database-Exports]]。
+
+完整属性导出、14 地区名称和图像关联的交付入口：[[11-Recovered-Metadata]]。
