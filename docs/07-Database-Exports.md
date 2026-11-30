@@ -16,3 +16,6 @@ baseline: "3.0.3"
 [resource_upgrade_catalog.py](../Scripts/resource_upgrade_catalog.py) 重建七张原版核心表、SQLite 和 28 个地区 JSON，其他 BCSV 由通用解析器导出。新 schema 不直接等价于旧 R82/R84/Web14。
 
 历史 Web14 输出格式及证据：[[23-Web-14Locale-Item-Villager-Export]]。
+
+## Studio Native Catalog V1.1
+新增 `npc_source` 关联表及 `npc.sources.json`，将资源身份与原始参数行分离（[[04-Villager-Core]]）。真实重建由 [rebuild-catalog.yml](../.github/workflows/rebuild-catalog.yml) 从已归档的原始 BCSV/Message 快照执行；校验通过才将 SQLite 压缩实体及 JSON 提交至 `resource/rebuilt-3.0.3`。完整性证据见 [[09-Verification]]。
