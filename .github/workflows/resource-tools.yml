@@ -1,0 +1,26 @@
+name: Studio resource tooling tests
+on:
+  push:
+    branches: [main]
+    paths: ['Scripts/**', '.github/workflows/resource-tools.yml']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tests:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r Scripts/requirements.txt -r Scripts/requirements-media.txt
+      - run: python -m compileall -q Scripts
+      - run: python -m unittest discover -s Scripts -p test_studio_archive.py -v
+      - run: python Scripts/resource_upgrade_catalog.py --help
+      - run: python Scripts/resource_upgrade_images.py --help
+      - run: python Scripts/convert_studio_resources.py --help
