@@ -1,0 +1,33 @@
+name: Export recovered named ItemParam fields
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/export-itemparam.yml', 'Scripts/export_itemparam_named.py']
+permissions:
+  contents: write
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 8a1583aa6471898c2cb8523f312515519ddbb065
+          path: raw-input
+          sparse-checkout: e10617820db06889e1638499478da0de_NCA/1/Bcsv
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python Scripts/export_itemparam_named.py --romfs raw-input/e10617820db06889e1638499478da0de_NCA/1 --out "$RUNNER_TEMP/named"
+      - name: Commit verified output
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c resource/itemparam-named-3.0.3
+          mkdir -p derived/studio/3.0.3/itemparam-named
+          cp -a "$RUNNER_TEMP/named/." derived/studio/3.0.3/itemparam-named/
+          git add -- derived/studio/3.0.3/itemparam-named
+          git commit -m 'Archive native named ItemParam CSV JSON SQLite'
+          git push origin HEAD:refs/heads/resource/itemparam-named-3.0.3
