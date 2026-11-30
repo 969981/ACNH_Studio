@@ -1,0 +1,13 @@
+{
+  "source": "969981/ACNH_Resources",
+  "commit": "48f6c579c52ad3a4fe1d12957b0e3060f2244d76",
+  "blobs": {
+    "Scripts/acnh_formats.py": "d360b8dc0a2c593d7b24524e5c5ec23b1b07aa67",
+    "Scripts/unpack_acnh.py": "0dffbc7cf78bf3ffe2b92d370bd49cc87931992e",
+    "Scripts/requirements.txt": "fff390619043c849a6a403b3a55787a2efd1bcd9",
+    "Scripts/requirements-media.txt": "dee08250e5cbe8e3212533950d4f5c6af1ee2fd0",
+    "Scripts/resource_upgrade_inventory.py": "06ef8d52d10394d54b71ae4feda53432d54583dc",
+    "Scripts/resource_upgrade_bcsv.py": "acc95492b0e48aff29549edb1eb99151bab08958",
+    "docs/ACNH_RESOURCE_UPGRADE_GUIDE.md": "ad2533e55a7b4aa5598d71fe59f559f09a6fcffb"
+  }
+}
