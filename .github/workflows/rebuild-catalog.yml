@@ -1,0 +1,53 @@
+name: Rebuild and archive real ACNH catalog
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/rebuild-catalog.yml']
+permissions:
+  contents: write
+concurrency:
+  group: acnh-rebuilt-catalog-303
+  cancel-in-progress: false
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 8a1583aa6471898c2cb8523f312515519ddbb065
+          path: raw-input
+          sparse-checkout: |
+            e10617820db06889e1638499478da0de_NCA/1/Bcsv
+            e10617820db06889e1638499478da0de_NCA/1/Message
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r Scripts/requirements.txt -r Scripts/requirements-media.txt
+      - name: Rebuild from archived original bytes
+        run: |
+          rom="$PWD/raw-input/e10617820db06889e1638499478da0de_NCA/1"
+          test "$(find "$rom/Bcsv" -name '*.bcsv' | wc -l)" -eq 234
+          test "$(find "$rom/Message" -name 'String_*.sarc.zs' | wc -l)" -eq 14
+          python Scripts/resource_upgrade_catalog.py --old-romfs "$rom" --new-romfs "$rom" --version 3.0.3 --out "$RUNNER_TEMP/catalog"
+          python Scripts/verify_rebuilt_catalog.py "$RUNNER_TEMP/catalog"
+      - name: Archive real validated outputs
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if git ls-remote --exit-code --heads origin resource/rebuilt-3.0.3; then
+            git fetch --depth=1 origin resource/rebuilt-3.0.3
+            git switch -c resource/rebuilt-3.0.3 FETCH_HEAD
+          else
+            git switch -c resource/rebuilt-3.0.3
+          fi
+          mkdir -p derived/studio/3.0.3/catalog
+          cp -a "$RUNNER_TEMP/catalog/." derived/studio/3.0.3/catalog/
+          git add -- derived/studio/3.0.3/catalog
+          if ! git diff --cached --quiet; then
+            git commit -m 'Archive independently rebuilt 3.0.3 native catalog and locale shards'
+            git push origin HEAD:refs/heads/resource/rebuilt-3.0.3
+          fi
