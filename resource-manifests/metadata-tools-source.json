@@ -1,0 +1,13 @@
+{
+  "source": "969981/ACNH_Resources",
+  "commit": "f2b519df1083e822432cb0362366437ff2ac0330",
+  "blobs": {
+    "Scripts/resource_upgrade_item_metadata.py": "1a98ad6a4b52dbd9aa07f2183a7229a199577def",
+    "Scripts/resource_upgrade_villager_metadata.py": "1323b4e03374f91e9223c4d4f50e17fcd6bd9a57",
+    "Scripts/resource_upgrade_full_metadata.py": "cbb13bdff3d5e76f2c3b307d9aca31448d5e05a4",
+    "Scripts/acnh303_item_capability_core.py": "c40279ab79e3d06017cf808aeb54a8ba29e190f3",
+    "Scripts/acnh303_item_record_codec.py": "298ac735c54c2c9257d6ed14ec7897aa454ed4a7",
+    "Scripts/acnh303_r91_nmlnpc_semantics.py": "60af7435376762f032ffe63a3f331c03272db369",
+    "Scripts/acnh303_r92_villager_encyclopedia.py": "989d2e4b30cf7403218fa14431db1ed3663e3684"
+  }
+}
