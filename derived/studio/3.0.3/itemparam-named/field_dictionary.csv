@@ -1,0 +1,108 @@
+﻿hash,offset,span,exact_name,hashed_string,declared_type,nominal_width,span_status,legacy_alias,evidence,source,column,description_zh,meaning_status
+2654BE7C,4,4,AudioPreset,AudioPreset.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,AudioPreset,音频预设,name_gloss_not_runtime_proof
+9C32CF82,8,4,CarpetMaterial,CarpetMaterial s32,s32,4,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,CarpetMaterial,地毯材质,name_gloss_not_runtime_proof
+690E3379,12,4,ClothGroup,ClothGroup.hshCstringRef,hshCstringRef,4,equal,cloth_group_reference,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,ClothGroup,服装组,name_gloss_not_runtime_proof
+A6B1A7FD,16,4,Color1,Color1.hshCstringRef,hshCstringRef,4,equal,color1_reference,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,Color1,颜色一,name_gloss_not_runtime_proof
+B7CCCD84,20,4,Color2,Color2.hshCstringRef,hshCstringRef,4,equal,color2_reference,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,Color2,颜色二,name_gloss_not_runtime_proof
+0E0ACF95,24,4,DebugFtrSeries,DebugFtrSeries.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,DebugFtrSeries,调试家具系列,name_gloss_not_runtime_proof
+F8316716,28,4,Depth,Depth f32,f32,4,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,Depth,深度,name_gloss_not_runtime_proof
+43507F0D,32,4,DragSE,DragSE.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,DragSE,拖动音效,name_gloss_not_runtime_proof
+D7F212EA,36,4,FossilSet,FossilSet.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,FossilSet,化石组合,name_gloss_not_runtime_proof
+9AF292FA,40,4,,,,,unresolved,,UNKNOWN,,hash_9AF292FA,未恢复原版字段；保留完整原始字节,unknown
+C187C516,44,4,Height,Height f32,f32,4,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,Height,高度,name_gloss_not_runtime_proof
+F1246E5F,48,4,ItemAct,ItemAct.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,ItemAct,道具动作,name_gloss_not_runtime_proof
+DAF0238C,52,4,ItemCatalogType,ItemCatalogType.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,ItemCatalogType,目录类型,name_gloss_not_runtime_proof
+A9BED6BF,56,4,,,,,unresolved,,UNKNOWN,,hash_A9BED6BF,未恢复原版字段；保留完整原始字节,unknown
+8900B8A0,60,4,ItemDailyCategory,ItemDailyCategory.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,ItemDailyCategory,日常类别,name_gloss_not_runtime_proof
+DB1A2F07,64,4,ItemFrom,ItemFrom.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,ItemFrom,来源类别,name_gloss_not_runtime_proof
+F44FAB3B,68,4,,,,,unresolved,,UNKNOWN,,hash_F44FAB3B,未恢复原版字段；保留完整原始字节,unknown
+094E5AF8,72,4,,,,,unresolved,,UNKNOWN,,hash_094E5AF8,未恢复原版字段；保留完整原始字节,unknown
+F80E9FEE,76,4,ItemGender,ItemGender.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,ItemGender,道具性别分类,name_gloss_not_runtime_proof
+F17F8753,80,4,ItemHHACategory,ItemHHACategory.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,ItemHHACategory,快乐家协会类别,name_gloss_not_runtime_proof
+16A66E06,84,4,ItemHHAPart,ItemHHAPart.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,ItemHHAPart,快乐家协会部位,name_gloss_not_runtime_proof
+05639AB0,88,4,ItemHHASeason,ItemHHASeason.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,ItemHHASeason,快乐家协会季节,name_gloss_not_runtime_proof
+059D1682,92,4,ItemHHASet,ItemHHASet.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,ItemHHASet,快乐家协会套装,name_gloss_not_runtime_proof
+A7C79784,96,4,ItemHHASituation1,ItemHHASituation1.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,ItemHHASituation1,快乐家协会情境一,name_gloss_not_runtime_proof
+B6BAFDFD,100,4,ItemHHASituation2,ItemHHASituation2.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,ItemHHASituation2,快乐家协会情境二,name_gloss_not_runtime_proof
+D61205D0,104,4,ItemHHATheme,ItemHHATheme.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,ItemHHATheme,快乐家协会主题,name_gloss_not_runtime_proof
+7B2FDFC1,108,4,ItemHobbyType,ItemHobbyType.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,ItemHobbyType,爱好类型,name_gloss_not_runtime_proof
+5270EB75,112,4,ItemKind,ItemKind.hshCstringRef,hshCstringRef,4,equal,base_kind_label_crc32,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,ItemKind,类别引用,name_gloss_not_runtime_proof
+9DCEA17E,116,4,ItemLayout,ItemLayout.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,ItemLayout,布局,name_gloss_not_runtime_proof
+A69385C1,120,4,ItemLightColor,ItemLightColor.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,ItemLightColor,灯光颜色,name_gloss_not_runtime_proof
+7DCD5BE1,124,4,,,,,unresolved,,UNKNOWN,,hash_7DCD5BE1,未恢复原版字段；保留完整原始字节,unknown
+70E19913,128,4,ItemMailAttachCategory,ItemMailAttachCategory.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,ItemMailAttachCategory,邮件附件类别,name_gloss_not_runtime_proof
+348D7B06,132,4,ItemMenu,ItemMenu.hshCstringRef,hshCstringRef,4,equal,menu_icon_reference,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,ItemMenu,菜单,name_gloss_not_runtime_proof
+5032EF59,136,4,ItemMessageCategory,ItemMessageCategory.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,ItemMessageCategory,消息类别,name_gloss_not_runtime_proof
+164A5F24,140,4,,,,,unresolved,,UNKNOWN,,hash_164A5F24,未恢复原版字段；保留完整原始字节,unknown
+9BA040C2,144,4,,,,,unresolved,,UNKNOWN,,hash_9BA040C2,未恢复原版字段；保留完整原始字节,unknown
+AA6A39C6,148,4,ItemNpcFtrActionType,ItemNpcFtrActionType.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,ItemNpcFtrActionType,NPC 家具动作类型,name_gloss_not_runtime_proof
+D9855B4E,152,4,ItemNpcFtrWatchType,ItemNpcFtrWatchType.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,ItemNpcFtrWatchType,NPC 家具观察类型,name_gloss_not_runtime_proof
+A812E496,156,4,ItemNpcReactionGenreType,ItemNpcReactionGenreType.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,ItemNpcReactionGenreType,NPC 反应种类,name_gloss_not_runtime_proof
+EFFADAB6,160,4,ItemNpcReactionThemeType,ItemNpcReactionThemeType.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,ItemNpcReactionThemeType,NPC 反应主题,name_gloss_not_runtime_proof
+BF80F575,164,4,ItemNpcRoomLayoutLimit,ItemNpcRoomLayoutLimit.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,ItemNpcRoomLayoutLimit,NPC 房间布局限制,name_gloss_not_runtime_proof
+EAD62C46,168,4,ItemNpcRoomReplaceCategory,ItemNpcRoomReplaceCategory.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,ItemNpcRoomReplaceCategory,NPC 房间替换类别,name_gloss_not_runtime_proof
+263C3CED,172,4,,,,,unresolved,,UNKNOWN,,hash_263C3CED,未恢复原版字段；保留完整原始字节,unknown
+BA4FD546,176,4,ItemOrderSale,ItemOrderSale.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,ItemOrderSale,订购销售参数,name_gloss_not_runtime_proof
+7724BF93,180,4,ItemOutfitInfo,ItemOutfitInfo.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,ItemOutfitInfo,穿搭信息,name_gloss_not_runtime_proof
+9FEB9DA6,184,4,ItemPlayerTopsBottomsForm,ItemPlayerTopsBottomsForm.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,ItemPlayerTopsBottomsForm,玩家上下装形式,name_gloss_not_runtime_proof
+510F21DC,188,4,ItemPriorityPlace,ItemPriorityPlace.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,ItemPriorityPlace,优先放置,name_gloss_not_runtime_proof
+5504464E,192,4,ItemRandomColorGroup,ItemRandomColorGroup.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,ItemRandomColorGroup,随机颜色组,name_gloss_not_runtime_proof
+EA9FC92A,196,4,ItemRegionFilter,ItemRegionFilter.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,ItemRegionFilter,地区筛选,name_gloss_not_runtime_proof
+E06FB090,200,4,ItemSize,ItemSize.hshCstringRef,hshCstringRef,4,equal,size_reference,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,ItemSize,尺寸引用,name_gloss_not_runtime_proof
+28297660,204,4,ItemUICategory,ItemUICategory.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,ItemUICategory,UI 类别,name_gloss_not_runtime_proof
+8221388C,208,4,ItemUIFurnitureCategory,ItemUIFurnitureCategory.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,ItemUIFurnitureCategory,UI 家具类别,name_gloss_not_runtime_proof
+010D74A6,212,4,ItemUnitIcon,ItemUnitIcon.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,ItemUnitIcon,单位图标,name_gloss_not_runtime_proof
+D65F862B,216,4,LampType,LampType.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,LampType,灯具类型,name_gloss_not_runtime_proof
+9A3FB47C,220,4,LocalWindType,LocalWindType.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,LocalWindType,局部风类型,name_gloss_not_runtime_proof
+85C63B71,224,4,NpcFtrWatchPos,NpcFtrWatchPos f32,f32,4,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,NpcFtrWatchPos,NPC 家具观察位置,name_gloss_not_runtime_proof
+8392798C,228,4,NpcGender,NpcGender.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,NpcGender,NPC 性别分类,name_gloss_not_runtime_proof
+60C99A5E,232,4,NpcOutfit,NpcOutfit.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,NpcOutfit,NPC 穿搭,name_gloss_not_runtime_proof
+041C3234,236,4,OutfitSE,OutfitSE.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,OutfitSE,穿搭音效,name_gloss_not_runtime_proof
+718B024D,240,4,Price,Price s32,s32,4,equal,Price s32,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,Price,原始价格参数,name_gloss_not_runtime_proof
+B662662C,244,4,RideHeight,RideHeight f32,f32,4,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,RideHeight,乘坐高度,name_gloss_not_runtime_proof
+0E6CA0D4,248,4,Seasonality,Seasonality.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,Seasonality,季节性,name_gloss_not_runtime_proof
+F676C9F8,252,4,,,,,unresolved,,UNKNOWN,,hash_F676C9F8,未恢复原版字段；保留完整原始字节,unknown
+E1BF0894,256,4,WallPlaceType,WallPlaceType.hshCstringRef,hshCstringRef,4,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,WallPlaceType,墙面放置类型,name_gloss_not_runtime_proof
+5C1C3044,260,2,BridgeTypeId,BridgeTypeId u16,u16,2,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,BridgeTypeId,桥梁类型 ID,name_gloss_not_runtime_proof
+20812562,262,2,,,,,unresolved,,UNKNOWN,,hash_20812562,未恢复原版字段；保留完整原始字节,unknown
+02169DC7,264,2,ColorGroupSortId,ColorGroupSortId u16,u16,2,equal,ColorGroupSortId u16,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,ColorGroupSortId,颜色组排序 ID,name_gloss_not_runtime_proof
+BCF5D17A,266,2,DiyRecipeID,DiyRecipeID s16,s16,2,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,DiyRecipeID,DIY 配方 ID,name_gloss_not_runtime_proof
+BEE071DA,268,2,FakeArtConvertId,FakeArtConvertId u16,u16,2,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,FakeArtConvertId,赝品转换 ID,name_gloss_not_runtime_proof
+C833B068,270,2,FloorTableId,FloorTableId u16,u16,2,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,FloorTableId,地板表 ID,name_gloss_not_runtime_proof
+9EC34ED4,272,2,,,,,unresolved,,UNKNOWN,,hash_9EC34ED4,未恢复原版字段；保留完整原始字节,unknown
+9BD046A2,274,2,ItemShareTextureUniqueID,ItemShareTextureUniqueID u16,u16,2,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,ItemShareTextureUniqueID,共享纹理 ID,name_gloss_not_runtime_proof
+CB5EB33F,276,2,RemakeID,RemakeID s16,s16,2,equal,RemakeID s16,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,RemakeID,改造 ID,name_gloss_not_runtime_proof
+BFBA247C,278,2,SlopeTableId,SlopeTableId u16,u16,2,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,SlopeTableId,坡道表 ID,name_gloss_not_runtime_proof
+54706054,280,2,UniqueID,UniqueID u16,u16,2,equal,UniqueID u16,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,UniqueID,唯一 ID,name_gloss_not_runtime_proof
+0F9F6747,282,2,WallTableId,WallTableId u16,u16,2,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,WallTableId,墙纸表 ID,name_gloss_not_runtime_proof
+E8C448B2,284,7,AITagBitRankA,AITagBitRankA u8,u8,1,different_preserve_full_span,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,AITagBitRankA,AI 标签 A 级,name_gloss_not_runtime_proof
+FA71E75C,291,7,AITagBitRankB,AITagBitRankB u8,u8,1,different_preserve_full_span,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,AITagBitRankB,AI 标签 B 级,name_gloss_not_runtime_proof
+42CD8039,298,7,AITagBitRankC,AITagBitRankC u8,u8,1,different_preserve_full_span,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,AITagBitRankC,AI 标签 C 级,name_gloss_not_runtime_proof
+12D4D7A6,305,7,AITagBitRankS,AITagBitRankS u8,u8,1,different_preserve_full_span,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,AITagBitRankS,AI 标签 S 级,name_gloss_not_runtime_proof
+622C3346,312,1,CanHide,CanHide u8,u8,1,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,CanHide,隐藏相关标志,name_gloss_not_runtime_proof
+FD415A4C,313,1,CanNotLookFace,CanNotLookFace u8,u8,1,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,CanNotLookFace,不可看脸相关标志,name_gloss_not_runtime_proof
+E4697080,314,1,CaptureClosetIcon,CaptureClosetIcon u8,u8,1,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,CaptureClosetIcon,衣柜图标捕获标志,name_gloss_not_runtime_proof
+0489D102,315,1,,,,,unresolved,,UNKNOWN,,hash_0489D102,未恢复原版字段；保留完整原始字节,unknown
+E24D9B0E,316,1,CaptureDiyIcon,CaptureDiyIcon u8,u8,1,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,CaptureDiyIcon,DIY 图标捕获标志,name_gloss_not_runtime_proof
+B91EA6C2,317,1,CaptureDoorOrnamentIcon,CaptureDoorOrnamentIcon u8,u8,1,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,CaptureDoorOrnamentIcon,门饰图标捕获标志,name_gloss_not_runtime_proof
+F179F796,318,1,,,,,unresolved,,UNKNOWN,,hash_F179F796,未恢复原版字段；保留完整原始字节,unknown
+E65DF243,319,1,CaptureFtrIcon,CaptureFtrIcon u8,u8,1,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,CaptureFtrIcon,家具图标捕获标志,name_gloss_not_runtime_proof
+116F007F,320,1,CaptureGardeningIcon,CaptureGardeningIcon u8,u8,1,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,CaptureGardeningIcon,园艺图标捕获标志,name_gloss_not_runtime_proof
+FC275E86,321,32,CapturePreset,CapturePreset string32,string32,32,equal,item_kind_label,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,CapturePreset,捕获预设,name_gloss_not_runtime_proof
+D862189A,353,1,DefaultSwitch,DefaultSwitch u8,u8,1,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,DefaultSwitch,默认开关,name_gloss_not_runtime_proof
+147E658D,354,1,FrontSwitch,FrontSwitch u8,u8,1,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,FrontSwitch,正面开关,name_gloss_not_runtime_proof
+A4DB9685,355,1,HasJmp,HasJmp u8,u8,1,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,HasJmp,Jmp 相关标志,name_gloss_not_runtime_proof
+4B97CDAB,356,1,,,,,unresolved,,UNKNOWN,,hash_4B97CDAB,未恢复原版字段；保留完整原始字节,unknown
+6B0589C4,357,1,,,,,unresolved,,UNKNOWN,,hash_6B0589C4,未恢复原版字段；保留完整原始字节,unknown
+BEA3E8B8,358,1,IsSwingFtr,IsSwingFtr u8,u8,1,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,IsSwingFtr,摆动家具标志,name_gloss_not_runtime_proof
+3CDA3274,359,1,ItemHHADirection,ItemHHADirection u8,u8,1,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,ItemHHADirection,快乐家协会方向,name_gloss_not_runtime_proof
+B8CC232C,360,64,ItemName,ItemName string64,string64,64,equal,ItemName string64,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,ItemName,道具名称字段,name_gloss_not_runtime_proof
+805CDABB,424,1,ItemReleaseVersion,ItemReleaseVersion u8,u8,1,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,ItemReleaseVersion,道具发布版本,name_gloss_not_runtime_proof
+3FEBC642,425,50,Label,Label string50,string50,50,equal,internal_name,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,Label,标签,name_gloss_not_runtime_proof
+DEB3F8DC,475,1,NpcDefaultSwitch,NpcDefaultSwitch u8,u8,1,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,NpcDefaultSwitch,NPC 默认开关,name_gloss_not_runtime_proof
+48EF0398,476,64,ResName,ResName string64,string64,64,equal,ResName string64,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,ResName,资源名称,name_gloss_not_runtime_proof
+86EFA036,540,1,RumbleForEdit,RumbleForEdit u8,u8,1,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,RumbleForEdit,编辑震动参数,name_gloss_not_runtime_proof
+B5677509,541,1,,,,,unresolved,,UNKNOWN,,hash_B5677509,未恢复原版字段；保留完整原始字节,unknown
+0EB7FA40,542,1,ToiletType,ToiletType u8,u8,1,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,ToiletType,厕所类型,name_gloss_not_runtime_proof
+7404EBB3,543,1,TouchRumble,TouchRumble u8,u8,1,equal,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,TouchRumble,触摸震动,name_gloss_not_runtime_proof
+49CC96D0,544,4,ValidEffect,ValidEffect u8,u8,1,different_preserve_full_span,,CRC32_EXACT_3_0_3_HEADER,CRCPedia 1.6.0; locally recomputed CRC32 against 3.0.3,ValidEffect,有效效果标志,name_gloss_not_runtime_proof
