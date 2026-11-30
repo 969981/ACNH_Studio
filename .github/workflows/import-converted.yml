@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
     paths: ['.github/workflows/import-converted.yml']
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
 permissions:
   contents: write
 concurrency:
@@ -23,10 +25,11 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          cp -a Scripts "$RUNNER_TEMP/studio-import-scripts"
           if git ls-remote --exit-code --heads origin resource/converted-3.0.3; then
             git fetch --depth=1 origin resource/converted-3.0.3
             git switch -c resource/converted-3.0.3 FETCH_HEAD
           else
             git switch -c resource/converted-3.0.3
           fi
-          python Scripts/import_converted_resources.py --publish-branch resource/converted-3.0.3
+          python "$RUNNER_TEMP/studio-import-scripts/import_converted_resources.py" --publish-branch resource/converted-3.0.3
