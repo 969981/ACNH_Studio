@@ -1,0 +1,32 @@
+name: Archive converted ACNH 3.0.3 resources
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/import-converted.yml']
+permissions:
+  contents: write
+concurrency:
+  group: acnh-converted-303
+  cancel-in-progress: false
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r Scripts/requirements.txt -r Scripts/requirements-media.txt
+      - name: Resume converted archive
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if git ls-remote --exit-code --heads origin resource/converted-3.0.3; then
+            git fetch --depth=1 origin resource/converted-3.0.3
+            git switch -c resource/converted-3.0.3 FETCH_HEAD
+          else
+            git switch -c resource/converted-3.0.3
+          fi
+          python Scripts/import_converted_resources.py --publish-branch resource/converted-3.0.3
