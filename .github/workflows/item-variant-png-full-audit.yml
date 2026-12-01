@@ -31,7 +31,8 @@ jobs:
           git -C archive config remote.origin.promisor true
           git -C archive config remote.origin.partialclonefilter blob:none
           git -C archive fetch --depth=1 --filter=blob:none origin "$pin"
-          GIT_LITERAL_PATHSPECS=1 git -C archive checkout FETCH_HEAD --pathspec-from-file="$PWD/png-paths.nul" --pathspec-file-nul
+          python Scripts/materialize_variant_pngs.py --root archive --pin "$pin" --paths png-paths.nul
+          GIT_LITERAL_PATHSPECS=1 GIT_NO_LAZY_FETCH=1 git -C archive checkout "$pin" --pathspec-from-file="$PWD/png-paths.nul" --pathspec-file-nul
       - name: Verify every local PNG byte digest
         run: python Scripts/audit_variant_png_bytes.py --db instance-candidate/unified-v1.4-instance.sqlite3 --manifest instance-candidate/instance-release-manifest.json --root archive --out variant-png-full-audit.json
       - uses: actions/upload-artifact@v4
