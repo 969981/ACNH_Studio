@@ -167,3 +167,5 @@ pub mod variant_instance;
 pub mod remake_selectors;
 
 pub mod common_remake;
+
+pub mod remake_name;

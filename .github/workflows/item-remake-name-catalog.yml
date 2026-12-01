@@ -1,0 +1,31 @@
+name: Pinned remake name catalog acceptance
+on:
+  push:
+    branches: [feat/item-instance-core-v1]
+    paths: ['crates/catalog-core/src/remake_name.rs','crates/catalog-core/src/lib.rs','.github/workflows/item-remake-name-catalog.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  names:
+    strategy:
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: crates/catalog-core
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-remake-name-evidence
+          run-id: 46635194770
+          github-token: ${{ github.token }}
+          path: native-remake
+      - name: Validate real pinned evidence with Rust
+        shell: bash
+        run: |
+          export ACNH_REMAKE_NAME_ROOT="$(pwd)/native-remake"
+          cargo test --manifest-path crates/catalog-core/Cargo.toml remake_name::tests::original_evidence -- --ignored --nocapture

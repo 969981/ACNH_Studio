@@ -14,7 +14,10 @@ try {
    window.__calls=[];
    window.__TAURI__={core:{invoke:async(name,args)=>{
      window.__calls.push({name,args});
-     if(name==="load_candidate")return;
+     if(name==="load_candidate"||name==="load_remake_names")return;
+     if(name==="search_items")return {offset:0,total:1,items:[{item_id:2100,name:"fixture"}]};
+     if(name==="item_detail")return {variants:[]};
+     if(name==="remake_names")return {item_id:args.itemId,locale:args.locale,runtime_verified:false,write_allowed:false,body:[{selector_index:0,name:args.locale==="CNzh"?"白色":"White",label:"Ftr_02100_0",msbt_sha256:"fixture"},{selector_index:1,name:null}],fabric:[{selector_index:0,candidate_name:"候选布料",label:"Ftr_02100_0"}],photo_representative_candidates:[{selector_index:1,candidate_name:"候选照片",label:"Bromide_06426_1"}]};
      if(name==="common_remake"){
        const local=texts.filter(t=>t.locale===args.locale);
        return {patterns,categories:categories.map(c=>({...c,name:local.find(t=>t.member.endsWith("CmnFabricCategory.msbt")&&t.label==="Cmn_"+String(c.category_id).padStart(4,"0"))?.text_plain??null}))};
@@ -40,6 +43,23 @@ try {
  await page.goto(pathToFileURL(path.resolve("apps/instance-editor/frontend/index.html")).href);
  await page.locator("#load").click();
  await page.waitForFunction(()=>document.getElementById("status").textContent==="候选数据库已验证");
+ await page.locator("#load-names").click();
+ await page.waitForFunction(()=>document.getElementById("names-status").textContent==="名称证据已验证");
+ await page.locator("#search").click();
+ await page.locator("#search-results button").click();
+ await page.waitForFunction(()=>document.querySelectorAll("#body-name-select option").length===2);
+ assert.match(await page.locator("#body-name-select option[value='0']").textContent(),/白色/);
+ assert.match(await page.locator("#fabric-name-select option").textContent(),/候选/);
+ await page.locator("#body-name-select").selectOption("1");
+ assert.match(await page.locator("#name-evidence").textContent(),/照片代表名称候选/);
+ const originalRecord=await page.locator("#record").inputValue();
+ await page.locator("#use-body-name").click();
+ assert.match(await page.locator("#error").textContent(),/当前记录不是/);
+ await page.locator("#record").fill("3408000000000000");
+ await page.locator("#use-body-name").click();
+ assert.equal(await page.locator("#body-index").inputValue(),"1");
+ assert.equal(await page.locator("#record").inputValue(),"3408000000000000");
+ await page.locator("#record").fill(originalRecord);
  await page.locator("#load-common").click();
  await page.waitForFunction(()=>document.querySelectorAll("#common-pattern option").length===220);
  assert.equal(await page.locator("#common-category option[value='1']").textContent(),"波点");
@@ -76,6 +96,7 @@ try {
  await page.locator("#locale").selectOption("JPja");
  assert.equal(await page.locator("#fabric-grid button").count(),0);
  assert.equal(await page.locator("#common-category").isDisabled(),true);
+ assert.equal(await page.locator("#body-name-select option").count(),0);
  await page.locator("#load-common").click();
  await page.waitForFunction(()=>document.querySelectorAll("#common-pattern option").length===220);
  assert.notEqual(await page.locator("#common-category option[value='1']").textContent(),"波点");

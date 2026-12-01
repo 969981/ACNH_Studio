@@ -3,7 +3,7 @@ use acnh_catalog_core::{Catalog, Query, instance_catalog::InstanceCatalog, insta
 use std::sync::{Arc, Mutex};
 use tauri::State;
 
-struct Loaded { catalog: Catalog, instance: InstanceCatalog }
+struct Loaded { catalog: Catalog, instance: InstanceCatalog, names: Option<acnh_catalog_core::remake_name::RemakeNameCore> }
 type Shared = Arc<Mutex<Option<Loaded>>>;
 
 #[tauri::command]
@@ -12,7 +12,7 @@ async fn load_candidate(db_path:String, manifest_path:String, state:State<'_,Sha
     tauri::async_runtime::spawn_blocking(move ||{
         let cat=Catalog::open(db_path,manifest_path).map_err(|e|e.to_string())?;
         let instance=cat.instance().map_err(|e|e.to_string())?;
-        *shared.lock().map_err(|e|e.to_string())?=Some(Loaded{catalog:cat,instance});
+        *shared.lock().map_err(|e|e.to_string())?=Some(Loaded{catalog:cat,instance,names:None});
         Ok(())
     }).await.map_err(|e|e.to_string())?
 }
@@ -84,9 +84,26 @@ async fn load_common_fabric_png(resource_root:String,index:u16)->Result<acnh_cat
         acnh_catalog_core::common_remake::common_fabric_png(std::path::Path::new(&resource_root),index).map_err(|e|e.to_string())
     }).await.map_err(|e|e.to_string())?
 }
+#[tauri::command]
+async fn load_remake_names(db_path:String,manifest_path:String,state:State<'_,Shared>)->Result<(),String>{
+    let shared=Arc::clone(state.inner());
+    tauri::async_runtime::spawn_blocking(move ||{
+        let mut guard=shared.lock().map_err(|e|e.to_string())?;
+        let loaded=guard.as_mut().ok_or("Load a verified candidate first")?;
+        loaded.names=None;
+        loaded.names=Some(acnh_catalog_core::remake_name::RemakeNameCore::open(db_path,manifest_path).map_err(|e|e.to_string())?);
+        Ok(())
+    }).await.map_err(|e|e.to_string())?
+}
+#[tauri::command]
+fn remake_names(item_id:u16,locale:String,state:State<'_,Shared>)->Result<serde_json::Value,String>{
+    let guard=state.lock().map_err(|e|e.to_string())?;
+    let loaded=guard.as_ref().ok_or("Load a verified candidate first")?;
+    loaded.names.as_ref().ok_or("Load verified remake-name evidence first")?.query(item_id,&locale).map_err(|e|e.to_string())
+}
 fn main(){
     tauri::Builder::default()
         .manage(Arc::new(Mutex::new(None::<Loaded>)))
-        .invoke_handler(tauri::generate_handler![load_candidate,inspect_instance,preview_instance,search_items,item_detail,load_variant_png,ordinary_variant,preview_body,diagnose_remake,preview_selected_variant,common_remake,preview_common_pattern,load_common_fabric_png])
+        .invoke_handler(tauri::generate_handler![load_candidate,inspect_instance,preview_instance,search_items,item_detail,load_variant_png,ordinary_variant,preview_body,diagnose_remake,preview_selected_variant,common_remake,preview_common_pattern,load_common_fabric_png,load_remake_names,remake_names])
         .run(tauri::generate_context!()).expect("failed to run offline instance editor");
 }
