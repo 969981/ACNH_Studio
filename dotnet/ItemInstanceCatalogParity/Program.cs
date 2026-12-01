@@ -6,6 +6,24 @@ using System.Text.Json;
 static void Check(bool ok,string message) { if (!ok) throw new InvalidDataException(message); }
 static bool Allowed(Action f) { try { f(); return true; } catch (CodecException) { return false; } }
 static ItemRecord Rec(ushort id,uint word=0) => new(id,0xa5,0x5a,word);
+if (args.Length==3 && args[2]=="--benchmark")
+{
+    var watch=System.Diagnostics.Stopwatch.StartNew();
+    var catalog=InstanceCatalog.Open(args[0],args[1]);
+    double openMs=watch.Elapsed.TotalMilliseconds;
+    const int n=10000;
+    var r=Rec(2100,0x80050000);
+    uint checksum=0;
+    for(int i=0;i<100;i++) checksum^=catalog.WithCounter(r,(ushort)(i%1000),true).FreeParam;
+    watch.Restart();
+    for(int i=0;i<n;i++) checksum^=catalog.WithCounter(r,(ushort)(i%1000),true).FreeParam;
+    double dispatchNs=watch.Elapsed.TotalNanoseconds/n;
+    watch.Restart();
+    for(int i=0;i<n;i++) checksum^=r.WithUseCount((ushort)(i%1000),true).FreeParam;
+    double codecNs=watch.Elapsed.TotalNanoseconds/n;
+    Console.WriteLine(FormattableString.Invariant($"Instance benchmark C#: open_ms={openMs:F3}, dispatch_ns={dispatchNs:F3}, codec_ns={codecNs:F3}, iterations={n}, checksum={checksum}"));
+    return;
+}
 if (args.Length==3 && args[2]=="--preview-batch")
 {
     var catalog=InstanceCatalog.Open(args[0],args[1]);
