@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - 'Scripts/validate_native_variant_replay.py'
+      - 'Scripts/build_unified_resource.py'
+      - 'Scripts/audit_fresh_images.py'
       - '.github/workflows/native-variant-replay.yml'
 permissions:
   contents: read
@@ -87,6 +89,21 @@ jobs:
       - run: python Scripts/acnh303_variant_v114_candidate.py --root . --src artifacts/variant-v113-candidate --out artifacts/variant-v114-candidate
         working-directory: upstream
       - run: python Scripts/validate_native_variant_replay.py --upstream upstream --output audit
+      - name: Fetch Studio resource database inputs
+        run: |
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --depth=1 --filter=blob:none origin +refs/heads/main:refs/remotes/origin/main
+          for branch in acnh-3.0.3 converted-3.0.3 metadata-3.0.3 itemparam-named-3.0.3 rebuilt-3.0.3 villager-images-3.0.3; do
+            git fetch --depth=1 --filter=blob:none origin "+refs/heads/resource/$branch:refs/remotes/origin/resource/$branch"
+          done
+      - run: python -m pip install -r Scripts/requirements-media.txt
+      - run: python Scripts/build_unified_resource.py --upstream upstream --output unified
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unified-resource-database
+          path: unified/
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: native-variant-replay
