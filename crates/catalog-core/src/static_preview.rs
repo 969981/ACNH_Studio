@@ -93,13 +93,23 @@ WITH mapped AS MATERIALIZED (
  UNION
  SELECT c.item_id FROM item_image_candidate c JOIN historical_image_evidence h ON h.png_path=c.path
  JOIN fresh_image_source f ON f.source_path=h.source_path AND f.png_sha256=h.png_sha256
+), photos AS MATERIALIZED (
+ SELECT DISTINCT item_id FROM variant_photo_png_selector_coverage
+), historical AS MATERIALIZED (
+ SELECT DISTINCT source_path,png_sha256 FROM historical_image_evidence
 ), unmapped AS MATERIALIZED (
  SELECT m.item_id,m.internal_name,n.ResName,p.model_name
  FROM item_metadata m JOIN native_item_fields n USING(item_id)
  LEFT JOIN variant_variant_parent p USING(item_id)
  LEFT JOIN mapped a ON a.item_id=m.item_id
- WHERE a.item_id IS NULL AND (?1 IS NULL OR m.item_id=?1)
- AND NOT EXISTS (SELECT 1 FROM variant_photo_png_selector_coverage s WHERE s.item_id=m.item_id)
+ LEFT JOIN photos s ON s.item_id=m.item_id
+ WHERE a.item_id IS NULL AND s.item_id IS NULL AND (?1 IS NULL OR m.item_id=?1)
+), direct_names AS (
+ SELECT item_id,internal_name AS name FROM unmapped WHERE internal_name IS NOT NULL AND internal_name<>''
+ UNION SELECT item_id,ResName FROM unmapped WHERE ResName IS NOT NULL AND ResName<>''
+), exact_ids AS MATERIALIZED (
+ SELECT DISTINCT n.item_id FROM direct_names n JOIN fresh_image_source e ON e.native_name=n.name
+ WHERE instr('/'||e.source_path||'/','/NpcIcon/')=0 AND instr('/'||e.source_path||'/','/NpcBromide/')=0
 ), names AS (
  SELECT item_id,internal_name AS name FROM unmapped WHERE internal_name IS NOT NULL AND internal_name<>''
  UNION SELECT item_id,ResName FROM unmapped WHERE ResName IS NOT NULL AND ResName<>''
@@ -107,12 +117,11 @@ WITH mapped AS MATERIALIZED (
 ), hits AS MATERIALIZED (
  SELECT DISTINCT n.item_id,f.source_path,f.canonical_png_path,f.png_sha256,f.native_name
  FROM names n JOIN fresh_image_source f ON f.native_name=n.name||'_Remake_0_0'
+ JOIN historical h ON h.source_path=f.source_path AND h.png_sha256=f.png_sha256
+ LEFT JOIN exact_ids e ON e.item_id=n.item_id
  WHERE substr(f.source_path,-length('/Layout_FtrIcon_'||f.native_name||'.Nin_NX_NVN.zs'))=
        '/Layout_FtrIcon_'||f.native_name||'.Nin_NX_NVN.zs'
- AND EXISTS(SELECT 1 FROM historical_image_evidence h WHERE h.source_path=f.source_path AND h.png_sha256=f.png_sha256)
- AND NOT EXISTS(SELECT 1 FROM fresh_image_source e JOIN unmapped u ON u.item_id=n.item_id
-   WHERE e.native_name IN(u.internal_name,u.ResName)
-   AND instr('/'||e.source_path||'/','/NpcIcon/')=0 AND instr('/'||e.source_path||'/','/NpcBromide/')=0)
+ AND e.item_id IS NULL
 ), unique_items AS (
  SELECT item_id FROM hits GROUP BY item_id HAVING count(*)=1
 )
@@ -248,10 +257,13 @@ mod tests {
         let actual=catalog.remake_zero_previews(None).unwrap();
         assert_eq!(actual.len(),43);
         assert_eq!(actual,expected);
+        println!("REMAKE_ZERO_BULK_MS {:.3}",start.elapsed().as_secs_f64()*1000.0);
+        let detail_start=std::time::Instant::now();
         let id=actual[0]["item_id"].as_i64().unwrap();
         assert_eq!(catalog.remake_zero_previews(Some(id)).unwrap(),vec![actual[0].clone()]);
         assert!(catalog.remake_zero_previews(Some(unique_id)).unwrap().is_empty());
         assert!(catalog.remake_zero_previews(Some(-1)).is_err());
+        println!("REMAKE_ZERO_DETAIL_BATCH_MS {:.3}",detail_start.elapsed().as_secs_f64()*1000.0);
         println!("REMAKE_ZERO_PARITY items=43 elapsed_ms={:.3}",start.elapsed().as_secs_f64()*1000.0);
     }
 }
