@@ -102,6 +102,7 @@ function App(){
   const [summary,setSummary]=useState<Summary|null>(null);
   const [generation,setGeneration]=useState(0);
   const [opening,setOpening]=useState(false);
+  const [searchState,setSearchState]=useState("pending");
   const [openError,setOpenError]=useState("");
   const [tab,setTab]=useState<Tab>("items");
   const [view,setView]=useState<"grid"|"list">("grid");
@@ -117,11 +118,26 @@ function App(){
   const [detail,setDetail]=useState<Row|null>(null);
   const [detailError,setDetailError]=useState("");
   async function open(e:FormEvent){
-    e.preventDefault();resetImageCache();setOpening(true);setOpenError("");
+    e.preventDefault();resetImageCache();setOpening(true);setOpenError("");setSearchState("pending");
     setSummary(null);setSelection("");setDetail(null);setPage(null);
     try { const s=await invoke<Summary>("catalog_open",{root:root.trim()});setSummary(s);setOffset(0);setGeneration(g=>g+1); }
     catch(e){setOpenError(String(e));} finally{setOpening(false);}
   }
+  useEffect(()=>{
+    if(!summary)return;
+    let active=true;
+    let timer:ReturnType<typeof setTimeout>|undefined;
+    async function poll(){
+      try{
+        const s=await invoke<{state:string}>("catalog_search_status");
+        if(!active)return;
+        setSearchState(s.state);
+        if(s.state==="pending"||s.state==="building")timer=setTimeout(poll,500);
+      }catch{if(active)setSearchState("fallback");}
+    }
+    void poll();
+    return()=>{active=false;if(timer!==undefined)clearTimeout(timer);};
+  },[summary,generation]);
   useEffect(()=>{
     if(!summary||continuous)return;
     let active=true;
@@ -158,6 +174,7 @@ function App(){
     <main>
       <header><form onSubmit={open}><label htmlFor="root">资源仓库目录</label><div className="root-field"><input id="root" value={root} onChange={e=>setRoot(e.target.value)} placeholder="D:\ACNH_Studio" disabled={opening}/><button type="submit" className="primary" disabled={opening||!root.trim()}>{opening?"校验中…":"打开资源库"}</button></div></form>
       {openError&&<p role="alert" className="notice">{openError}</p>}
+      {summary&&<p className="muted" role="status">{searchState==="ready"?"快速搜索已就绪":searchState==="fallback"?"快速索引不可用 · 普通搜索可用":"正在后台准备快速搜索 · 普通浏览可用"}</p>}
       {summary&&<div className="toolbar"><input aria-label="搜索资源" placeholder="搜索名称或 ID" value={term} onChange={e=>{setTerm(e.target.value);setOffset(0);setSelection("");}}/>
         {tab==="items"&&<input aria-label="基础分类" placeholder="基础分类（可选）" value={kind} onChange={e=>{setKind(e.target.value);setOffset(0);setSelection("");}}/>}
         <select aria-label="语言" value={locale} onChange={e=>{setLocale(e.target.value);setOffset(0);}}>{summary.locales.map(l=><option key={l}>{l}</option>)}</select></div>}
@@ -194,6 +211,18 @@ async function runSmoke(){
     check(!!document.querySelector(".shell"),"React shell not mounted");
     const summary=await invoke<Summary>("catalog_open",{root});
     check(summary.counts.item_metadata===11178&&summary.locales.length===14,"catalog summary");
+    const probe={route:"/v1/items",query:{locale:"CNzh",q:"家具",limit:50}};
+    const beforeSearch=await invoke<Page>("catalog_browser_page",probe);
+    let searchReady=false;
+    for(let i=0;i<240;i++){
+      const status=await invoke<{state:string;report:Row}>("catalog_search_status");
+      if(status.state==="ready"){searchReady=true;break;}
+      if(status.state==="fallback")throw new Error("hybrid search fallback: "+JSON.stringify(status.report));
+      await new Promise(r=>setTimeout(r,250));
+    }
+    check(searchReady,"hybrid index never ready");
+    const afterSearch=await invoke<Page>("catalog_browser_page",probe);
+    check(JSON.stringify(beforeSearch)===JSON.stringify(afterSearch),"hybrid desktop result drift");
     const coverage=summary.thumbnail_coverage!;
     check(coverage.items.total===11178&&coverage.npcs.total===489,"thumbnail coverage totals");
     check(coverage.items.mapped+coverage.items.missing===11178&&coverage.npcs.mapped+coverage.npcs.missing===489,"thumbnail coverage partition");

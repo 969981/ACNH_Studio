@@ -1,15 +1,15 @@
-use acnh_catalog_core::{Catalog,Query,Result};
+use acnh_catalog_core::{Catalog,HybridSearch,Query,Result};
 use base64::{engine::general_purpose::STANDARD,Engine};
 use serde_json::Value;
 use sha2::{Sha256,Digest};
-use std::{collections::HashMap,fs::{self,File},io::{Read,BufReader},path::{Path,PathBuf,Component}};
+use std::{collections::HashMap,fs::{self,File},io::{Read,BufReader},path::{Path,PathBuf,Component},sync::{Mutex,atomic::{AtomicU8,Ordering}}};
 
 const RELEASE:&str="derived/studio/3.0.3/final-release";
 const DATABASE_SHA:&str="dc8920277a6a7b5435afe66800f7e3dedfd711bb597c23921b189f85ab7017cb";
 const COMPRESSED_SHA:&str="49bf1da77d46581ac71aaab37d334d92b28aadd51455a758035a53ed8c5a1e36";
 const MAX_IMAGE_BYTES:u64=8*1024*1024;
 
-pub struct Session {root:PathBuf,catalog:Catalog,item_thumbs:HashMap<i64,Value>,npc_thumbs:HashMap<String,Value>}
+pub struct Session {root:PathBuf,catalog:Catalog,item_thumbs:HashMap<i64,Value>,npc_thumbs:HashMap<String,Value>,search:Mutex<Option<HybridSearch>>,search_status:AtomicU8,search_report:Mutex<Value>}
 fn sha_file(path:&Path)->Result<String>{
     let mut r=BufReader::new(File::open(path)?);
     let mut h=Sha256::new();let mut buf=[0u8;65536];
@@ -40,7 +40,43 @@ impl Session {
             let id=row["res_name"].as_str().ok_or("invalid thumbnail NPC ID")?.to_owned();
             if npc_thumbs.insert(id,row).is_some(){return Err("duplicate NPC thumbnail".into());}
         }
-        Ok(Self{root,catalog,item_thumbs,npc_thumbs})
+        Ok(Self{root,catalog,item_thumbs,npc_thumbs,search:Mutex::new(None),search_status:AtomicU8::new(0),search_report:Mutex::new(Value::Null)})
+    }
+    /// Run from a blocking worker. Do not hold the search mutex while building.
+    pub fn initialize_search(&self,cache:&Path){
+        if self.search_status.compare_exchange(0,1,Ordering::AcqRel,Ordering::Acquire).is_err(){return;}
+        match HybridSearch::open_cached(&self.catalog,cache){
+            Ok(search)=>{
+                let report=search.report.clone();
+                if let (Ok(mut slot),Ok(mut info))=(self.search.lock(),self.search_report.lock()){
+                    *slot=Some(search);*info=report;
+                    self.search_status.store(2,Ordering::Release);
+                    return;
+                }
+            },
+            Err(e)=>{
+                if let Ok(mut info)=self.search_report.lock(){*info=serde_json::json!({"error":e.to_string()});}
+            }
+        }
+        self.search_status.store(3,Ordering::Release);
+    }
+    pub fn search_state(&self)->Value{
+        let state=match self.search_status.load(Ordering::Acquire){0=>"pending",1=>"building",2=>"ready",_=>"fallback"};
+        let report=self.search_report.lock().map(|v|v.clone()).unwrap_or(Value::Null);
+        serde_json::json!({"state":state,"report":report})
+    }
+    fn query_plan(&self,route:&str,q:&Query)->Result<(Value,&'static str)>{
+        if route=="/v1/items"&&!q.q.trim().is_empty()&&self.search_status.load(Ordering::Acquire)==2{
+            if let Ok(slot)=self.search.try_lock(){
+                if let Some(index)=slot.as_ref(){
+                    match index.query(route,q){
+                        Ok(result)=>return Ok(result),
+                        Err(_)=>return Ok((self.catalog.query(route,q)?,"like_index_error"))
+                    }
+                }
+            }
+        }
+        Ok((self.catalog.query(route,q)?,"reference"))
     }
     pub fn thumbnail_coverage(&self)->Result<Value>{
         let count=self.catalog.query("/v1/catalog",&Query::default())?;
@@ -65,7 +101,7 @@ impl Session {
     }
     pub fn browser_page(&self,route:&str,q:&Query)->Result<Value>{
         if !matches!(route,"/v1/items"|"/v1/npcs"|"/v1/recipes"){return Err("invalid browser list route".into());}
-        let mut result=self.catalog.query(route,q)?;
+        let mut result=self.query_plan(route,q)?.0;
         let list=result["items"].as_array_mut().ok_or("invalid list response")?;
         for item in list{
             let thumb=match route{
@@ -100,7 +136,7 @@ impl Session {
         let catalog=Catalog::open(&target,&manifest)?;
         Self::new(root,catalog)
     }
-    pub fn query(&self,route:&str,q:&Query)->Result<Value>{self.catalog.query(route,q)}
+    pub fn query(&self,route:&str,q:&Query)->Result<Value>{Ok(self.query_plan(route,q)?.0)}
     pub fn image(&self,path:&str)->Result<String>{
         if !safe_image_path(path){return Err("invalid image path".into());}
         let digest=self.catalog.verified_image_digest(path)?;
@@ -156,7 +192,20 @@ mod tests {
         println!("STUDIO_THUMBNAIL_COVERAGE {}",coverage);
         assert!(s.image("assets/images/../../README.md").is_err());
         assert!(s.image("assets/images/unverified-nonexistent.png").is_err());
+        // Verify identical decorated results before and after search activation.
+        let q=Query{q:"家具".into(),limit:50,..Default::default()};
+        let before=s.browser_page("/v1/items",&q).unwrap();
+        assert_eq!(s.search_state()["state"],"pending");
+        s.initialize_search(&cache.path().join("search"));
+        assert_eq!(s.search_state()["state"],"ready");
+        assert_eq!(s.query_plan("/v1/items",&q).unwrap().1,"short_grams");
+        assert_eq!(before,s.browser_page("/v1/items",&q).unwrap());
+        let q=Query{q:"14735".into(),..Default::default()};
+        assert_eq!(s.query_plan("/v1/items",&q).unwrap().1,"fts5_trigram");
         let second=Session::open(&root,cache.path()).unwrap();
+        second.initialize_search(&cache.path().join("search"));
+        assert_eq!(second.search_state()["report"]["cache_status"],"hit");
+        assert_eq!(s.browser_page("/v1/items",&q).unwrap(),second.browser_page("/v1/items",&q).unwrap());
         assert_eq!(summary,second.query("/v1/catalog",&Query::default()).unwrap());
     }
 }

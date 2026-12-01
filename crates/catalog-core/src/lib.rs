@@ -93,6 +93,7 @@ fn decode_field(v:&mut Value,key:&str,target:&str)->Result<()> {
     map.insert(target.to_string(),serde_json::from_str(raw.as_str().ok_or("invalid JSON field")?)?);
     Ok(())
 }
+#[derive(Clone)]
 pub struct Catalog { path:PathBuf, manifest:Value }
 impl Catalog {
     pub fn open(path:impl AsRef<Path>,manifest:impl AsRef<Path>)->Result<Self>{
