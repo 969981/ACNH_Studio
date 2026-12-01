@@ -1,0 +1,64 @@
+{
+  "schema": "acnh-native-remake-name-evidence-v1",
+  "upstream_commit": "44ce9d269638f953429b37086195893724b9100c",
+  "elf_sha256": "145903c25d37a7c90e8818440bcf462b3dca490e11e45cf435605ab00d709664",
+  "nso_sha256": "68c7fbeda353f8e4a283eac6a9b99e713e72a327048214bf6a4e7214616b87c1",
+  "itemparam_sha256": "9f31230158ab9ace881fe6e5c64579e206f5318646d8d77d8ac7c197abed3609",
+  "itemkind_sha256": "5c0f6c574422ddd71e26d7fcc5b8ec80305c606d8f7d4216ea3d2a74f28ce9df",
+  "prior_candidate_sha256": "b52a98af681497f583b4b56bd9ee7a6b5be9c724616e88332faf548d8cab7050",
+  "native_kind_count": 189,
+  "item_count": 11178,
+  "itemparam_header_byte_11": 1,
+  "english_crc_hits": 11178,
+  "japanese_crc_hits": 0,
+  "used_kind_count": 186,
+  "kind_got_alias_verified": true,
+  "writer": {
+    "ghidra_va": "0x1a74618",
+    "bytes": "48d92978",
+    "mnemonic": "strh",
+    "operands": "w8, [x10, w9, sxtw #1]"
+  },
+  "slot_count": 11985,
+  "slot_status": {
+    "exact_ordinary_body_label": 6579,
+    "fabric_formatter_unverified": 1578,
+    "missing_expected_body_label": 3828
+  },
+  "localized_exact_body_names": 92078,
+  "shared_original_names": 1498,
+  "shared_members": [
+    "Remake/STR_Remake_BodyColorCommon.msbt",
+    "Remake/STR_Remake_CmnFabricCategory.msbt",
+    "Remake/STR_Remake_FabricColorCommon.msbt",
+    "Remake/STR_Remake_PartsCommon.msbt"
+  ],
+  "fabric_exact_key_candidates": 22092,
+  "locale_key_parity": {
+    "Remake/STR_Remake_FabricColor.msbt": true,
+    "Remake/STR_Remake_BodyColor.msbt": true,
+    "Remake/STR_Remake_BodyColorCommon.msbt": true,
+    "Remake/STR_Remake_CmnFabricCategory.msbt": true,
+    "Remake/STR_Remake_FabricColorCommon.msbt": true,
+    "Remake/STR_Remake_PartsCommon.msbt": true
+  },
+  "archive_sha256": {
+    "Message/String_CNzh.sarc.zs": "8ea6d64198bac3a5db8fe074303ddea2173d47ff39eb67ef20e00c8157168753",
+    "Message/String_TWzh.sarc.zs": "6440003eacd4ca439027e0f1bcb131ed8be66a61193e400e1cc143be370aaa14",
+    "Message/String_JPja.sarc.zs": "823546dae4c3e192ea05aa4464f529cf2b044c9e1695ab85ddd90bba0a71d482",
+    "Message/String_KRko.sarc.zs": "87f79e9b08ac6a79c020c8e167c82447ba4c7d3f64d1e909e1729d89bb7b648b",
+    "Message/String_USen.sarc.zs": "e43dd5189b3d41a57318a810a84337661af0fc1561b43fea9a96a23d2d019afc",
+    "Message/String_EUen.sarc.zs": "4653c1211e471e25e63b018341c3a710fd96afaaff55c11dd7fee83af1ad91ba",
+    "Message/String_USes.sarc.zs": "057488ddaeed5cee556d6111df850ae5878ef67e4cd6661969d062b30b54fe27",
+    "Message/String_EUes.sarc.zs": "ef9306a8605426ce2472f443df99e8195a5d71c31e21484d386c4c90a25ca8fd",
+    "Message/String_USfr.sarc.zs": "a3faeeb1e435bc726e9044836e611a8d955f03f6e333026fb9d53ab6822957f1",
+    "Message/String_EUfr.sarc.zs": "be947316cae9ab3b4de6eba32567dad44b4a93bcc0b538086bb1338831e2390d",
+    "Message/String_EUde.sarc.zs": "9e5a0cdcbb3582a49b7d8808856c147221b98d745a8f31d36cf740a50447b1a8",
+    "Message/String_EUit.sarc.zs": "8990c7aa7d76ef2e4954009e3df035a1b1a24531ed12bca2b501296c402c2c71",
+    "Message/String_EUnl.sarc.zs": "d14ac5193a781f2ccfb3e7dd8f0a26c18b7d484b055bfe68fa247581423d6eee",
+    "Message/String_EUru.sarc.zs": "72935ac7197f6dffe621ab11cc861161a0c0014f69d75e0a54d1f22b2862ec4f"
+  },
+  "sqlite_sha256": "97b4a86cae86305ce44e914998a0228f4785cb43ed6d4d8f2b2b18e689011768",
+  "scope": "ordinary zero-flag item ID and static original CRC join; all 14 original locale archives matched to prior audit digests; fabric exact key candidates and shared source inventory only; no runtime array read, shared fallback or fabric formatter proof",
+  "runtime_verified": false
+}

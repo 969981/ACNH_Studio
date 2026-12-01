@@ -1,0 +1,13 @@
+{
+  "schema": "acnh-remake-name-archive-v1",
+  "source_run": 46635194770,
+  "source_artifact": 15480148411,
+  "source_artifact_sha256": "5abdd47377a6e039d97b4d6b01b584adf8544042b9c9b411455c2a2c5e330edc",
+  "source_commit": "100356ac9660ba22625fba6833d5d8904aa0ae9d",
+  "runtime_verified": false,
+  "files": {
+    "manifest.json": "49a132b4ed38d8d2f0a1927d4b27e97044c13cf3bc528a30d307109c8151ab29",
+    "native-remake-names.sqlite3": "97b4a86cae86305ce44e914998a0228f4785cb43ed6d4d8f2b2b18e689011768",
+    "native-writer-windows.json": "386400d9f8793710216ed4ab390eef4db18ed3de108c825a785578a04c006b22"
+  }
+}
