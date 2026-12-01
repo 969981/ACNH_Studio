@@ -58,7 +58,7 @@ class FixtureTests(unittest.TestCase):
         self.assertFalse(r["write_allowed"])
         self.assertFalse(r["runtime_verified"])
         self.assertEqual(self.inspect(3, 0xe047)["fields"]["remake"],
-                         {"body": 7, "mode": 0, "value": 2, "unknown": 7, "ability": 2, "body_count": 3})
+                         {"body": 7, "mode": 0, "value": 2, "unknown": 7, "ability": 2, "body_count": None, "fabric_count": 3})
 
     def test_field_and_namespace(self):
         r = self.inspect(60279, 0xfe40003f, "field_flower")

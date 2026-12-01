@@ -5,7 +5,7 @@ using System.Text.Json;
 namespace Acnh.ItemInstances;
 
 public sealed record InstanceProfile(ushort ItemId, string QuantityModel, ushort? StackLimit,
-    bool CounterEligible, int? EffectiveLimit, int? RemakeCountB, int? RemakeAbility, string? NativeParameterType)
+    bool CounterEligible, int? EffectiveLimit, int? RemakeCountB, int? RemakeAbility, string? NativeParameterType, int? RemakeCountA)
 {
     public ushort? OrdinaryStackLimit =>
         QuantityModel == "ordinary_count_low_byte_conditional" && StackLimit is 3 or 5 or 10 or 30 or 50 or 99
@@ -46,7 +46,7 @@ public sealed class InstanceCatalog
         var catalog = new InstanceCatalog();
         using (var cmd = db.CreateCommand())
         {
-            cmd.CommandText = "SELECT item_id,quantity_model,stack_limit,counter_eligible,effective_limit,remake_count_b,remake_ability,native_parameter_type,nominal_unit,nominal_amount FROM item_instance_profile ORDER BY item_id";
+            cmd.CommandText = "SELECT item_id,quantity_model,stack_limit,counter_eligible,effective_limit,remake_count_b,remake_ability,native_parameter_type,nominal_unit,nominal_amount,remake_count_a FROM item_instance_profile ORDER BY item_id";
             using var row = cmd.ExecuteReader();
             while (row.Read())
             {
@@ -54,7 +54,7 @@ public sealed class InstanceCatalog
                 string? Str(int i) => row.IsDBNull(i) ? null : row.GetString(i);
                 var id = checked((ushort)row.GetInt32(0));
                 var p = new InstanceProfile(id, row.GetString(1), row.IsDBNull(2) ? null : checked((ushort)row.GetInt32(2)),
-                    row.GetBoolean(3), Int(4), Int(5), Int(6), Str(7));
+                    row.GetBoolean(3), Int(4), Int(5), Int(6), Str(7), Int(10));
                 catalog.inventory.Add(id, p);
                 if (Str(8) is string unit && !row.IsDBNull(9))
                 {
@@ -105,6 +105,15 @@ public sealed class InstanceCatalog
     {
         var p = RemakeProfile(r, context);
         return r.WithRemake(mode, value, p.RemakeCountB ?? throw Unsupported(), p.RemakeAbility ?? throw Unsupported(), context, special);
+    }
+    public ItemRecord WithBody(ItemRecord r, byte index, bool context)
+    {
+        Gate(context);
+        var p = Profile(r.ItemId);
+        if (p.NativeParameterType is not ("Ftr" or "Tool" or "Smartphone" or "SettingLadder") ||
+            p.RemakeCountA is not int count || count < 1 || count > 8) throw Unsupported();
+        if (index >= count) throw new CodecException(CodecError.Range);
+        return r with { FreeParam = (r.FreeParam & ~7u) | index };
     }
     public ushort Denomination(string unit, long amount)
     {

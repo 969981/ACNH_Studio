@@ -61,6 +61,14 @@ public static class InstancePreview
             case ("inventory", "clear_counter"):
                 Exact(op, "kind");
                 after = catalog.ClearCounter(before, true); mask = ItemRecord.UseMask; break;
+            case ("inventory", "set_body"):
+                Exact(op, "kind", "index");
+                after = catalog.WithBody(before, op.GetProperty("index").GetByte(), true); mask = 7; break;
+            case ("inventory", "remake_combined"):
+                Exact(op, "kind", "body", "mode", "value", "special");
+                var intermediate = catalog.WithBody(before, op.GetProperty("body").GetByte(), true);
+                after = catalog.WithRemake(intermediate, I32("mode"), I32("value"), true, op.GetProperty("special").GetBoolean());
+                mask = ItemRecord.RemakeMask | 7; break;
             case ("inventory", "remake"):
                 Exact(op, "kind", "mode", "value", "special");
                 after = catalog.WithRemake(before, I32("mode"), I32("value"), true, op.GetProperty("special").GetBoolean());

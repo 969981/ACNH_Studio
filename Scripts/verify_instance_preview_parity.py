@@ -21,6 +21,7 @@ def main():
     from acnh303_tool_counter_codec import set_count,add_count,clear_count
     from acnh303_remake_codec import encode
     from acnh303_flower_instance_codec import FlowerRecord,encode_genes
+    from instance_body_preview import with_body
     rows=[]
     def add(r,context,kind,expected=None,mask=0,**kwargs):
         raw=r.encode()
@@ -39,8 +40,8 @@ def main():
     def rec(i,w):return ItemRecord(i,165,90,w)
     def replace_word(r,w):return dataclasses.replace(r,free_param=w)
     with sqlite3.connect(Path(a.db).resolve().as_uri()+"?mode=ro",uri=True) as db:
-        for i,model,limit,counter,count,cap,typ in db.execute(
-                "SELECT item_id,quantity_model,stack_limit,counter_eligible,remake_count_b,remake_ability,native_parameter_type FROM item_instance_profile ORDER BY item_id"):
+        for i,model,limit,counter,count,cap,typ,body_count in db.execute(
+                "SELECT item_id,quantity_model,stack_limit,counter_eligible,remake_count_b,remake_ability,native_parameter_type,remake_count_a FROM item_instance_profile ORDER BY item_id"):
             if i==0xfffe:continue
             if model=="ordinary_count_low_byte_conditional" and limit in (3,5,10,30,50,99):
                 r=rec(i,0xfc00aa00)
@@ -55,6 +56,22 @@ def main():
                 add(r,"inventory","clear_counter",clear_count(r,eligible=True),0x03ff0000)
                 add(r,"inventory","set_counter",value=1024)
                 add(r,"field_flower","set_counter",value=7)
+            if isinstance(body_count,int) and 1<=body_count<=8 and typ in ("Ftr","Tool","Smartphone","SettingLadder"):
+                r=rec(i,0xabcdffff)
+                for idx in range(body_count):
+                    add(r,"inventory","set_body",with_body(r,idx,body_count,typ,context=True),7,index=idx)
+                add(r,"inventory","set_body",index=body_count)
+                add(r,"field_flower","set_body",index=0)
+                if count is not None and count>=1:
+                    for body,mode,value,special in ((0,0,0,False),(body_count-1,0,count-1,False),(body_count,0,0,False),(0,0,count,False),(0,1,255,False),(0,2,8,True)):
+                        try:
+                            b=with_body(r,body,body_count,typ,context=True)
+                            w=encode(b.free_param&65535,mode,value,count,cap,eligible=True,special=special)
+                            z=replace_word(b,(b.free_param&0xffff0000)|w)
+                        except ValueError:z=None
+                        add(r,"inventory","remake_combined",z,0x1fff,body=body,mode=mode,value=value,special=special)
+            else:
+                add(rec(i,0xabcdffff),"inventory","set_body",index=0)
             if count is not None and count>=1 and typ in ("Ftr","Tool","Smartphone","SettingLadder"):
                 r=rec(i,0xabcdffff)
                 for mode,value,special in ((0,0,False),(0,count-1,False),(0,count,False),(1,255,False),(2,99,False),(2,8,True),(2,9,True)):

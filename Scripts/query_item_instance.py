@@ -44,7 +44,7 @@ def inspect_record(path,manifest,record_hex,context):
             count=profile.get("remake_count_b")
             if isinstance(count,int) and count>=1 and profile.get("native_parameter_type") in ("Ftr","Tool","Smartphone","SettingLadder"):
                 fields["remake"]={"body":word&7,"mode":(word>>3)&3,"value":(word>>5)&255,
-                    "unknown":(word>>13)&7,"ability":profile.get("remake_ability"),"body_count":count}
+                    "unknown":(word>>13)&7,"ability":profile.get("remake_ability"),"body_count":profile.get("remake_count_a"),"fabric_count":count}
     return {**result,"record":{"hex":raw.hex(),"item_id":item_id,"flag2":raw[2],"flag3":raw[3],"free_param":word},
             "context":context,"context_source":"caller","fields":fields,"write_allowed":False}
 

@@ -14,6 +14,8 @@ pub enum EditOperation {
     AddCounter { delta:u32 },
     ClearCounter {},
     Remake { mode:i32, value:i32, special:bool },
+    SetBody { index:u8 },
+    RemakeCombined { body:u8, mode:i32, value:i32, special:bool },
     FlowerGenes { genes:[u8;4] },
     IncrementFlowerCounter {},
     SetFlowerSlot { slot:u8 },
@@ -41,14 +43,14 @@ pub struct PreviewResult {
     pub runtime_verified:bool,
     pub write_allowed:bool,
 }
-fn parse_hex(s:&str)->Result<ItemRecord>{
+pub(crate) fn parse_hex(s:&str)->Result<ItemRecord>{
     if s.len()!=16 || !s.bytes().all(|b|b.is_ascii_hexdigit()){return Err(CodecError::Length.into());}
     let mut data=[0u8;8];
     for (i,b) in data.iter_mut().enumerate(){*b=u8::from_str_radix(&s[i*2..i*2+2],16)?;}
     Ok(ItemRecord::decode(&data)?)
 }
 fn hex(bytes:[u8;8])->String{bytes.iter().map(|b|format!("{b:02x}")).collect::<Vec<_>>().join("")}
-fn result(before:ItemRecord,after:ItemRecord,context:InstanceContext,allowed_mask:u32)->Result<PreviewResult>{
+pub(crate) fn result(before:ItemRecord,after:ItemRecord,context:InstanceContext,allowed_mask:u32)->Result<PreviewResult>{
     let a=before.encode();let b=after.encode();
     let changed_mask=before.free_param^after.free_param;
     if a[..4]!=b[..4] || changed_mask & !allowed_mask !=0{return Err("edit modified protected bits".into());}
@@ -84,7 +86,7 @@ impl InstanceCatalog {
                 }
                 if p.remake_candidate(){
                     let (body,mode,value,unknown)=self.remake(r,true)?;
-                    fields.insert("remake".into(),json!({"body":body,"mode":mode,"value":value,"unknown":unknown,"ability":p.remake_ability,"body_count":p.remake_count_b}));
+                    fields.insert("remake".into(),json!({"body":body,"mode":mode,"value":value,"unknown":unknown,"ability":p.remake_ability,"body_count":p.remake_count_a,"fabric_count":p.remake_count_b}));
                 }
                 serde_json::to_value(p)?
             },
@@ -108,6 +110,11 @@ impl InstanceCatalog {
             (Inventory,SetCounter{value})=>(self.with_counter(before,value,true)?,USE_MASK),
             (Inventory,AddCounter{delta})=>(self.add_counter(before,delta,true)?,USE_MASK),
             (Inventory,ClearCounter{})=>(self.clear_counter(before,true)?,USE_MASK),
+            (Inventory,SetBody{index})=>(self.with_body(before,index,true)?,7),
+            (Inventory,RemakeCombined{body,mode,value,special})=>{
+                let intermediate=self.with_body(before,body,true)?;
+                (self.with_remake(intermediate,mode,value,true,special)?,REMAKE_MASK|7)
+            },
             (Inventory,Remake{mode,value,special})=>(self.with_remake(before,mode,value,true,special)?,REMAKE_MASK),
             (FieldFlower,FlowerGenes{genes})=>(self.with_flower_genes(before,genes,true)?,GENE_MASK),
             (FieldFlower,IncrementFlowerCounter{})=>(self.increment_flower_counter(before,true)?,FLOWER_COUNTER_MASK),
