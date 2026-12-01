@@ -18,16 +18,16 @@ fn phrase(s:&str)->String{format!("\"{}\"",s.replace('"',"\"\""))}
 fn pattern(s:&str)->String{format!("%{}%",s.replace('\\',"\\\\").replace('%',"\\%").replace('_',"\\_"))}
 enum Selection {Fallback(&'static str),Indexed(&'static str,Vec<i64>)}
 
-pub struct HybridSearch<'a>{
-    catalog:&'a Catalog,
+pub struct HybridSearch{
+    catalog:Catalog,
     index:Connection,
     pub report:Value,
 }
-impl<'a> HybridSearch<'a>{
-    pub fn build(catalog:&'a Catalog)->Result<Self>{
+impl HybridSearch{
+    pub fn build(catalog:&Catalog)->Result<Self>{
         Self::build_with(catalog,Connection::open_in_memory()?)
     }
-    fn build_with(catalog:&'a Catalog,mut index:Connection)->Result<Self>{
+    fn build_with(catalog:&Catalog,mut index:Connection)->Result<Self>{
         if catalog.manifest["sqlite_sha256"].as_str()!=Some(PAGE_FIRST_SNAPSHOT){
             return Err("hybrid index requires the audited V1.3 snapshot".into());
         }
@@ -65,11 +65,11 @@ impl<'a> HybridSearch<'a>{
         let report=json!({"schema":"catalog-native-hybrid-index-v1","source_sha256":PAGE_FIRST_SNAPSHOT,"indexed_names":names,
             "short_postings":postings,"sqlite_page_bytes":pages*size,"build_ms":started.elapsed().as_secs_f64()*1000.0,
             "max_candidates":MAX_CANDIDATES});
-        Ok(Self{catalog,index,report})
+        Ok(Self{catalog:catalog.clone(),index,report})
     }
     /// A local derived cache, never a published resource database.
     /// An invalid cache is left untouched and queries fall back to a freshly built in-memory index.
-    pub fn open_cached(catalog:&'a Catalog,cache:&Path)->Result<Self>{
+    pub fn open_cached(catalog:&Catalog,cache:&Path)->Result<Self>{
         if catalog.manifest["sqlite_sha256"].as_str()!=Some(PAGE_FIRST_SNAPSHOT){
             return Err("hybrid cache requires the audited V1.3 snapshot".into());
         }
@@ -117,7 +117,7 @@ impl<'a> HybridSearch<'a>{
         if tmp.exists(){let _=fs::remove_dir_all(&tmp);}
         result
     }
-    fn read_cached(catalog:&'a Catalog,dir:&Path,start:Instant)->Result<Self>{
+    fn read_cached(catalog:&Catalog,dir:&Path,start:Instant)->Result<Self>{
         let root=dir.canonicalize()?;
         let manifest=root.join("manifest.json");
         let db=root.join("index.sqlite3");
@@ -138,7 +138,7 @@ impl<'a> HybridSearch<'a>{
         index.prepare("SELECT item_id FROM short_grams WHERE gram=? LIMIT 1")?;
         report["cache_status"]=json!("hit");
         report["cache_open_ms"]=json!(start.elapsed().as_secs_f64()*1000.0);
-        Ok(Self{catalog,index,report})
+        Ok(Self{catalog:catalog.clone(),index,report})
     }
     fn select(&self,q:&Query)->Result<Selection>{
         q.validate()?;

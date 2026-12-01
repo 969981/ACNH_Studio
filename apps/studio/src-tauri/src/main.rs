@@ -20,9 +20,16 @@ async fn catalog_open(app:AppHandle,state:State<'_,StudioState>,root:String)->Co
         let session=Arc::new(Session::open(&PathBuf::from(root),&cache).map_err(err)?);
         let mut summary=session.query("/v1/catalog",&Query::default()).map_err(err)?;
         summary["thumbnail_coverage"]=session.thumbnail_coverage().map_err(err)?;
-        *state.lock().map_err(err)?=Some(session);
+        *state.lock().map_err(err)?=Some(session.clone());
+        let search_cache=cache.join("search");
+        // The worker owns only its session; switching catalogs cannot publish into the new session.
+        tauri::async_runtime::spawn_blocking(move||session.initialize_search(&search_cache));
         Ok(summary)
     }).await.map_err(err)?
+}
+#[tauri::command]
+fn catalog_search_status(state:State<'_,StudioState>)->CommandResult<Value>{
+    Ok(current(&state)?.search_state())
 }
 #[tauri::command]
 async fn catalog_query(state:State<'_,StudioState>,route:String,query:Query)->CommandResult<Value>{
@@ -55,6 +62,6 @@ fn smoke_finish(app:AppHandle,passed:bool,message:String)->CommandResult<()>{
 }
 fn main(){
     tauri::Builder::default().manage(StudioState::default())
-        .invoke_handler(tauri::generate_handler![catalog_open,catalog_query,catalog_browser_page,catalog_image,smoke_root,smoke_finish])
+        .invoke_handler(tauri::generate_handler![catalog_open,catalog_search_status,catalog_query,catalog_browser_page,catalog_image,smoke_root,smoke_finish])
         .run(tauri::generate_context!()).expect("ACNH Studio failed to start");
 }
