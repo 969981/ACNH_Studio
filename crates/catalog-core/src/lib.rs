@@ -5,6 +5,9 @@ use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
 use std::{fs::File, io::{Read, BufReader}, path::{Path, PathBuf}};
 
+mod hybrid_search;
+pub use hybrid_search::HybridSearch;
+
 pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
 const LOCALES: [&str; 14] = ["CNzh","TWzh","JPja","USen","EUen","KRko","EUde","EUfr","EUes","EUit","EUnl","EUru","USes","USfr"];
 const ITEM_LIST: &str = "SELECT m.item_id,m.internal_name,m.original_kind,m.base_kind,m.kind_zh,l.name,l.status AS name_status,m.width_tiles,m.depth_or_height_tiles,u.policy,u.max_stack_candidate,u.quantity_model FROM item_metadata m JOIN unified_item u USING(item_id) LEFT JOIN item_name l ON l.item_id=m.item_id AND l.locale=? WHERE (?='' OR m.internal_name LIKE ? ESCAPE '\\' OR l.name LIKE ? ESCAPE '\\' OR CAST(m.item_id AS TEXT)=?) AND (?='' OR m.base_kind=?)";
