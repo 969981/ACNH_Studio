@@ -1,7 +1,7 @@
 name: NPC outfit original model inventory
 on:
   pull_request:
-    paths: ['Scripts/audit_npc_outfit_model_inventory.py','Scripts/audit_npc_outfit_bfres_bntx.py','Scripts/export_npc_outfit_media.py','.github/workflows/npc-outfit-model-inventory.yml']
+    paths: ['Scripts/audit_npc_outfit_model_inventory.py','Scripts/audit_npc_outfit_bfres_bntx.py','Scripts/export_npc_outfit_media.py','Scripts/audit_npc_outfit_shared_models.py','.github/workflows/npc-outfit-model-inventory.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -43,6 +43,8 @@ jobs:
           done
       - name: Decode original outfit media
         run: python Scripts/export_npc_outfit_media.py --upstream upstream --evidence audit/npc-outfit-bfres-bntx.json --wimgt "$(cat /tmp/wimgt.path)" --wmdlt "$(cat /tmp/wmdlt.path)" --output audit/media
+      - name: Audit GLB material slots and shared geometry candidates
+        run: python Scripts/audit_npc_outfit_shared_models.py --native audit/npc-outfit-bfres-bntx.json --media audit/media --output audit/shared-model-evidence.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
