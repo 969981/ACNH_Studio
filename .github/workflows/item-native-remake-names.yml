@@ -38,7 +38,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install lz4==4.4.4 capstone==5.0.6
+      - run: pip install -r Scripts/requirements.txt -r Scripts/requirements-media.txt lz4==4.4.4 capstone==5.0.6
+      - run: python -m py_compile Scripts/audit_native_remake_names.py
       - run: python Scripts/audit_native_remake_names.py --upstream upstream --audit prior-audit/item-remake-name-audit.json --out native-remake
       - uses: actions/upload-artifact@v4
         with:
