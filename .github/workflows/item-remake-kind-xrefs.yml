@@ -1,0 +1,38 @@
+name: Original remake kind map xrefs
+on:
+  push:
+    branches: [feat/item-instance-core-v1]
+    paths: ['Scripts/audit_remake_kind_xrefs.py','.github/workflows/item-remake-kind-xrefs.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  elf:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: Scripts
+      - uses: actions/checkout@v4
+        with:
+          repository: 969981/ACNH_Resources
+          ref: c7bb6e277043dbde93b2806d265015e6a98dc382
+          path: upstream
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /Scripts/acnh303_r64_ui_elf_refs.py
+            /e10617820db06889e1638499478da0de_NCA/0/ACNH3.0.3.elf
+          lfs: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install pyelftools==0.32
+      - run: python Scripts/audit_remake_kind_xrefs.py --upstream upstream --out audit/remake-kind-xrefs.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: remake-kind-xrefs
+          path: audit/remake-kind-xrefs.json
+          if-no-files-found: error
