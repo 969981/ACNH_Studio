@@ -8,73 +8,11 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  actions: read
 concurrency:
   group: studio-desktop-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  locks:
-    runs-on: ubuntu-latest
-    outputs:
-      missing: ${{ steps.detect.outputs.missing }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-          sparse-checkout: apps/studio
-      - name: Detect committed locks
-        id: detect
-        shell: bash
-        run: |
-          if test -f apps/studio/package-lock.json && test -f apps/studio/src-tauri/Cargo.lock; then
-            echo 'missing=false' >> "$GITHUB_OUTPUT"
-          else
-            test ! -f apps/studio/package-lock.json && test ! -f apps/studio/src-tauri/Cargo.lock
-            echo 'missing=true' >> "$GITHUB_OUTPUT"
-          fi
-      - uses: actions/download-artifact@v4
-        if: steps.detect.outputs.missing == 'true'
-        with:
-          run-id: 46579587333
-          name: studio-desktop-locks-ubuntu-latest
-          github-token: ${{ github.token }}
-          path: lock-input/linux
-      - uses: actions/download-artifact@v4
-        if: steps.detect.outputs.missing == 'true'
-        with:
-          run-id: 46579587333
-          name: studio-desktop-locks-windows-latest
-          github-token: ${{ github.token }}
-          path: lock-input/windows
-      - name: Verify and normalize known-good locks
-        if: steps.detect.outputs.missing == 'true'
-        run: |
-          python - <<'PY'
-          import hashlib
-          from pathlib import Path
-          expected = {
-            'package-lock.json': '0c04bdc1e0ce594e62a29042f3cd8a4589a04ec6f0bc4016982f78e9d7831583',
-            'src-tauri/Cargo.lock': '65e990f24337f065c15574af01d2c0b7d1b13e591a28f7c70cc0e21f7e878e4f',
-          }
-          for name, digest in expected.items():
-              linux = (Path('lock-input/linux') / name).read_bytes()
-              windows = (Path('lock-input/windows') / name).read_bytes().replace(b'\r\n', b'\n')
-              assert linux == windows
-              assert hashlib.sha256(linux).hexdigest() == digest
-              target = Path('apps/studio') / name
-              target.parent.mkdir(parents=True, exist_ok=True)
-              target.write_bytes(linux)
-              print(name, digest)
-          PY
-      - uses: actions/upload-artifact@v4
-        with:
-          name: studio-verified-locks
-          path: |
-            apps/studio/package-lock.json
-            apps/studio/src-tauri/Cargo.lock
-          if-no-files-found: error
   desktop:
-    needs: locks
     strategy:
       fail-fast: false
       matrix:
@@ -90,10 +28,11 @@ jobs:
             Scripts
             crates/catalog-core
             derived/studio/3.0.3/final-release
-      - uses: actions/download-artifact@v4
-        with:
-          name: studio-verified-locks
-          path: apps/studio
+      - name: Require committed desktop dependency locks
+        shell: bash
+        run: |
+          test -s apps/studio/package-lock.json
+          test -s apps/studio/src-tauri/Cargo.lock
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -143,31 +82,3 @@ jobs:
           name: ACNH-Studio-v0.1-windows-portable
           path: release-portable/
           if-no-files-found: error
-  publish-locks:
-    needs: [locks, desktop]
-    if: needs.locks.outputs.missing == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'feat/tauri-catalog-browser-v1'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          sparse-checkout: apps/studio
-      - uses: actions/download-artifact@v4
-        with:
-          name: studio-verified-locks
-          path: apps/studio
-      - name: Commit only tested dependency locks
-        shell: bash
-        env:
-          HEAD_REF: ${{ github.event.pull_request.head.ref }}
-        run: |
-          set -euo pipefail
-          test "$(git ls-remote origin "refs/heads/$HEAD_REF" | cut -f1)" = "$(git rev-parse HEAD)"
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- apps/studio/package-lock.json apps/studio/src-tauri/Cargo.lock
-          test "$(git diff --cached --name-only | wc -l)" -eq 2
-          git commit -m 'Pin desktop lockfiles verified by Windows and Linux locked builds'
-          git push origin "HEAD:refs/heads/$HEAD_REF"
