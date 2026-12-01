@@ -1,7 +1,7 @@
 name: Clothing icon native ELF xrefs
 on:
   pull_request:
-    paths: ['Scripts/audit_cloth_icon_native_xrefs.py','Scripts/audit_cloth_icon_call_windows.py','.github/workflows/cloth-icon-native-xrefs.yml']
+    paths: ['Scripts/audit_cloth_icon_native_xrefs.py','Scripts/audit_cloth_icon_call_windows.py','Scripts/audit_cloth_icon_argument_flow.py','.github/workflows/cloth-icon-native-xrefs.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -30,6 +30,7 @@ jobs:
       - run: python -m pip install capstone==5.0.6
       - run: python Scripts/audit_cloth_icon_native_xrefs.py --upstream upstream --output audit/cloth-icon-native-xrefs.json
       - run: python Scripts/audit_cloth_icon_call_windows.py --upstream upstream --xrefs audit/cloth-icon-native-xrefs.json --output audit/cloth-icon-call-windows.json
+      - run: python Scripts/audit_cloth_icon_argument_flow.py --upstream upstream --output audit/cloth-icon-argument-flow.json
       - uses: actions/upload-artifact@v4
         with:
           name: cloth-icon-native-xrefs
