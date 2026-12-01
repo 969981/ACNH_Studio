@@ -1,7 +1,8 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, useRef, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import { invoke } from "@tauri-apps/api/core";
 import "./style.css";
+import {loadVerifiedImage,resetImageCache} from "./imageCache";
 
 type Row = Record<string, unknown>;
 type Page = { total: number; limit: number; offset: number; items: Row[] };
@@ -20,17 +21,32 @@ const keyOf = (tab: Tab, r: Row) => str(tab === "items" ? r.item_id : tab === "n
 const query = (route: string, locale: string, extra: Row = {}) =>
   invoke<Row>("catalog_query", { route, query: { locale, ...extra } });
 
-function ImageView({ path }: { path: string }) {
-  const [url, setUrl] = useState("");
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    let active = true;
-    setUrl(""); setFailed(false);
-    if (path) invoke<string>("catalog_image", { path }).then(v => { if (active) setUrl(v); })
-      .catch(() => { if (active) setFailed(true); });
-    return () => { active = false; };
-  }, [path]);
-  return <div className="preview">{url ? <img src={url} alt="资源预览" /> : <span>{failed ? "图片校验失败或文件未安装" : path ? "读取图片…" : "无已验证图片"}</span>}</div>;
+function ImageView({path,lazy=false}:{path:string;lazy?:boolean}){
+  const container=useRef<HTMLDivElement>(null);
+  const [visible,setVisible]=useState(!lazy);
+  const [url,setUrl]=useState("");
+  const [failed,setFailed]=useState(false);
+  useEffect(()=>{
+    if(!lazy){setVisible(true);return;}
+    const node=container.current;
+    if(!node)return;
+    if(typeof IntersectionObserver==="undefined"){setVisible(true);return;}
+    const observer=new IntersectionObserver(entries=>{
+      if(entries.some(e=>e.isIntersecting)){setVisible(true);observer.disconnect();}
+    },{rootMargin:"120px"});
+    observer.observe(node);
+    return()=>observer.disconnect();
+  },[lazy,path]);
+  useEffect(()=>{
+    let active=true;
+    setUrl("");setFailed(false);
+    if(visible&&path)loadVerifiedImage(path).then(v=>{if(active)setUrl(v);}).catch(()=>{if(active)setFailed(true);});
+    return()=>{active=false;};
+  },[path,visible]);
+  return <div className="preview" ref={container}>{url?<img src={url} alt="资源预览" decoding="async"/>:<span>{failed?"图片校验失败":!path?"无已验证图片":visible?"读取图片…":"等待加载"}</span>}</div>;
+}
+function evidenceLabel(v:unknown){
+  return v==="derived_blender_preview"?"派生预览":v==="exact_stem_candidate_not_native_binding"?"名称候选":v==="native_layout"||v==="npc_exact"?"原版证据":"无关联";
 }
 
 function VariantStrip({images,index,onSelect}:{images:Row[];index:number;onSelect:(index:number)=>void}){
@@ -87,6 +103,7 @@ function App(){
   const [opening,setOpening]=useState(false);
   const [openError,setOpenError]=useState("");
   const [tab,setTab]=useState<Tab>("items");
+  const [view,setView]=useState<"grid"|"list">("grid");
   const [locale,setLocale]=useState("CNzh");
   const [term,setTerm]=useState("");
   const [kind,setKind]=useState("");
@@ -98,7 +115,7 @@ function App(){
   const [detail,setDetail]=useState<Row|null>(null);
   const [detailError,setDetailError]=useState("");
   async function open(e:FormEvent){
-    e.preventDefault();setOpening(true);setOpenError("");
+    e.preventDefault();resetImageCache();setOpening(true);setOpenError("");
     setSummary(null);setSelection("");setDetail(null);setPage(null);
     try { const s=await invoke<Summary>("catalog_open",{root:root.trim()});setSummary(s);setOffset(0);setGeneration(g=>g+1); }
     catch(e){setOpenError(String(e));} finally{setOpening(false);}
@@ -108,7 +125,7 @@ function App(){
     let active=true;
     setLoading(true);setError("");
     const timer=setTimeout(()=>{
-      invoke<Page>("catalog_query",{route:"/v1/"+tab,query:{locale,q:term,kind:tab==="items"?kind:"",limit:LIMIT,offset}})
+      invoke<Page>("catalog_browser_page",{route:"/v1/"+tab,query:{locale,q:term,kind:tab==="items"?kind:"",limit:LIMIT,offset}})
         .then(v=>{if(active){setPage(v);setLoading(false);}})
         .catch(e=>{if(active){setError(String(e));setPage(null);setLoading(false);}});
     },180);
@@ -135,9 +152,20 @@ function App(){
         <select aria-label="语言" value={locale} onChange={e=>{setLocale(e.target.value);setOffset(0);}}>{summary.locales.map(l=><option key={l}>{l}</option>)}</select></div>}
       </header>
       {!summary ? <div className="empty"><h2>{opening?"正在校验 V1.3 数据库":"打开已验收的资源库"}</h2><p>选择包含 derived/studio/3.0.3/final-release 的 ACNH Studio 仓库根目录。首次加载会校验并解压 SQLite。</p></div> :
-        <><div className="list-caption"><strong>{tabs.find(t=>t.id===tab)?.title}</strong><span>{loading?"查询中…":page?Number(page.total).toLocaleString()+" 条":"—"}</span></div>
+        <><div className="list-caption"><strong>{tabs.find(t=>t.id===tab)?.title}</strong><div className="view-controls">{tab!=="recipes"&&<><button aria-pressed={view==="grid"} onClick={()=>setView("grid")}>网格</button><button aria-pressed={view==="list"} onClick={()=>setView("list")}>列表</button></>}<span>{loading?"查询中…":page?Number(page.total).toLocaleString()+" 条":"—"}</span></div></div>
         {error&&<p role="alert" className="notice">{error}</p>}
-        <div className="resource-list" aria-busy={loading}>{page?.items.map(r=>{const k=keyOf(tab,r);return <button key={k} className={"resource "+(selection===k?"selected":"")} onClick={()=>setSelection(k)}><span><b>{str(r.name,str(r.internal_name,str(r.res_name,k)))}</b><small>{str(r.internal_name,str(r.res_name,k))}</small></span><span className="muted">{k}</span></button>;})}{!loading&&page?.items.length===0&&<p className="empty">没有匹配资源。</p>}</div>
+        <div className={"resource-list "+(view==="grid"&&tab!=="recipes"?"resource-grid":"")} aria-busy={loading}>
+          {page?.items.map(r=>{
+            const k=keyOf(tab,r),thumb=object(r.thumbnail);
+            const grid=view==="grid"&&tab!=="recipes";
+            return <button key={k} className={"resource "+(selection===k?"selected":"")} onClick={()=>setSelection(k)} aria-pressed={selection===k}>
+              {grid&&<div className="grid-picture"><ImageView path={str(thumb.path,"")} lazy/><span className="grid-evidence">{evidenceLabel(thumb.evidence)}</span></div>}
+              <span className="resource-name"><b>{str(r.name,str(r.internal_name,str(r.res_name,k)))}</b><small>{str(r.internal_name,str(r.res_name,k))}</small></span>
+              <span className="muted">{k}</span>
+            </button>;
+          })}
+          {!loading&&page?.items.length===0&&<p className="empty">没有匹配资源。</p>}
+        </div>
         <div className="pager"><button disabled={loading||offset===0} onClick={()=>setOffset(Math.max(0,offset-LIMIT))}>上一页</button><span>{page?.total?offset+1:0}–{Math.min(offset+LIMIT,page?.total??0)} / {page?.total??0}</span><button disabled={loading||!page||offset+LIMIT>=page.total} onClick={()=>setOffset(offset+LIMIT)}>下一页</button></div></>}
     </main>
     <section className="inspector">{detail?<Detail key={tab+selection} tab={tab} data={detail} locale={locale}/>:<div className="empty">{detailError?<p role="alert">{detailError}</p>:selection?"读取详情…":"选择资源查看详细属性"}</div>}</section>
@@ -155,6 +183,14 @@ async function runSmoke(){
     check(summary.counts.item_metadata===11178&&summary.locales.length===14,"catalog summary");
     const p=await invoke<Page>("catalog_query",{route:"/v1/items",query:{locale:"CNzh",q:"14735",limit:20}});
     check(p.items.some(r=>r.item_id===14735),"item query");
+    const grid=await invoke<Page>("catalog_browser_page",{route:"/v1/items",query:{locale:"CNzh",q:"14735",limit:20}});
+    const card=grid.items.find(r=>r.item_id===14735);
+    check(object(card?.thumbnail).evidence==="derived_blender_preview","grid provenance");
+    const thumbnailPath=str(object(card?.thumbnail).path,"");
+    const first=loadVerifiedImage(thumbnailPath),second=loadVerifiedImage(thumbnailPath);
+    check(first===second,"duplicate image request not coalesced");
+    const thumb=await first;
+    check((await second)===thumb&&(await loadVerifiedImage(thumbnailPath))===thumb,"image cache");
     const item=await query("/v1/items/14735","CNzh");
     const variants=records(item.variants);
     check(variants.length===2&&variants.every(v=>v.native_icon_verified===0&&v.kind==="derived_blender_preview"),"variant provenance");
@@ -170,7 +206,7 @@ async function runSmoke(){
     check(recipe.total===924&&recipe.items.length===1,"recipe query");
     let rejected=false;try{await invoke<string>("catalog_image",{path:"assets/images/../../README.md"});}catch{rejected=true;}
     check(rejected,"invalid path must be rejected");
-    await invoke("smoke_finish",{passed:true,message:"React mounted; real catalog open, item, NPC, recipe IPC, 2 verified preview PNG decodes, traversal rejected"});
+    await invoke("smoke_finish",{passed:true,message:"React mounted; real catalog open, item, NPC, recipe IPC, grid thumbnail provenance, coalesced image cache, 2 verified preview PNG decodes, traversal rejected"});
   }catch(e){await invoke("smoke_finish",{passed:false,message:String(e)});}
 }
 createRoot(document.getElementById("root")!).render(<App/>);

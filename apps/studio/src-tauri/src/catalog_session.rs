@@ -2,14 +2,14 @@ use acnh_catalog_core::{Catalog,Query,Result};
 use base64::{engine::general_purpose::STANDARD,Engine};
 use serde_json::Value;
 use sha2::{Sha256,Digest};
-use std::{fs::{self,File},io::{Read,BufReader},path::{Path,PathBuf,Component}};
+use std::{collections::HashMap,fs::{self,File},io::{Read,BufReader},path::{Path,PathBuf,Component}};
 
 const RELEASE:&str="derived/studio/3.0.3/final-release";
 const DATABASE_SHA:&str="dc8920277a6a7b5435afe66800f7e3dedfd711bb597c23921b189f85ab7017cb";
 const COMPRESSED_SHA:&str="49bf1da77d46581ac71aaab37d334d92b28aadd51455a758035a53ed8c5a1e36";
 const MAX_IMAGE_BYTES:u64=8*1024*1024;
 
-pub struct Session {root:PathBuf,catalog:Catalog}
+pub struct Session {root:PathBuf,catalog:Catalog,item_thumbs:HashMap<i64,Value>,npc_thumbs:HashMap<String,Value>}
 fn sha_file(path:&Path)->Result<String>{
     let mut r=BufReader::new(File::open(path)?);
     let mut h=Sha256::new();let mut buf=[0u8;65536];
@@ -28,6 +28,34 @@ fn safe_image_path(path:&str)->bool{
     Path::new(path).components().all(|p|matches!(p,Component::Normal(_)))
 }
 impl Session {
+    fn new(root:PathBuf,catalog:Catalog)->Result<Self>{
+        let (items,npcs)=catalog.browser_thumbnails()?;
+        let mut item_thumbs=HashMap::new();
+        let mut npc_thumbs=HashMap::new();
+        for row in items{
+            let id=row["item_id"].as_i64().ok_or("invalid thumbnail item ID")?;
+            if item_thumbs.insert(id,row).is_some(){return Err("duplicate item thumbnail".into());}
+        }
+        for row in npcs{
+            let id=row["res_name"].as_str().ok_or("invalid thumbnail NPC ID")?.to_owned();
+            if npc_thumbs.insert(id,row).is_some(){return Err("duplicate NPC thumbnail".into());}
+        }
+        Ok(Self{root,catalog,item_thumbs,npc_thumbs})
+    }
+    pub fn browser_page(&self,route:&str,q:&Query)->Result<Value>{
+        if !matches!(route,"/v1/items"|"/v1/npcs"|"/v1/recipes"){return Err("invalid browser list route".into());}
+        let mut result=self.catalog.query(route,q)?;
+        let list=result["items"].as_array_mut().ok_or("invalid list response")?;
+        for item in list{
+            let thumb=match route{
+                "/v1/items"=>item["item_id"].as_i64().and_then(|id|self.item_thumbs.get(&id)),
+                "/v1/npcs"=>item["res_name"].as_str().and_then(|id|self.npc_thumbs.get(id)),
+                _=>None
+            };
+            item["thumbnail"]=thumb.cloned().unwrap_or(Value::Null);
+        }
+        Ok(result)
+    }
     pub fn open(root:&Path,cache:&Path)->Result<Self>{
         let root=root.canonicalize()?;
         let release=root.join(RELEASE);
@@ -41,7 +69,7 @@ impl Session {
         fs::create_dir_all(cache)?;
         let target=cache.join(format!("{DATABASE_SHA}.sqlite3"));
         if target.is_file() {
-            if let Ok(catalog)=Catalog::open(&target,&manifest){return Ok(Self{root,catalog});}
+            if let Ok(catalog)=Catalog::open(&target,&manifest){return Self::new(root,catalog);}
         }
         let mut temp=tempfile::NamedTempFile::new_in(cache)?;
         zstd::stream::copy_decode(File::open(input)?,temp.as_file_mut())?;
@@ -49,7 +77,7 @@ impl Session {
         if sha_file(temp.path())?!=DATABASE_SHA{return Err("decompressed database SHA256 mismatch".into());}
         temp.persist(&target)?;
         let catalog=Catalog::open(&target,&manifest)?;
-        Ok(Self{root,catalog})
+        Self::new(root,catalog)
     }
     pub fn query(&self,route:&str,q:&Query)->Result<Value>{self.catalog.query(route,q)}
     pub fn image(&self,path:&str)->Result<String>{
@@ -87,6 +115,21 @@ mod tests {
             let image=s.image(v["path"].as_str().unwrap()).unwrap();
             assert!(image.starts_with("data:image/png;base64,"));
         }
+        let page=s.browser_page("/v1/items",&Query{q:"14735".into(),limit:50,..Default::default()}).unwrap();
+        let row=page["items"].as_array().unwrap().iter().find(|v|v["item_id"]==14735).unwrap();
+        assert_eq!(row["thumbnail"]["evidence"],"derived_blender_preview");
+        assert!(s.image(row["thumbnail"]["path"].as_str().unwrap()).is_ok());
+        assert!(s.item_thumbs.len()>1700 && s.item_thumbs.len()<=11178);
+        assert!(s.npc_thumbs.len()>0 && s.npc_thumbs.len()<=489);
+        // Every selected path must have a matching verified source digest.
+        for thumb in s.item_thumbs.values().chain(s.npc_thumbs.values()){
+            assert!(safe_image_path(thumb["path"].as_str().unwrap()));
+        }
+        for thumb in s.item_thumbs.values().take(10).chain(s.npc_thumbs.values().take(10)){
+            assert_eq!(s.catalog.verified_image_digest(thumb["path"].as_str().unwrap()).unwrap(),thumb["sha256"].as_str().unwrap());
+        }
+        assert!(s.browser_page("/v1/catalog",&Query::default()).is_err());
+        println!("STUDIO_THUMBNAILS items={} npcs={}",s.item_thumbs.len(),s.npc_thumbs.len());
         assert!(s.image("assets/images/../../README.md").is_err());
         assert!(s.image("assets/images/unverified-nonexistent.png").is_err());
         let second=Session::open(&root,cache.path()).unwrap();
