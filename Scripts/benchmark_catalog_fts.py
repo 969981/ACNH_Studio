@@ -34,7 +34,7 @@ def fts_bind(term,locale,kind):
 
 def build(source,dest):
     start=time.perf_counter()
-    with closing(sqlite3.connect(dest)) as db:
+    with closing(sqlite3.connect(dest.resolve().as_uri()+"?mode=rwc",uri=True)) as db:
         db.execute("ATTACH DATABASE ? AS source",(source.as_uri()+"?mode=ro",))
         # The only indexed text is the literal internal or localized name; locale and ID are payload.
         db.execute("CREATE VIRTUAL TABLE fts_names USING fts5(item_id UNINDEXED,locale UNINDEXED,name,tokenize='trigram')")
