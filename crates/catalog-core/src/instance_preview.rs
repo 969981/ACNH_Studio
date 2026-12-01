@@ -136,6 +136,25 @@ mod tests {
         assert!(result(r,ItemRecord{free_param:0,..r},InstanceContext::Inventory,USE_MASK).is_err());
     }
     #[test]
+    #[ignore="requires immutable candidate; release benchmark invoked explicitly"]
+    fn real_candidate_benchmark(){
+        use std::{hint::black_box,time::Instant};
+        let start=Instant::now();
+        let cat=crate::Catalog::open(std::env::var("ACNH_INSTANCE_DB").unwrap(),std::env::var("ACNH_INSTANCE_MANIFEST").unwrap()).unwrap();
+        let c=cat.instance().unwrap();
+        let open_ms=start.elapsed().as_secs_f64()*1000.;
+        let r=ItemRecord{item_id:2100,flag2:165,flag3:90,free_param:0x80050000};
+        for _ in 0..100 {black_box(c.with_counter(r,7,true).unwrap());}
+        let n=10000;
+        let t=Instant::now();
+        for _ in 0..n {black_box(c.with_counter(black_box(r),7,true).unwrap());}
+        let ns=t.elapsed().as_secs_f64()*1e9/n as f64;
+        let t=Instant::now();
+        for _ in 0..n {black_box(r.with_use_count(7,true).unwrap());}
+        let codec_ns=t.elapsed().as_secs_f64()*1e9/n as f64;
+        println!("Instance benchmark Rust: open_ms={open_ms:.3}, dispatch_ns={ns:.3}, codec_ns={codec_ns:.3}, iterations={n}");
+    }
+    #[test]
     #[ignore="requires immutable candidate; dedicated CI executes this test"]
     fn real_candidate_dispatch_preview(){
         let cat=crate::Catalog::open(std::env::var("ACNH_INSTANCE_DB").unwrap(),std::env::var("ACNH_INSTANCE_MANIFEST").unwrap()).unwrap();
