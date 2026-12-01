@@ -17,13 +17,14 @@ jobs:
           sparse-checkout: |
             apps/instance-editor
             crates/catalog-core
-      - run: cargo check --locked --manifest-path apps/instance-editor/src-tauri/Cargo.toml
+            .gitattributes
       - name: Verify recovered lockfile checksum
         shell: pwsh
         run: |
           $sha = (Get-FileHash "apps/instance-editor/src-tauri/Cargo.lock" -Algorithm SHA256).Hash.ToLowerInvariant()
           if ($sha -ne "b9d65fe134e015506df60f389c1810a8dd7a0210c7ceec85bc19e99281de6b93") { throw "Unexpected Cargo.lock checksum: $sha" }
           Write-Output "LOCK_SHA256=$sha"
+      - run: cargo check --locked --manifest-path apps/instance-editor/src-tauri/Cargo.toml
       - run: node --check apps/instance-editor/frontend/app.js
       - run: cargo build --release --locked --manifest-path apps/instance-editor/src-tauri/Cargo.toml
       - uses: actions/upload-artifact@v4

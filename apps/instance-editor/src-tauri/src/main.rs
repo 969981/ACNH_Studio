@@ -68,9 +68,19 @@ fn preview_selected_variant(record_hex:String,item_id:u16,body:u8,fabric:u8,cont
     let loaded=guard.as_ref().ok_or("Load a verified candidate first")?;
     loaded.catalog.preview_selected_variant(&loaded.instance,&record_hex,item_id,body,fabric,context).map_err(|e|e.to_string())
 }
+#[tauri::command]
+fn common_remake(locale:String)->Result<serde_json::Value,String>{
+    acnh_catalog_core::common_remake::common_remake(&locale).map_err(|e|e.to_string())
+}
+#[tauri::command]
+fn preview_common_pattern(record_hex:String,context:InstanceContext,index:u16,state:State<'_,Shared>)->Result<PreviewResult,String>{
+    let guard=state.lock().map_err(|e|e.to_string())?;
+    let loaded=guard.as_ref().ok_or("Load a verified candidate first")?;
+    acnh_catalog_core::common_remake::preview_common_pattern(&loaded.instance,&record_hex,context,index).map_err(|e|e.to_string())
+}
 fn main(){
     tauri::Builder::default()
         .manage(Arc::new(Mutex::new(None::<Loaded>)))
-        .invoke_handler(tauri::generate_handler![load_candidate,inspect_instance,preview_instance,search_items,item_detail,load_variant_png,ordinary_variant,preview_body,diagnose_remake,preview_selected_variant])
+        .invoke_handler(tauri::generate_handler![load_candidate,inspect_instance,preview_instance,search_items,item_detail,load_variant_png,ordinary_variant,preview_body,diagnose_remake,preview_selected_variant,common_remake,preview_common_pattern])
         .run(tauri::generate_context!()).expect("failed to run offline instance editor");
 }
