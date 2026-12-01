@@ -48,7 +48,7 @@ def main():
     require(3<=a.repeat<=30,"invalid repeat")
     with tempfile.TemporaryDirectory() as td:
         path=prepare_database(Path(td));original=sha(path)
-        baseline=Catalog(path);candidate=PageFirstCatalog(path)
+        baseline=Catalog(path,page_first=False);candidate=Catalog(path)
         with closing(baseline.connect()) as db:
             # The rewrite is valid only if the capability join is total and one-to-one.
             for table in ("unified_item","cap_item_capability","cap_item_delivery_policy"):

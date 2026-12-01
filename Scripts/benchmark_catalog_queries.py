@@ -91,7 +91,7 @@ def main():
         before=sha(source)
         manifest=json.loads((RELEASE/"static-release-manifest.json").read_text("utf-8"))
         require(before==manifest["sqlite_sha256"],"accepted snapshot hash")
-        baseline=Catalog(source)
+        baseline=Catalog(source,page_first=False)
         candidate_path=tmp/"candidate.sqlite3"
         shutil.copyfile(source,candidate_path)
         indexes=install_indexes(candidate_path)
@@ -99,7 +99,7 @@ def main():
         candidate_manifest={**manifest,"sqlite_sha256":sha(candidate_path)}
         scratch_manifest=tmp/"scratch-manifest.json"
         scratch_manifest.write_text(json.dumps(candidate_manifest),"utf-8")
-        candidate=Catalog(candidate_path,scratch_manifest)
+        candidate=Catalog(candidate_path,scratch_manifest,page_first=False)
         with closing(baseline.connect()) as db:
             npc=db.execute("SELECT res_name FROM npc_npc_identity ORDER BY res_name LIMIT 1").fetchone()[0]
             image=db.execute("SELECT canonical_png_path FROM fresh_image_source ORDER BY source_path LIMIT 1").fetchone()[0]
