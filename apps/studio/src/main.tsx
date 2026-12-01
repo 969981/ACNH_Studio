@@ -65,6 +65,34 @@ function VariantStrip({images,index,onSelect}:{images:Row[];index:number;onSelec
   </section>;
 }
 
+function StaticPreview({itemId}:{itemId:number}){
+  const [images,setImages]=useState<Row[]>([]);
+  const [index,setIndex]=useState(0);
+  const [state,setState]=useState("loading");
+  useEffect(()=>{
+    let active=true;
+    setImages([]);setIndex(0);setState("loading");
+    invoke<Row[]>("catalog_static_preview",{itemId}).then(rows=>{
+      if(active){setImages(rows);setState("ready");}
+    }).catch(()=>{if(active)setState("error");});
+    return()=>{active=false;};
+  },[itemId]);
+  if(state==="loading")return <p className="muted">读取静态图片证据…</p>;
+  if(state==="error")return <p className="muted">静态证据查询不可用；原有详情不受影响。</p>;
+  if(!images.length)return null;
+  const selected=images[index];
+  return <section aria-label="静态图片证据">
+    <h3>静态图片证据（{images.length}）</h3>
+    <p className="notice">仅供静态预览：未验证原版运行时绑定、墙面状态或 SKU。</p>
+    <ImageView path={str(selected?.path,"")}/>
+    <label htmlFor="static-preview-select">证据图片</label>
+    <select id="static-preview-select" value={index} onChange={e=>setIndex(Number(e.target.value))}>
+      {images.map((v,i)=><option key={i} value={i}>{v.kind==="photo_static_preview"?"照片静态变体 "+str(v.body_index):"唯一名称候选"}</option>)}
+    </select>
+    <p className="muted">{selected?.kind==="photo_static_preview"?"历史图片与原版名称摘要一致":"唯一名称匹配，不代表原版选择规则"}</p>
+  </section>;
+}
+
 function Detail({ tab, data, locale }: { tab: Tab; data: Row; locale: string }) {
   const images = tab === "items" ? records(data.variants).filter(v => typeof v.path === "string") : records(data.images).filter(v => v.status === "exact");
   const [index, setIndex] = useState(0);
@@ -89,7 +117,8 @@ function Detail({ tab, data, locale }: { tab: Tab; data: Row; locale: string }) 
         {selected?.kind === "derived_blender_preview" && <p className="notice">Blender 派生预览，不是已验证的原版复合图标。</p>}
       </>}
     </>}
-    <dl>{Object.entries(base).filter(([k,v]) => k !== "data" && v !== null && typeof v !== "object").map(([k,v]) => <div key={k}><dt>{k}</dt><dd>{str(v)}</dd></div>)}</dl>
+    {tab==="items" && typeof base.item_id==="number" && <StaticPreview key={base.item_id} itemId={base.item_id}/>}
+    <dl>{Object.entries(base)}.filter(([k,v]) => k !== "data" && v !== null && typeof v !== "object").map(([k,v]) => <div key={k}><dt>{k}</dt><dd>{str(v)}</dd></div>)}</dl>
     {tab === "items" && <dl>{["original_kind","base_kind","width_tiles","depth_or_height_tiles"].map(k => <div key={k}><dt>{k}</dt><dd>{str(meta[k])}</dd></div>)}</dl>}
     {tab === "recipes" && <section><h3>材料</h3>{records(data.materials).map((m,i) => <div className="material" key={i}><span>{str(m.name, str(m.item_id))}</span><b>× {str(m.quantity)}</b></div>)}</section>}
     {names.length > 0 && <details><summary>14 地区语言</summary><dl>{names.map(n => <div key={str(n.locale)}><dt>{str(n.locale)}</dt><dd>{str(n.name)} <small>{str(n.status)}</small></dd></div>)}</dl></details>}
