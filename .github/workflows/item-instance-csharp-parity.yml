@@ -46,3 +46,9 @@ jobs:
           rust=crates/catalog-core/target/release/acnh-catalog-core
           if [ "$RUNNER_OS" = Windows ]; then rust="$rust.exe"; fi
           python Scripts/verify_instance_preview_parity.py --db instance-candidate/unified-v1.4-instance.sqlite3 --manifest instance-candidate/instance-release-manifest.json --vectors vectors --rust "$rust" --csharp dotnet/ItemInstanceCatalogParity/bin/Release/net8.0/ItemInstanceCatalogParity.dll
+      - name: Benchmark candidate dispatch (informational)
+        run: cargo test --locked --release --manifest-path crates/catalog-core/Cargo.toml --lib real_candidate_benchmark -- --ignored --nocapture
+        env:
+          ACNH_INSTANCE_DB: ${{ github.workspace }}/instance-candidate/unified-v1.4-instance.sqlite3
+          ACNH_INSTANCE_MANIFEST: ${{ github.workspace }}/instance-candidate/instance-release-manifest.json
+      - run: dotnet run --no-build -c Release --project dotnet/ItemInstanceCatalogParity/ItemInstanceCatalogParity.csproj -- instance-candidate/unified-v1.4-instance.sqlite3 instance-candidate/instance-release-manifest.json --benchmark
