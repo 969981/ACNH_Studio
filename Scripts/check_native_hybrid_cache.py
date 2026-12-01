@@ -16,7 +16,8 @@ def main():
         expected=[ref.query(r["route"],{k:[str(v)] for k,v in r["query"].items()}) for r in requests]
         payload="".join(json.dumps(r,ensure_ascii=False)+"\n" for r in requests)
         def run():
-            p=subprocess.run([str(exe),str(db),str(RELEASE/"static-release-manifest.json"),"--hybrid-cache-batch",str(cache)],input=payload,encoding="utf-8",capture_output=True,check=True,timeout=300)
+            p=subprocess.run([str(exe),str(db),str(RELEASE/"static-release-manifest.json"),"--hybrid-cache-batch",str(cache)],input=payload,encoding="utf-8",capture_output=True,check=False,timeout=300)
+            require(p.returncode==0,"native cache process failed: "+p.stderr+"\n"+p.stdout[-2000:])
             report=json.loads(p.stderr.strip().splitlines()[-1]);rows=[json.loads(s) for s in p.stdout.splitlines()]
             require(len(rows)==len(expected),"response count")
             require(all(r["ok"] and r["result"]==e for r,e in zip(rows,expected)),"cache query parity")

@@ -13,7 +13,7 @@ struct Request {
 }
 fn main()->Result<()>{
     let args:Vec<String>=std::env::args().collect();
-    if args.len()!=4 && args.len()!=5 {return Err("usage: acnh-catalog-core DATABASE MANIFEST [--batch | --timed-batch | --hybrid-batch | ROUTE QUERY_JSON]".into());}
+    if args.len()!=4 && args.len()!=5 {return Err("usage: acnh-catalog-core DATABASE MANIFEST [--batch | --timed-batch | --hybrid-batch | --hybrid-cache-batch CACHE_DIR | ROUTE QUERY_JSON]".into());}
     let catalog=Catalog::open(&args[1],&args[2])?;
     if (args.len()==4 && matches!(args[3].as_str(),"--timed-batch"|"--hybrid-batch"))||(args.len()==5&&args[3]=="--hybrid-cache-batch"){
         let hybrid=match args[3].as_str(){

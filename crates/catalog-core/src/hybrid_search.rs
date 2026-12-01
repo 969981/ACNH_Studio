@@ -102,10 +102,10 @@ impl<'a> HybridSearch<'a>{
             metadata["sqlite_version"]=json!(version);
             metadata["index_sha256"]=json!(sha(&db)?);
             metadata["index_bytes"]=json!(fs::metadata(&db)?.len());
-            fs::File::open(&db)?.sync_all()?;
+            fs::OpenOptions::new().read(true).write(true).open(&db)?.sync_all()?;
             let manifest=tmp.join("manifest.json");
             fs::write(&manifest,serde_json::to_vec_pretty(&metadata)?)?;
-            fs::File::open(&manifest)?.sync_all()?;
+            fs::OpenOptions::new().read(true).write(true).open(&manifest)?.sync_all()?;
             match fs::rename(&tmp,&target){
                 Ok(())=>{},
                 Err(e)=>if !target.exists(){return Err(e.into());}
