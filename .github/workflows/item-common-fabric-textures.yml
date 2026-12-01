@@ -1,0 +1,41 @@
+name: Common fabric original texture audit
+on:
+  push:
+    branches: [feat/item-instance-core-v1]
+    paths: ['Scripts/audit_common_fabric_textures.py','.github/workflows/item-common-fabric-textures.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  decode:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            Scripts
+            crates/catalog-core/data
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r Scripts/requirements-media.txt
+      - name: Install existing pinned checksum-verified decoder
+        run: |
+          set -euo pipefail
+          u=https://github.com/quatric/nintoolbox/releases/download/nightly-20261028
+          curl -fLsS --retry 3 "$u/nintoolbox-linux-x86_64.tar.gz" -o /tmp/nintoolbox-linux-x86_64.tar.gz
+          curl -fLsS --retry 3 "$u/SHA256SUMS.txt" -o /tmp/SHA256SUMS.txt
+          (cd /tmp && grep 'nintoolbox-linux-x86_64.tar.gz$' SHA256SUMS.txt | sha256sum -c -)
+          mkdir -p /tmp/nintoolbox
+          tar -xzf /tmp/nintoolbox-linux-x86_64.tar.gz -C /tmp/nintoolbox
+          find /tmp/nintoolbox -type f -name wimgt | head -n1 > /tmp/wimgt.path
+          test -s /tmp/wimgt.path
+          chmod +x "$(cat /tmp/wimgt.path)"
+      - run: python Scripts/audit_common_fabric_textures.py --out common-fabric-textures --wimgt "$(cat /tmp/wimgt.path)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: common-fabric-original-texture-audit
+          path: common-fabric-textures/
+          if-no-files-found: warn
