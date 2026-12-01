@@ -1,0 +1,77 @@
+name: Archive verified original remake name database
+on:
+  push:
+    branches: [feat/item-instance-core-v1]
+    paths: ['.github/workflows/archive-native-remake-names.yml']
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: studio-common-remake-303
+  cancel-in-progress: false
+jobs:
+  archive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: crates/catalog-core/src
+          filter: blob:none
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-remake-name-evidence
+          run-id: 46635194770
+          github-token: ${{ github.token }}
+          path: native-remake
+      - name: Independent read-only evidence verification
+        run: |
+          python - <<'PY'
+          import hashlib,json,sqlite3
+          from pathlib import Path
+          root=Path("native-remake")
+          expected={"native-remake-names.sqlite3","manifest.json","native-writer-windows.json"}
+          assert {p.name for p in root.iterdir()}==expected
+          m=json.loads((root/"manifest.json").read_text())
+          dbpath=root/"native-remake-names.sqlite3"
+          h=hashlib.sha256(dbpath.read_bytes()).hexdigest()
+          assert h==m["sqlite_sha256"]=="97b4a86cae86305ce44e914998a0228f4785cb43ed6d4d8f2b2b18e689011768"
+          assert h in Path("crates/catalog-core/src/remake_name.rs").read_text()
+          assert m["runtime_verified"] is False and m["kind_got_alias_verified"] is True
+          assert m["schema"]=="acnh-native-remake-name-evidence-v1" and m["upstream_commit"]=="44ce9d269638f953429b37086195893724b9100c"
+          with sqlite3.connect(dbpath.resolve().as_uri()+"?mode=ro",uri=True) as db:
+              db.execute("PRAGMA query_only=ON")
+              db.execute("PRAGMA trusted_schema=OFF")
+              assert db.execute("PRAGMA integrity_check").fetchone()==("ok",)
+              assert not db.execute("PRAGMA foreign_key_check").fetchall()
+              tables={"native_kind":189,"item_kind":11178,"remake_slot":11985,"body_name":92078,"shared_name_source":1498,"fabric_name_candidate":22092}
+              for t,n in tables.items():assert db.execute("SELECT count(*) FROM "+t).fetchone()==(n,),t
+              assert dict(db.execute("SELECT status,count(*) FROM remake_slot GROUP BY status"))==m["slot_status"]
+              assert db.execute("SELECT count(DISTINCT locale) FROM body_name").fetchone()==(14,)
+              assert db.execute("SELECT count(*) FROM body_name WHERE item_id=6426").fetchone()==(112,)
+              print("Permanent archive gate:",tables)
+          source={"schema":"acnh-remake-name-archive-v1","source_run":46635194770,"source_artifact":15480148411,"source_artifact_sha256":"5abdd47377a6e039d97b4d6b01b584adf8544042b9c9b411455c2a2c5e330edc","source_commit":"100356ac9660ba22625fba6833d5d8904aa0ae9d","runtime_verified":False,"files":{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(root.iterdir())}}
+          (root/"archive-provenance.json").write_text(json.dumps(source,indent=2)+"\n")
+          PY
+      - name: Archive exact verified files
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch --depth=1 --filter=blob:none origin refs/heads/resource/remake-3.0.3
+          base=$(git rev-parse FETCH_HEAD)
+          git worktree add --detach --no-checkout "$RUNNER_TEMP/remake-name-archive" "$base"
+          git -C "$RUNNER_TEMP/remake-name-archive" -c core.sparseCheckout=false read-tree HEAD
+          dest=derived/studio/3.0.3/remake-names/v1
+          mkdir -p "$RUNNER_TEMP/remake-name-archive/$dest"
+          cp -a native-remake/. "$RUNNER_TEMP/remake-name-archive/$dest/"
+          git -C "$RUNNER_TEMP/remake-name-archive" -c core.sparseCheckout=false add -f -- "$dest"
+          if git -C "$RUNNER_TEMP/remake-name-archive" diff --cached --quiet; then
+            echo "Archive already identical"
+          else
+            git -C "$RUNNER_TEMP/remake-name-archive" commit -m 'Archive accepted original remake name evidence V1'
+            git -C "$RUNNER_TEMP/remake-name-archive" push origin HEAD:refs/heads/resource/remake-3.0.3
+          fi
+          echo "ARCHIVE_COMMIT=$(git -C "$RUNNER_TEMP/remake-name-archive" rev-parse HEAD)"
