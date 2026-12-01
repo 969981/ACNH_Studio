@@ -1,0 +1,84 @@
+name: Tauri catalog browser
+on:
+  pull_request:
+    paths: ['apps/studio/**', 'crates/catalog-core/**', 'Scripts/check_tauri_webview.py', '.github/workflows/tauri-catalog-browser.yml']
+  push:
+    branches: [main]
+    paths: ['apps/studio/**', 'crates/catalog-core/**', 'Scripts/check_tauri_webview.py', '.github/workflows/tauri-catalog-browser.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: studio-desktop-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      ACNH_RESOURCE_ROOT: ${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            apps/studio
+            Scripts
+            crates/catalog-core
+            derived/studio/3.0.3/final-release
+      - name: Require committed desktop dependency locks
+        shell: bash
+        run: |
+          test -s apps/studio/package-lock.json
+          test -s apps/studio/src-tauri/Cargo.lock
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Linux desktop dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev patchelf xvfb xauth
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: npm ci
+        working-directory: apps/studio
+      - run: npm run build
+        working-directory: apps/studio
+      - run: cargo test --locked --manifest-path apps/studio/src-tauri/Cargo.toml
+      - run: npm run tauri build -- --debug --no-bundle -- --locked
+        working-directory: apps/studio
+      - name: Run real WebView IPC smoke
+        run: python Scripts/check_tauri_webview.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studio-desktop-debug-${{ matrix.os }}
+          path: |
+            apps/studio/src-tauri/target/debug/acnh-studio
+            apps/studio/src-tauri/target/debug/acnh-studio.exe
+          if-no-files-found: error
+      - name: Build optimized Windows executable
+        if: runner.os == 'Windows'
+        run: npm run tauri build -- --no-bundle -- --locked
+        working-directory: apps/studio
+      - name: Prepare Windows portable release
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $src = "apps/studio/src-tauri/target/release/acnh-studio.exe"
+          if (!(Test-Path $src)) { throw "Release EXE missing" }
+          New-Item -ItemType Directory -Force release-portable | Out-Null
+          Copy-Item $src release-portable/ACNH-Studio.exe
+          $hash = (Get-FileHash release-portable/ACNH-Studio.exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  ACNH-Studio.exe" | Set-Content -Encoding ascii release-portable/SHA256SUMS.txt
+          "ACNH Studio V0.1 portable build. Unsigned; external ACNH Studio 3.0.3 repository and WebView2 required. Debug WebView smoke passed in the same CI; this optimized EXE is build-verified, not independently window-tested. Original assets, models, room geometry and runtime SKU are not bundled or certified." | Set-Content -Encoding utf8 release-portable/README.txt
+          Write-Host "ACNH_STUDIO_RELEASE_SHA256 $hash"
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Windows'
+        with:
+          name: ACNH-Studio-v0.1-windows-portable
+          path: release-portable/
+          if-no-files-found: error

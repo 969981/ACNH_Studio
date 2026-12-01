@@ -88,6 +88,14 @@ impl Catalog {
         db.execute_batch("PRAGMA query_only=ON; PRAGMA trusted_schema=OFF;")?;
         Ok(db)
     }
+    /// Resolve only images with actual recorded source or preview provenance.
+    pub fn verified_image_digest(&self,path:&str)->Result<String>{
+        let db=self.connection()?;
+        let row=one(rows(&db,"SELECT png_sha256 AS digest FROM fresh_image_source WHERE canonical_png_path=? UNION SELECT sha256 AS digest FROM special_variant_preview WHERE path=? UNION SELECT png_sha256 AS digest FROM npc_image_asset WHERE png_path=? AND status='exact'",&[&path,&path,&path])?)?;
+        let digest=row["digest"].as_str().ok_or("missing image digest")?;
+        if digest.len()!=64 || !digest.bytes().all(|b|b.is_ascii_hexdigit()){return Err("invalid image digest".into());}
+        Ok(digest.to_owned())
+    }
     pub fn query(&self,route:&str,q:&Query)->Result<Value>{
         q.validate()?;
         let db=self.connection()?;
