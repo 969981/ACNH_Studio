@@ -82,3 +82,13 @@
 [统一 SQLite](../Scripts/build_unified_resource.py) 从已验收 Item/NPC 构建器及固定 upstream V1.8/V1.1.4 重放数据库生成查询库。校验所有道具行 SHA256 与变体父项 Item ID/RemakeID，保留原版数据库和清单。历史图片关联以源路径、SHA256、BRTI 名、PNG SHA256、历史报告为证据，variant layout 还须与归档 Git Blob 相同；未纳入归档范围的模型/纹理或不一致路径分别保留状态。该关联仅证明静态资源证据，不证明运行时选择器或 SKU。
 
 合并前检查完整归档审计、全量重解码及统一 SQLite CI；不因 Git mergeable=true 就将候选标记为已发布。统一库中带 cap_/variant_/npc_ 前缀的表为查询快照，原始完整约束数据库独立保留，联合库关键 ID 重新建索引。当前尚不包括家具几何及房间布局的完整联合数据。
+
+## 图片证据补齐与 V1.1 发布候选
+
+[[06-Image-Conversion]] · [[07-Database-Exports]] · [[09-Verification]]
+
+全量新解码 [46557897896](https://github.com/969981/ACNH_Studio/actions/runs/46557897896) 的 32 个分片全部成功，原版 32626 个源均完成解码，32207 个与历史 PNG 字节一致，419 个缺少精确历史证据，0 个解码失败及已发现像素差异。严格历史等价门禁失败，不意味着新解码失败。
+
+[补齐脚本](../Scripts/close_image_evidence.py) 固定上述 run 及 [统一库 46558064232](https://github.com/969981/ACNH_Studio/actions/runs/46558064232)，对全部分片、原版 manifest、原始 BRTI 名及 PNG/RGBA 哈希逐项校验；419 个新图像单独归档，不覆盖历史 PNG 或将历史等价标志改为 true。V1.1 新增全量 fresh_image_source、fresh_variant_image_link 与 item_variant_images_v11；输出缺失变体具体 ID 和归档范围外引用角色统计。
+
+[闭环归档 CI](../.github/workflows/image-evidence-closure.yml) 验收后发布至 resource/fresh-images-3.0.3，包含 supplemental-image-manifest.json、fresh-image-audit.json、closure-manifest.json、419 PNG 与压缩统一 SQLite V1.1。最终 main 合并仍要求确认实际闭环结果及剩余变体，不自动放行运行时 SKU，也不将 3D 几何/房间资源纳入已验收范围。
