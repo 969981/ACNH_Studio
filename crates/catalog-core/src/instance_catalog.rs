@@ -12,6 +12,7 @@ pub struct InstanceProfile {
     pub stack_limit: Option<u16>,
     pub counter_eligible: bool,
     pub effective_limit: Option<i32>,
+    pub remake_count_a: Option<i32>,
     pub remake_count_b: Option<i32>,
     pub remake_ability: Option<i32>,
     pub native_parameter_type: Option<String>,
@@ -53,10 +54,10 @@ impl InstanceCatalog {
         let mut inventory=HashMap::new();
         let mut flowers=HashSet::new();
         let mut denominations:HashMap<String,HashMap<i64,Vec<u16>>>=HashMap::new();
-        let mut stmt=db.prepare("SELECT item_id,quantity_model,stack_limit,counter_eligible,effective_limit,remake_count_b,remake_ability,native_parameter_type,nominal_unit,nominal_amount FROM item_instance_profile ORDER BY item_id")?;
+        let mut stmt=db.prepare("SELECT item_id,quantity_model,stack_limit,counter_eligible,effective_limit,remake_count_b,remake_ability,native_parameter_type,nominal_unit,nominal_amount,remake_count_a FROM item_instance_profile ORDER BY item_id")?;
         let mut rows=stmt.query([])?;
         while let Some(r)=rows.next()?{
-            let p=InstanceProfile{item_id:r.get(0)?,quantity_model:r.get(1)?,stack_limit:r.get(2)?,counter_eligible:r.get(3)?,effective_limit:r.get(4)?,remake_count_b:r.get(5)?,remake_ability:r.get(6)?,native_parameter_type:r.get(7)?};
+            let p=InstanceProfile{item_id:r.get(0)?,quantity_model:r.get(1)?,stack_limit:r.get(2)?,counter_eligible:r.get(3)?,effective_limit:r.get(4)?,remake_count_b:r.get(5)?,remake_ability:r.get(6)?,native_parameter_type:r.get(7)?,remake_count_a:r.get(10)?};
             let unit:Option<String>=r.get(8)?;
             let amount:Option<i64>=r.get(9)?;
             if let (Some(u),Some(a))=(unit,amount){
@@ -119,6 +120,30 @@ impl InstanceCatalog {
         Ok(r.with_remake(mode,value,p.remake_count_b.ok_or(CodecError::Unsupported)?,
             p.remake_ability.ok_or(CodecError::Unsupported)?,context,special)?)
     }
+    /// Static normal-path body setter preview (01AF1F00). Negative raw native inputs are deliberately excluded.
+    pub fn with_body(&self,r:ItemRecord,index:u8,context:bool)->Result<ItemRecord>{
+        if !context{return Err(CodecError::Gate.into());}
+        let p=self.profile_ref(r.item_id)?;
+        if !matches!(p.native_parameter_type.as_deref(),Some("Ftr"|"Tool"|"Smartphone"|"SettingLadder")){
+            return Err(CodecError::Unsupported.into());
+        }
+        let count=p.remake_count_a.ok_or(CodecError::Unsupported)?;
+        if !(1..=8).contains(&count){return Err(CodecError::Unsupported.into());}
+        if i32::from(index)>=count{return Err(CodecError::Range.into());}
+        Ok(ItemRecord{free_param:(r.free_param&!7)|u32::from(index),..r})
+    }
+    pub fn diagnose_remake(&self,r:ItemRecord,context:bool,state:crate::remake_selectors::SpecialDesignState)->Result<crate::remake_selectors::SelectorDiagnostic>{
+        if !context{return Err(CodecError::Gate.into());}
+        let p=self.profile_ref(r.item_id)?;
+        if !matches!(p.native_parameter_type.as_deref(),Some("Ftr"|"Tool"|"Smartphone"|"SettingLadder")){
+            return Err(CodecError::Unsupported.into());
+        }
+        let a=u8::try_from(p.remake_count_a.ok_or(CodecError::Unsupported)?)?;
+        let b=u8::try_from(p.remake_count_b.ok_or(CodecError::Unsupported)?)?;
+        let ability=u8::try_from(p.remake_ability.ok_or(CodecError::Unsupported)?)?;
+        if a==0 && b==0{return Err(CodecError::Unsupported.into());}
+        crate::remake_selectors::diagnose_selectors(r,a,b,ability,state)
+    }
     pub fn denomination(&self,unit:&str,amount:i64)->Result<u16>{
         if amount<=0 || !matches!(unit,"bell"|"turnip") {return Err(CodecError::Range.into());}
         let ids=self.denominations.get(unit).and_then(|m|m.get(&amount)).ok_or(CodecError::Unsupported)?;
@@ -153,13 +178,13 @@ mod tests {
     fn rec(id:u16,word:u32)->ItemRecord {ItemRecord{item_id:id,flag2:0xa5,flag3:0x5a,free_param:word}}
     fn fixture()->InstanceCatalog {
         let db=Connection::open_in_memory().unwrap();
-        db.execute_batch("CREATE TABLE item_instance_profile(item_id INTEGER PRIMARY KEY, quantity_model TEXT,stack_limit INTEGER,counter_eligible INTEGER,effective_limit INTEGER,remake_count_b INTEGER,remake_ability INTEGER,native_parameter_type TEXT,nominal_unit TEXT,nominal_amount INTEGER);
+        db.execute_batch("CREATE TABLE item_instance_profile(item_id INTEGER PRIMARY KEY, quantity_model TEXT,stack_limit INTEGER,counter_eligible INTEGER,effective_limit INTEGER,remake_count_b INTEGER,remake_ability INTEGER,native_parameter_type TEXT,nominal_unit TEXT,nominal_amount INTEGER,remake_count_a INTEGER);
         INSERT INTO item_instance_profile VALUES
-        (1,'ordinary_count_low_byte_conditional',10,0,NULL,NULL,NULL,NULL,NULL,NULL),
-        (2,'opaque',NULL,1,100,NULL,NULL,'Tool',NULL,NULL),
-        (3,'opaque',NULL,0,NULL,3,2,'Ftr',NULL,NULL),
-        (4,'opaque',10,0,NULL,3,2,'Unknown',NULL,NULL),
-        (5,'opaque',NULL,0,NULL,NULL,NULL,NULL,'bell',100);
+        (1,'ordinary_count_low_byte_conditional',10,0,NULL,NULL,NULL,NULL,NULL,NULL,NULL),
+        (2,'opaque',NULL,1,100,NULL,NULL,'Tool',NULL,NULL,NULL),
+        (3,'opaque',NULL,0,NULL,3,2,'Ftr',NULL,NULL,4),
+        (4,'opaque',10,0,NULL,3,2,'Unknown',NULL,NULL,4),
+        (5,'opaque',NULL,0,NULL,NULL,NULL,NULL,'bell',100,NULL);
         CREATE TABLE field_flower_instance_profile(plant_id INTEGER PRIMARY KEY);
         INSERT INTO field_flower_instance_profile VALUES(60279);").unwrap();
         InstanceCatalog::from_connection(&db).unwrap()
@@ -178,6 +203,12 @@ mod tests {
         assert!(c.with_remake(rec(3,0),0,2,true,false).is_ok());
         assert!(c.with_remake(rec(3,0),0,3,true,false).is_err());
         assert!(c.remake(rec(4,0),true).is_err());
+        assert_eq!(c.with_body(rec(3,0xabcdefa7),2,true).unwrap().free_param,0xabcdefa2);
+        assert!(c.with_body(rec(3,0),4,true).is_err());
+        assert!(c.with_body(rec(3,0),1,false).is_err());
+        assert!(c.with_body(rec(4,0),1,true).is_err());
+        let d=c.diagnose_remake(rec(3,0x0d90),true,crate::remake_selectors::SpecialDesignState::Unknown).unwrap();
+        assert_eq!(d.value_raw,108);assert_eq!(d.value_resolved,Some(0));
         assert!(c.remake(rec(3,0),false).is_err());
         assert_eq!(c.denomination("bell",100).unwrap(),5);
         assert!(c.denomination("bell",101).is_err());
