@@ -93,6 +93,32 @@ function StaticPreview({itemId}:{itemId:number}){
   </section>;
 }
 
+function ClothingTextures({itemId}:{itemId:number}){
+  const [images,setImages]=useState<Row[]>([]);
+  const [family,setFamily]=useState("FtrIcon");
+  const [error,setError]=useState(false);
+  useEffect(()=>{
+    let active=true;
+    setImages([]);setFamily("FtrIcon");setError(false);
+    invoke<Row[]>("catalog_clothing_textures",{itemId}).then(rows=>{if(active)setImages(rows);})
+      .catch(()=>{if(active)setError(true);});
+    return()=>{active=false;};
+  },[itemId]);
+  if(error)return <p className="muted">双资源族证据查询不可用。</p>;
+  if(!images.length)return null;
+  const selected=images.find(v=>v.family===family);
+  return <section aria-label="服装双资源族">
+    <h3>原版服装图标资源</h3>
+    <p className="notice">Studio 按资源族显式选择，不代表游戏运行时选图规则。</p>
+    <label htmlFor="clothing-family-select">资源族</label>
+    <select id="clothing-family-select" value={family} onChange={e=>setFamily(e.target.value)}>
+      {images.map(v=><option key={str(v.family)} value={str(v.family)}>{str(v.family)} · {str(v.width)} × {str(v.height)}</option>)}
+    </select>
+    <ImageView path={str(selected?.path,"")}/>
+    <p className="muted">{str(selected?.native_name)} · {str(selected?.family)}</p>
+  </section>;
+}
+
 function Detail({ tab, data, locale }: { tab: Tab; data: Row; locale: string }) {
   const images = tab === "items" ? records(data.variants).filter(v => typeof v.path === "string") : records(data.images).filter(v => v.status === "exact");
   const [index, setIndex] = useState(0);
@@ -117,7 +143,7 @@ function Detail({ tab, data, locale }: { tab: Tab; data: Row; locale: string }) 
         {selected?.kind === "derived_blender_preview" && <p className="notice">Blender 派生预览，不是已验证的原版复合图标。</p>}
       </>}
     </>}
-    {tab==="items" && typeof base.item_id==="number" && <StaticPreview key={base.item_id} itemId={base.item_id}/>}
+    {tab==="items" && typeof base.item_id==="number" && <><StaticPreview key={'static-'+base.item_id} itemId={base.item_id}/><ClothingTextures key={'clothing-'+base.item_id} itemId={base.item_id}/></>}
     <dl>{Object.entries(base).filter(([k,v]) => k !== "data" && v !== null && typeof v !== "object").map(([k,v]) => <div key={k}><dt>{k}</dt><dd>{str(v)}</dd></div>)}</dl>
     {tab === "items" && <dl>{["original_kind","base_kind","width_tiles","depth_or_height_tiles"].map(k => <div key={k}><dt>{k}</dt><dd>{str(meta[k])}</dd></div>)}</dl>}
     {tab === "recipes" && <section><h3>材料</h3>{records(data.materials).map((m,i) => <div className="material" key={i}><span>{str(m.name, str(m.item_id))}</span><b>× {str(m.quantity)}</b></div>)}</section>}
@@ -321,10 +347,28 @@ async function runSmoke(){
       check(!!initial,"initial photo missing");
       const uniqueDetail=await query("/v1/items/"+fixture!.unique_id,"CNzh");
       previewRoot.render(<Detail key={fixture!.unique_id} tab="items" data={uniqueDetail} locale="CNzh"/>);
-      await wait(()=>previewMount.querySelectorAll("select option").length===1);
+      await wait(()=>previewMount.querySelectorAll("#static-preview-select option").length===1);
       await wait(()=>!!previewMount.querySelector<HTMLImageElement>('[aria-label="静态图片证据"] img'));
       await previewMount.querySelector<HTMLImageElement>('[aria-label="静态图片证据"] img')!.decode();
       check(previewMount.textContent!.includes("唯一名称候选"),"unique preview label");
+      const pairs=await invoke<Row[]>("catalog_clothing_textures",{itemId:fixture!.ambiguous_id});
+      check(pairs.length===2&&pairs.every(v=>v.runtime_verified===0),"dual family static scope");
+      check(pairs.some(v=>v.family==="FtrIcon"&&v.width===128&&v.height===128),"FtrIcon dimensions");
+      check(pairs.some(v=>v.family==="ClosetIcon"&&v.width===256&&v.height===256),"ClosetIcon dimensions");
+      const detail=await query("/v1/items/"+fixture!.ambiguous_id,"CNzh");
+      previewRoot.render(<Detail key={fixture!.ambiguous_id} tab="items" data={detail} locale="CNzh"/>);
+      await wait(()=>previewMount.querySelectorAll("#clothing-family-select option").length===2);
+      const pairImage=()=>previewMount.querySelector<HTMLImageElement>('[aria-label="服装双资源族"] img');
+      const ftr=await loadVerifiedImage(str(pairs.find(v=>v.family==="FtrIcon")?.path,""));
+      await wait(()=>pairImage()?.src===ftr);
+      await pairImage()!.decode();
+      check(pairImage()!.naturalWidth===128&&pairImage()!.naturalHeight===128,"FtrIcon WebView decode");
+      const familySelect=previewMount.querySelector<HTMLSelectElement>("#clothing-family-select")!;
+      familySelect.value="ClosetIcon";familySelect.dispatchEvent(new Event("change",{bubbles:true}));
+      const closet=await loadVerifiedImage(str(pairs.find(v=>v.family==="ClosetIcon")?.path,""));
+      await wait(()=>pairImage()?.src===closet);
+      await pairImage()!.decode();
+      check(pairImage()!.naturalWidth===256&&pairImage()!.naturalHeight===256,"ClosetIcon WebView decode");
     }finally{previewRoot.unmount();previewMount.remove();}
     const n=await invoke<Page>("catalog_query",{route:"/v1/npcs",query:{locale:"JPja",limit:1}});
     check(n.total===489&&n.items.length===1,"NPC query");
@@ -332,7 +376,7 @@ async function runSmoke(){
     check(recipe.total===924&&recipe.items.length===1,"recipe query");
     let rejected=false;try{await invoke<string>("catalog_image",{path:"assets/images/../../README.md"});}catch{rejected=true;}
     check(rejected,"invalid path must be rejected");
-    await invoke("smoke_finish",{passed:true,message:"React mounted; actual virtual first/last item and bounded DOM; coverage "+JSON.stringify(coverage)+"; item/NPC/recipe IPC, grid provenance, coalesced cache, two derived PNG decodes, static photo selector and unique PNG WebView decode, ambiguity excluded, traversal rejected"});
+    await invoke("smoke_finish",{passed:true,message:"React mounted; actual virtual first/last item and bounded DOM; coverage "+JSON.stringify(coverage)+"; item/NPC/recipe IPC, grid provenance, coalesced cache, two derived PNG decodes, static photo selector and unique PNG WebView decode, ambiguity excluded from unique API, dual family selector and both original PNG decodes, traversal rejected"});
   }catch(e){await invoke("smoke_finish",{passed:false,message:String(e)});}
 }
 createRoot(document.getElementById("root")!).render(<App/>);
