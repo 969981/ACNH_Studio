@@ -54,8 +54,11 @@ def main():
         existing=[t for t,_ in objects(db,"main","table")]
         for t in existing:original_counts[t]=db.execute("SELECT count(*) FROM "+quote(t)).fetchone()[0]
         require(db.execute("SELECT count(*) FROM native_item_fields n JOIN irc.irc_instance_catalog c USING(item_id) WHERE n.row_sha256=c.source_row_sha256").fetchone()[0]==11178,"original ItemParam identity/hash mismatch")
-        db.execute("BEGIN")
-        db.execute("PRAGMA defer_foreign_keys=ON")
+        # Bulk import into a fresh candidate; check constraints explicitly before commit.
+        # SQLite deferred FK bookkeeping may retain violations from child-first imports.
+        db.execute("PRAGMA foreign_keys=OFF")
+        require(db.execute("PRAGMA foreign_keys").fetchone()[0]==0,"bulk import FK mode")
+        db.execute("BEGIN IMMEDIATE")
         for t,sql in objects(db,"irc","table"):
             require(t.startswith("irc_") and t not in existing and sql is not None,"namespace collision")
             db.execute(sql)
@@ -88,7 +91,10 @@ def main():
         for t,n in original_counts.items():require(db.execute("SELECT count(*) FROM "+quote(t)).fetchone()[0]==n,"existing table drift "+t)
         evidence={"source_commit":INSTANCE_COMMIT,"source_run":46578000464,"source_sqlite_sha256":INSTANCE_SHA,"base_sqlite_sha256":BASE_SHA,"copied_tables":counts,"runtime_verified":False,"publication_ready":False,"scope":"static instance research only"}
         db.execute("INSERT INTO unified_provenance VALUES(?,?)",("item_instance_core_v1",json.dumps(evidence,sort_keys=True)))
-        integrity(db);db.commit();db.execute("DETACH DATABASE irc")
+        integrity(db);db.commit()
+        db.execute("PRAGMA foreign_keys=ON")
+        require(db.execute("PRAGMA foreign_keys").fetchone()[0]==1,"FK enforcement restoration")
+        integrity(db);db.execute("DETACH DATABASE irc")
     ns.unlink()
     manifest={**bm,"schema":"acnh-studio-instance-release-candidate-v1","base_sqlite_sha256":BASE_SHA,"instance_source":evidence,"item_instance_scope_gate":True,"sqlite_sha256":sha(target),"runtime_verified":False,"publication_ready":False}
     compressed=a.out/"unified-v1.4-instance.sqlite3.zst"
