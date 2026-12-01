@@ -304,24 +304,26 @@ async function runSmoke(){
     document.body.appendChild(previewMount);
     const previewRoot=createRoot(previewMount);
     try{
-      previewRoot.render(<StaticPreview itemId={fixture!.photo_id}/>);
-      await wait(()=>previewMount.querySelectorAll("select option").length===8);
-      await wait(()=>!!previewMount.querySelector("img"));
-      const firstImage=previewMount.querySelector("img")!;
+      const photoDetail=await query("/v1/items/"+fixture!.photo_id,"CNzh");
+      previewRoot.render(<Detail key={fixture!.photo_id} tab="items" data={photoDetail} locale="CNzh"/>);
+      await wait(()=>previewMount.querySelectorAll("#static-preview-select option").length===8);
+      await wait(()=>!!previewMount.querySelector('[aria-label="静态图片证据"] img'));
+      const firstImage=previewMount.querySelector('[aria-label="静态图片证据"] img')!;
       await firstImage.decode();
       check(firstImage.naturalWidth>0&&firstImage.naturalHeight>0,"static photo decode");
       const initial=firstImage.src;
-      const select=previewMount.querySelector("select")!;
+      const select=previewMount.querySelector<HTMLSelectElement>("#static-preview-select")!;
       select.value="7";select.dispatchEvent(new Event("change",{bubbles:true}));
       // Different body selectors may share identical PNG bytes; compare to expected verified bytes.
       const expected=await loadVerifiedImage(str(photo.filter(v=>v.kind==="photo_static_preview")[7].path,""));
-      await wait(()=>previewMount.querySelector("img")?.src===expected);
-      await previewMount.querySelector("img")!.decode();
+      await wait(()=>previewMount.querySelector('[aria-label="静态图片证据"] img')?.src===expected);
+      await previewMount.querySelector('[aria-label="静态图片证据"] img')!.decode();
       check(!!initial,"initial photo missing");
-      previewRoot.render(<StaticPreview key={fixture!.unique_id} itemId={fixture!.unique_id}/>);
+      const uniqueDetail=await query("/v1/items/"+fixture!.unique_id,"CNzh");
+      previewRoot.render(<Detail key={fixture!.unique_id} tab="items" data={uniqueDetail} locale="CNzh"/>);
       await wait(()=>previewMount.querySelectorAll("select option").length===1);
-      await wait(()=>!!previewMount.querySelector("img"));
-      await previewMount.querySelector("img")!.decode();
+      await wait(()=>!!previewMount.querySelector('[aria-label="静态图片证据"] img'));
+      await previewMount.querySelector('[aria-label="静态图片证据"] img')!.decode();
       check(previewMount.textContent!.includes("唯一名称候选"),"unique preview label");
     }finally{previewRoot.unmount();previewMount.remove();}
     const n=await invoke<Page>("catalog_query",{route:"/v1/npcs",query:{locale:"JPja",limit:1}});
