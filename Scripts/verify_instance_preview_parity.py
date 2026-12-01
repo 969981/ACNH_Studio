@@ -80,6 +80,8 @@ def main():
         ({"record_hex":"3408a55a00000580","context":"inventory","operation":{"kind":"set_counter"}},None),
         ({"record_hex":"3408a55a00000580","context":"inventory","operation":{"kind":"set_counter","value":-1}},None),
     ])
+    for kind,context in (("increment_flower_counter","field_flower"),("clear_flower_score","field_flower")):
+        rows.append(({"record_hex":rec(60279,0).encode().hex(),"context":context,"operation":{"kind":kind,"extra":1}},None))
     data="".join(json.dumps(req,separators=(",",":"))+"\n" for req,_ in rows)
     commands={
         "rust":[a.rust,a.db,a.manifest,"--instance-preview-batch"],
