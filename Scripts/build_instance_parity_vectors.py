@@ -16,7 +16,7 @@ def main():
     from acnh303_remake_codec import vectors
     from acnh303_flower_instance_codec import FlowerRecord,decode_genes
     counts={}
-    with (a.out/"vectors.ndjson").open("w",encoding="utf8") as f:
+    with (a.out/"vectors.ndjson").open("w",encoding="utf8",newline="\n") as f:
         def emit(op,**row):
             counts[op]=counts.get(op,0)+1
             f.write(json.dumps({"op":op,**row},separators=(",",":"))+"\n")
