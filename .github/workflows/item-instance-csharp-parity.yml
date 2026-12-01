@@ -2,9 +2,9 @@ name: CSharp ItemInstanceCore pinned Python parity
 on:
   push:
     branches: [feat/item-instance-core-v1, main]
-    paths: ['dotnet/**', 'crates/catalog-core/**', 'Scripts/verify_instance_preview_parity.py', 'Scripts/audit_variant_png_bytes.py', 'Scripts/build_instance_parity_vectors.py', 'Scripts/restore_instance_candidate.py', 'Scripts/query_item_instance.py', 'Scripts/test_query_item_instance.py', 'Scripts/catalog_api.py', '.github/workflows/item-instance-csharp-parity.yml']
+    paths: ['dotnet/**', 'crates/catalog-core/**', 'Scripts/verify_instance_preview_parity.py', 'Scripts/instance_body_preview.py', 'Scripts/audit_variant_png_bytes.py', 'Scripts/build_instance_parity_vectors.py', 'Scripts/restore_instance_candidate.py', 'Scripts/query_item_instance.py', 'Scripts/test_query_item_instance.py', 'Scripts/catalog_api.py', '.github/workflows/item-instance-csharp-parity.yml']
   pull_request:
-    paths: ['dotnet/**', 'crates/catalog-core/**', 'Scripts/verify_instance_preview_parity.py', 'Scripts/audit_variant_png_bytes.py', 'Scripts/build_instance_parity_vectors.py', 'Scripts/restore_instance_candidate.py', 'Scripts/query_item_instance.py', 'Scripts/test_query_item_instance.py', 'Scripts/catalog_api.py', '.github/workflows/item-instance-csharp-parity.yml']
+    paths: ['dotnet/**', 'crates/catalog-core/**', 'Scripts/verify_instance_preview_parity.py', 'Scripts/instance_body_preview.py', 'Scripts/audit_variant_png_bytes.py', 'Scripts/build_instance_parity_vectors.py', 'Scripts/restore_instance_candidate.py', 'Scripts/query_item_instance.py', 'Scripts/test_query_item_instance.py', 'Scripts/catalog_api.py', '.github/workflows/item-instance-csharp-parity.yml']
   workflow_dispatch:
 permissions:
   contents: read

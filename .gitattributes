@@ -1,0 +1,3 @@
+
+# Preserve verified byte identity on all platforms.
+apps/instance-editor/src-tauri/Cargo.lock -text
