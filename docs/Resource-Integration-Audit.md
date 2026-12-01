@@ -64,3 +64,11 @@
 - [FurnitureGeometryCore R14H](https://github.com/969981/ACNH_Resources/blob/room-r14d-native-audit/.github/workflows/room-r14h-support-geometry.yml)：原版模型几何和 GLB roundtrip 验收。
 
 上述后三类研究产物仍需取得实际 artifact 或重建，不以源码存在作为数据入库证明。
+
+## 原生改造及变体重放 V1
+
+[[Resource-Integration-Audit]] · [上游已验收固定提交 ac264ca](https://github.com/969981/ACNH_Resources/commit/ac264ca1c97453b61383a0b28cad2bc061090c0f) · [历史 CI](https://github.com/969981/ACNH_Resources/actions/runs/46328572782)
+
+[重放 CI](../.github/workflows/native-variant-replay.yml) 固定上游提交并按既有 sparse checkout 范围及 Python 构建顺序重建 Capability V1.4→V1.8、改造原生域及 Variant V1.0.1→V1.1.4。此轮不重复历史 C#/TS SDK 测试。独立 [验证器](../Scripts/validate_native_variant_replay.py) 检查两份数据库 integrity/foreign_key、清单 SHA256、11178 道具与 1306 改造参数、变体父项 item_id/remake_id 精确关联、SKU 与运行时标志未被提升；记录与历史已接受数据库 SHA256 的字节等价性，差异不自动视为语义等价。
+
+输出保留两份原始约束数据库、相关清单和 replay 报告；尚未并入 Studio 单文件联合 SQLite，家具几何及摆放另行验收。
