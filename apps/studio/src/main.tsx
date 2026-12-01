@@ -118,7 +118,7 @@ function Detail({ tab, data, locale }: { tab: Tab; data: Row; locale: string }) 
       </>}
     </>}
     {tab==="items" && typeof base.item_id==="number" && <StaticPreview key={base.item_id} itemId={base.item_id}/>}
-    <dl>{Object.entries(base)}.filter(([k,v]) => k !== "data" && v !== null && typeof v !== "object").map(([k,v]) => <div key={k}><dt>{k}</dt><dd>{str(v)}</dd></div>)}</dl>
+    <dl>{Object.entries(base).filter(([k,v]) => k !== "data" && v !== null && typeof v !== "object").map(([k,v]) => <div key={k}><dt>{k}</dt><dd>{str(v)}</dd></div>)}</dl>
     {tab === "items" && <dl>{["original_kind","base_kind","width_tiles","depth_or_height_tiles"].map(k => <div key={k}><dt>{k}</dt><dd>{str(meta[k])}</dd></div>)}</dl>}
     {tab === "recipes" && <section><h3>材料</h3>{records(data.materials).map((m,i) => <div className="material" key={i}><span>{str(m.name, str(m.item_id))}</span><b>× {str(m.quantity)}</b></div>)}</section>}
     {names.length > 0 && <details><summary>14 地区语言</summary><dl>{names.map(n => <div key={str(n.locale)}><dt>{str(n.locale)}</dt><dd>{str(n.name)} <small>{str(n.status)}</small></dd></div>)}</dl></details>}
@@ -291,13 +291,46 @@ async function runSmoke(){
       const image=new Image();image.src=src;await image.decode();
       check(image.naturalWidth===1024&&image.naturalHeight===1024,"WebView PNG decode");
     }
+    const fixture=await invoke<{photo_id:number;unique_id:number;ambiguous_id:number}|null>("smoke_preview_fixture");
+    check(!!fixture,"missing independent static preview smoke fixture");
+    const photo=await invoke<Row[]>("catalog_static_preview",{itemId:fixture!.photo_id});
+    const unique=await invoke<Row[]>("catalog_static_preview",{itemId:fixture!.unique_id});
+    const ambiguous=await invoke<Row[]>("catalog_static_preview",{itemId:fixture!.ambiguous_id});
+    check(photo.filter(v=>v.kind==="photo_static_preview").length===8,"photo variant evidence");
+    check(unique.filter(v=>v.kind==="unique_name_candidate").length===1,"unique texture evidence");
+    check(!ambiguous.some(v=>v.kind==="unique_name_candidate"),"ambiguous texture promoted");
+    check([...photo,...unique].every(v=>v.runtime_verified===0&&v.wall_state_verified===0),"runtime or wall approval drift");
+    const previewMount=document.createElement("div");
+    document.body.appendChild(previewMount);
+    const previewRoot=createRoot(previewMount);
+    try{
+      previewRoot.render(<StaticPreview itemId={fixture!.photo_id}/>);
+      await wait(()=>previewMount.querySelectorAll("select option").length===8);
+      await wait(()=>!!previewMount.querySelector("img"));
+      const firstImage=previewMount.querySelector("img")!;
+      await firstImage.decode();
+      check(firstImage.naturalWidth>0&&firstImage.naturalHeight>0,"static photo decode");
+      const initial=firstImage.src;
+      const select=previewMount.querySelector("select")!;
+      select.value="7";select.dispatchEvent(new Event("change",{bubbles:true}));
+      // Different body selectors may share identical PNG bytes; compare to expected verified bytes.
+      const expected=await loadVerifiedImage(str(photo.filter(v=>v.kind==="photo_static_preview")[7].path,""));
+      await wait(()=>previewMount.querySelector("img")?.src===expected);
+      await previewMount.querySelector("img")!.decode();
+      check(!!initial,"initial photo missing");
+      previewRoot.render(<StaticPreview key={fixture!.unique_id} itemId={fixture!.unique_id}/>);
+      await wait(()=>previewMount.querySelectorAll("select option").length===1);
+      await wait(()=>!!previewMount.querySelector("img"));
+      await previewMount.querySelector("img")!.decode();
+      check(previewMount.textContent!.includes("唯一名称候选"),"unique preview label");
+    }finally{previewRoot.unmount();previewMount.remove();}
     const n=await invoke<Page>("catalog_query",{route:"/v1/npcs",query:{locale:"JPja",limit:1}});
     check(n.total===489&&n.items.length===1,"NPC query");
     const recipe=await invoke<Page>("catalog_query",{route:"/v1/recipes",query:{locale:"USen",limit:1}});
     check(recipe.total===924&&recipe.items.length===1,"recipe query");
     let rejected=false;try{await invoke<string>("catalog_image",{path:"assets/images/../../README.md"});}catch{rejected=true;}
     check(rejected,"invalid path must be rejected");
-    await invoke("smoke_finish",{passed:true,message:"React mounted; actual virtual first/last item and bounded DOM; coverage "+JSON.stringify(coverage)+"; item/NPC/recipe IPC, grid provenance, coalesced cache, two PNG decodes, traversal rejected"});
+    await invoke("smoke_finish",{passed:true,message:"React mounted; actual virtual first/last item and bounded DOM; coverage "+JSON.stringify(coverage)+"; item/NPC/recipe IPC, grid provenance, coalesced cache, two derived PNG decodes, static photo selector and unique PNG WebView decode, ambiguity excluded, traversal rejected"});
   }catch(e){await invoke("smoke_finish",{passed:false,message:String(e)});}
 }
 createRoot(document.getElementById("root")!).render(<App/>);
