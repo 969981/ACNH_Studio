@@ -27,14 +27,21 @@ jobs:
         run: python Scripts/audit_ambiguous_texture_sources.py --audit audit/photo-icon-provenance.json --output audit/ambiguous-texture-sources.json
       - name: Recover independent clothing family pairs
         run: python Scripts/audit_clothing_texture_pairs.py --audit audit/photo-icon-provenance.json --output audit/clothing-texture-pairs.json
+      - name: Reconstruct independent final remake evidence
+        run: |
+          python Scripts/audit_catalog_thumbnail_gaps.py --output audit/baseline.json
+          python Scripts/audit_final_thumbnail_gaps.py --baseline audit/baseline.json --photos audit/photo-icon-provenance.json --pairs audit/clothing-texture-pairs.json --output audit/final-gaps.json
+          python Scripts/audit_final_ftr_npc_outfits.py --gaps audit/final-gaps.json --output audit/ftr-npc-outfits.json
       - name: Compare every Rust preview record to independent Python SQLite
         env:
+          ACNH_REMAKE_ZERO_REPORT: audit/ftr-npc-outfits.json
           ACNH_CLOTHING_PAIR_REPORT: audit/clothing-texture-pairs.json
           ACNH_STATIC_PREVIEW_DB: audit/static-preview-evidence.sqlite3
           ACNH_STATIC_PREVIEW_SOURCE: audit/source/dc8920277a6a7b5435afe66800f7e3dedfd711bb597c23921b189f85ab7017cb.sqlite3
           ACNH_STATIC_PREVIEW_MANIFEST: derived/studio/3.0.3/final-release/static-release-manifest.json
         run: |
           python -c "import sys; from pathlib import Path; sys.path.insert(0,'Scripts'); from catalog_api import prepare_database; p=Path('audit/source'); p.mkdir(parents=True,exist_ok=True); prepare_database(p)"
+          export ACNH_REMAKE_ZERO_REPORT="$GITHUB_WORKSPACE/$ACNH_REMAKE_ZERO_REPORT"
           export ACNH_CLOTHING_PAIR_REPORT="$GITHUB_WORKSPACE/$ACNH_CLOTHING_PAIR_REPORT"
           export ACNH_STATIC_PREVIEW_DB="$GITHUB_WORKSPACE/$ACNH_STATIC_PREVIEW_DB"
           export ACNH_STATIC_PREVIEW_SOURCE="$GITHUB_WORKSPACE/$ACNH_STATIC_PREVIEW_SOURCE"
