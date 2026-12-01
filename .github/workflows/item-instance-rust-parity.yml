@@ -26,6 +26,6 @@ jobs:
           python-version: '3.12'
       - run: python Scripts/build_instance_parity_vectors.py --out vectors
       - run: cargo test --locked --manifest-path crates/catalog-core/Cargo.toml --lib
-      - run: cargo test --locked --manifest-path crates/catalog-core/Cargo.toml --test instance_parity -- --nocapture
+      - run: cargo test --locked --manifest-path crates/catalog-core/Cargo.toml --test instance_parity -- --ignored --nocapture
         env:
           ACNH_INSTANCE_VECTORS: ${{ github.workspace }}/vectors/vectors.ndjson
