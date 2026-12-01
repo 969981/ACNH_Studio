@@ -1,0 +1,29 @@
+name: Rust catalog core parity
+on:
+  pull_request:
+    paths: ['crates/catalog-core/**', 'Scripts/catalog_api.py', 'Scripts/check_catalog_parity.py', '.github/workflows/catalog-rust-parity.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  parity:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            Scripts
+            crates/catalog-core
+            derived/studio/3.0.3/final-release
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install zstandard==0.25.0
+      - run: rustup show
+      - run: cargo test --manifest-path crates/catalog-core/Cargo.toml
+      - run: cargo build --manifest-path crates/catalog-core/Cargo.toml
+      - run: python Scripts/check_catalog_parity.py

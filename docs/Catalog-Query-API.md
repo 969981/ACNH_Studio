@@ -12,3 +12,7 @@ python Scripts/catalog_api.py --port 8765
 Routes: GET /v1/catalog, /v1/items, /v1/items/{id}, /v1/npcs, /v1/npcs/{res_name}, /v1/recipes, /v1/recipes/{id}. List queries accept locale (14 regions), q, limit (1–200), offset; items accept kind (base kind). Returns exact locale evidence status; no invented name fallback. Variant images preserve native versus derived preview flags. Image candidates are not asserted as native binding. No generic SQL, writes or image file serving. Future Rust query core and Tauri IPC should preserve this contract; geometry, runtime and native composite icons remain unverified.
 
 CI runs against the actual pinned V1.3 SQLite on Windows and Linux. No full data re-decode is required.
+
+## Rust query core
+
+`crates/catalog-core` is a transport-independent Rust library with a small JSON CLI. It opens the same decompressed verified SQLite read-only. `Scripts/check_catalog_parity.py` runs 24 real database queries comparing Python and Rust JSON results, including all 14 locales and both special preview variants. OpenAPI 3.1 route and pagination definitions are in `api/catalog.openapi.json`; response objects are intentionally extensible. No Tauri executable or production HTTP server yet. Cargo lockfile generation and full CI remain required.

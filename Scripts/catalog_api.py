@@ -70,7 +70,7 @@ class Catalog:
             rows=lambda sql,args=():self.rows(db,sql,args)
             def page(sql,args,order):
                 count=db.execute("SELECT count(*) FROM ("+sql+")",args).fetchone()[0]
-                return {"total":count,"limit":limit,"offset":offset,"items":rows(sql+" ORDER BY "+order+" LIMIT ? OFFSET ?",(*args,limit,offset))}
+                return {"total":count,"limit":limit,"offset":offset,"items":rows("SELECT * FROM ("+sql+") ORDER BY "+order+" LIMIT ? OFFSET ?",(*args,limit,offset))}
             if path=="/v1/catalog":
                 return {"version":"1.3","game_version":"3.0.3","locales":LOCALES,
                         "counts":{t:db.execute("SELECT count(*) FROM "+t).fetchone()[0] for t in

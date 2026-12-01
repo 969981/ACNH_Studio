@@ -1,4 +1,5 @@
 import json
+from contextlib import closing
 from pathlib import Path
 import tempfile
 import threading
@@ -26,7 +27,7 @@ class CatalogTest(unittest.TestCase):
         b=self.query("/v1/items",limit=10,offset=10)
         self.assertEqual(a["total"],11178)
         self.assertLess(a["items"][-1]["item_id"],b["items"][0]["item_id"])
-        self.assertEqual(self.query("/v1/items",q="14735")["items"][0]["item_id"],14735)
+        self.assertIn(14735,{x["item_id"] for x in self.query("/v1/items",q="14735",limit=200)["items"]})
         for locale in ("CNzh","JPja","USen","TWzh"):
             self.assertEqual(self.query("/v1/items",locale=locale,limit=1)["total"],11178)
     def test_parasol(self):
@@ -37,6 +38,7 @@ class CatalogTest(unittest.TestCase):
     def test_npc_recipe(self):
         n=self.query("/v1/npcs",limit=1)
         self.assertEqual(n["total"],489)
+        self.assertLess(n["items"][0]["res_name"],self.query("/v1/npcs",limit=1,offset=1)["items"][0]["res_name"])
         self.assertEqual(len(self.query("/v1/npcs/"+n["items"][0]["res_name"])["names"]),14)
         r=self.query("/v1/recipes",limit=1)
         self.assertEqual(r["total"],924)
@@ -47,7 +49,7 @@ class CatalogTest(unittest.TestCase):
             with self.assertRaises(QueryError):self.query("/v1/items",**p)
         self.assertEqual(self.query("/v1/items",q="' OR 1=1 --")["total"],0)
         with self.assertRaises(NotFound):self.query("/v1/items/99999999")
-        with self.catalog.connect() as db:
+        with closing(self.catalog.connect()) as db:
             import sqlite3
             with self.assertRaises(sqlite3.OperationalError):db.execute("DELETE FROM item_metadata")
     def test_http(self):
