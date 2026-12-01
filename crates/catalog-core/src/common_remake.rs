@@ -78,6 +78,22 @@ mod tests{
         assert!(common_fabric_png(std::path::Path::new("."),220).is_err());
     }
     #[test]
+    #[ignore="requires archived original PNG files"]
+    fn all_archived_common_fabric_pngs(){
+        let root=std::env::var("ACNH_COMMON_FABRIC_ROOT").unwrap();
+        for i in 0..220{
+            let png=common_fabric_png(std::path::Path::new(&root),i).unwrap();
+            assert_eq!(png.pattern_id,i);
+            let row=&textures()["rows"][i as usize];
+            assert_eq!(png.resource_name,row["resource_name"].as_str().unwrap());
+            assert_eq!(png.sha256,row["sha256"].as_str().unwrap());
+            assert!(png.bytes.len()>=24);
+            assert_eq!(u32::from_be_bytes(png.bytes[16..20].try_into().unwrap()) as u64,row["width"].as_u64().unwrap());
+            assert_eq!(u32::from_be_bytes(png.bytes[20..24].try_into().unwrap()) as u64,row["height"].as_u64().unwrap());
+        }
+        println!("Verified 220/220 archive PNG loads, identity, digest and dimensions");
+    }
+    #[test]
     #[ignore="requires immutable candidate; explicit CI invocation"]
     fn real_candidate_dispatch_common_pattern(){
         let cat=crate::Catalog::open(std::env::var("ACNH_INSTANCE_DB").unwrap(),std::env::var("ACNH_INSTANCE_MANIFEST").unwrap()).unwrap();

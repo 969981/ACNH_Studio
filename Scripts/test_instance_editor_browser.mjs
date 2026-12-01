@@ -19,6 +19,13 @@ try {
        const local=texts.filter(t=>t.locale===args.locale);
        return {patterns,categories:categories.map(c=>({...c,name:local.find(t=>t.member.endsWith("CmnFabricCategory.msbt")&&t.label==="Cmn_"+String(c.category_id).padStart(4,"0"))?.text_plain??null}))};
      }
+     if(name==="load_common_fabric_png"){
+       if(args.index===218)throw Error("PNG SHA256 mismatch");
+       const pattern=patterns.find(p=>p.pattern_id===args.index);
+       if(!pattern)throw Error("unknown pattern");
+       // A tiny valid PNG fixture, not original artwork.
+       return {pattern_id:args.index,resource_name:pattern.resource_name,native_name:"fixture",sha256:"fixture",bytes:Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII="),c=>c.charCodeAt(0))};
+     }
      if(name==="preview_common_pattern"){
        if(args.context!=="inventory"||args.index>=220)throw Error("invalid context or pattern");
        const bytes=Uint8Array.from(args.recordHex.match(/../g).map(x=>parseInt(x,16)));
@@ -39,7 +46,13 @@ try {
  await page.locator("#common-category").selectOption("1");
  assert.ok(await page.locator("#common-pattern option").count()<220);
  await page.locator("#common-category").selectOption("all");
- await page.locator("#common-pattern").selectOption("219");
+ await page.locator("#load-fabric-grid").click();
+ await page.waitForFunction(()=>document.getElementById("fabric-grid-status").textContent==="已验证 219/220 · 失败 1");
+ assert.equal(await page.locator("#fabric-grid button").count(),220);
+ assert.equal(await page.locator("#fabric-grid button[data-pattern='218']").isDisabled(),true);
+ await page.locator("#fabric-grid button[data-pattern='219']").click();
+ assert.equal(await page.locator("#common-pattern").inputValue(),"219");
+ assert.equal(await page.locator("#fabric-grid button[data-pattern='219']").getAttribute("aria-pressed"),"true");
  assert.match(await page.locator("#common-description").textContent(),/Index 219/);
  const before=await page.locator("#record").inputValue();
  await page.locator("#preview-common").click();
@@ -55,11 +68,17 @@ try {
  assert.equal(await page.locator("#record").inputValue(),after);
  await page.locator("#context").selectOption("field_flower");
  assert.equal(await page.locator("#preview-common").isDisabled(),true);
+ await page.locator("#resource-root").fill("different-root");
+ assert.equal(await page.locator("#fabric-grid button").count(),0);
+ await page.locator("#common-category").selectOption("1");
+ await page.locator("#load-fabric-grid").click();
+ await page.waitForFunction(()=>document.querySelectorAll("#fabric-grid button").length>0);
  await page.locator("#locale").selectOption("JPja");
+ assert.equal(await page.locator("#fabric-grid button").count(),0);
  assert.equal(await page.locator("#common-category").isDisabled(),true);
  await page.locator("#load-common").click();
  await page.waitForFunction(()=>document.querySelectorAll("#common-pattern option").length===220);
  assert.notEqual(await page.locator("#common-category option[value='1']").textContent(),"波点");
  assert.deepEqual(errors,[]);
- console.log("Browser UI smoke passed: locale, category, 220 patterns, preview IPC, undo/redo, context gate");
+ console.log("Browser UI smoke passed: locale, category, 220 patterns, verified image grid, failed texture, selection, resource/locale invalidation, preview IPC, undo/redo, context gate");
 } finally {await browser.close();}

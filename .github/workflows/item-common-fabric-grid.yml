@@ -1,0 +1,32 @@
+name: Common fabric archive IPC data acceptance
+on:
+  push:
+    branches: [feat/item-instance-core-v1, main]
+    paths: ['crates/catalog-core/src/common_remake.rs','crates/catalog-core/src/variant_image.rs','crates/catalog-core/data/common_fabric_textures.json','.github/workflows/item-common-fabric-grid.yml']
+  pull_request:
+    paths: ['crates/catalog-core/src/common_remake.rs','crates/catalog-core/src/variant_image.rs','crates/catalog-core/data/common_fabric_textures.json','.github/workflows/item-common-fabric-grid.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  archive-pngs:
+    strategy:
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            crates/catalog-core
+      - uses: actions/checkout@v4
+        with:
+          ref: eee0c10b0f5bc02c858ae6591edb9b85bb7c2af4
+          path: archived-fabric
+          sparse-checkout: derived/studio/3.0.3/remake-common/textures
+      - name: Verify all archived files through Rust loader
+        shell: bash
+        run: |
+          export ACNH_COMMON_FABRIC_ROOT="$(pwd)/archived-fabric"
+          cargo test --manifest-path crates/catalog-core/Cargo.toml common_remake::tests::all_archived_common_fabric_pngs -- --ignored --nocapture
