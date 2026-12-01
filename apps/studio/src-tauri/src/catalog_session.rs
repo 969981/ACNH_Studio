@@ -137,6 +137,9 @@ impl Session {
         Self::new(root,catalog)
     }
     pub fn query(&self,route:&str,q:&Query)->Result<Value>{Ok(self.query_plan(route,q)?.0)}
+    pub fn static_preview(&self,item_id:i64)->Result<Vec<Value>>{
+        self.catalog.static_preview_evidence(Some(item_id))
+    }
     pub fn image(&self,path:&str)->Result<String>{
         if !safe_image_path(path){return Err("invalid image path".into());}
         let digest=self.catalog.verified_image_digest(path)?;
@@ -172,6 +175,14 @@ mod tests {
             let image=s.image(v["path"].as_str().unwrap()).unwrap();
             assert!(image.starts_with("data:image/png;base64,"));
         }
+        let evidence=s.catalog.static_preview_evidence(None).unwrap();
+        assert_eq!(evidence.len(),4329);
+        let photo=evidence.iter().find(|v|v["kind"]=="photo_static_preview").unwrap();
+        let id=photo["item_id"].as_i64().unwrap();
+        let selected=s.static_preview(id).unwrap();
+        assert_eq!(selected.iter().filter(|v|v["kind"]=="photo_static_preview").count(),8);
+        assert!(selected.iter().all(|v|v["runtime_verified"]==0&&v["wall_state_verified"]==0));
+        assert!(s.static_preview(-1).is_err());
         let page=s.browser_page("/v1/items",&Query{q:"14735".into(),limit:50,..Default::default()}).unwrap();
         let row=page["items"].as_array().unwrap().iter().find(|v|v["item_id"]==14735).unwrap();
         assert_eq!(row["thumbnail"]["evidence"],"derived_blender_preview");
