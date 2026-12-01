@@ -1,0 +1,52 @@
+name: Tauri catalog browser
+on:
+  pull_request:
+    paths: ['apps/studio/**', 'crates/catalog-core/**', '.github/workflows/tauri-catalog-browser.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      ACNH_RESOURCE_ROOT: ${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            apps/studio
+            crates/catalog-core
+            derived/studio/3.0.3/final-release
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Linux desktop dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev patchelf
+      - run: npm install
+        working-directory: apps/studio
+      - run: npm run build
+        working-directory: apps/studio
+      - run: cargo test --manifest-path apps/studio/src-tauri/Cargo.toml
+      - run: npm run tauri build -- --debug --no-bundle
+        working-directory: apps/studio
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studio-desktop-locks-${{ matrix.os }}
+          path: |
+            apps/studio/package-lock.json
+            apps/studio/src-tauri/Cargo.lock
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studio-desktop-debug-${{ matrix.os }}
+          path: |
+            apps/studio/src-tauri/target/debug/acnh-studio
+            apps/studio/src-tauri/target/debug/acnh-studio.exe
+          if-no-files-found: error
