@@ -52,9 +52,19 @@ fn ordinary_variant(item_id:u16,body:u8,fabric:u8,state:State<'_,Shared>)->Resul
     let loaded=guard.as_ref().ok_or("Load a verified candidate first")?;
     loaded.catalog.ordinary_variant(item_id,body,fabric).map_err(|e|e.to_string())
 }
+#[tauri::command]
+fn preview_body(record_hex:String,index:u8,context:InstanceContext,state:State<'_,Shared>)->Result<PreviewResult,String>{
+    let guard=state.lock().map_err(|e|e.to_string())?;
+    guard.as_ref().ok_or("Load a verified candidate first")?.instance.preview_body(&record_hex,index,context).map_err(|e|e.to_string())
+}
+#[tauri::command]
+fn diagnose_remake(record_hex:String,context:InstanceContext,special_state:acnh_catalog_core::remake_selectors::SpecialDesignState,state:State<'_,Shared>)->Result<acnh_catalog_core::remake_selectors::SelectorDiagnostic,String>{
+    let guard=state.lock().map_err(|e|e.to_string())?;
+    guard.as_ref().ok_or("Load a verified candidate first")?.instance.diagnose_remake_hex(&record_hex,context,special_state).map_err(|e|e.to_string())
+}
 fn main(){
     tauri::Builder::default()
         .manage(Arc::new(Mutex::new(None::<Loaded>)))
-        .invoke_handler(tauri::generate_handler![load_candidate,inspect_instance,preview_instance,search_items,item_detail,load_variant_png,ordinary_variant])
+        .invoke_handler(tauri::generate_handler![load_candidate,inspect_instance,preview_instance,search_items,item_detail,load_variant_png,ordinary_variant,preview_body,diagnose_remake])
         .run(tauri::generate_context!()).expect("failed to run offline instance editor");
 }
