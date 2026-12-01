@@ -1,0 +1,27 @@
+name: Catalog thumbnail gap audit
+on:
+  pull_request:
+    paths: ['Scripts/audit_catalog_thumbnail_gaps.py', '.github/workflows/catalog-thumbnail-gaps.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            Scripts
+            derived/studio/3.0.3/final-release
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install zstandard==0.25.0
+      - run: python Scripts/audit_catalog_thumbnail_gaps.py --output audit/thumbnail-gaps.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: catalog-thumbnail-gap-audit
+          path: audit/
+          if-no-files-found: error
