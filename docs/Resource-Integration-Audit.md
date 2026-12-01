@@ -33,3 +33,11 @@
 - 通过完整门禁后再整合 main。
 
 本页不声明数据库整合或新解码已经完成。
+
+## NPC 联合数据库 V1
+
+[构建脚本](../Scripts/build_npc_integration.py) 从固定的 rebuilt、metadata、villager-images 提交读取输入，交叉核对 source_table + source_index 与 ResName 及 14 locale 名称状态。保留原始行字节、字段值、字段原始十六进制及属性 JSON。图片以已确认 ResName 关联身份，未知或身份不存在的记录独立保留，不做模糊匹配。
+
+输出 npc.sqlite3、npc.manifest.json；包含 npc_identity、npc_source、npc_locale、npc_source_locale、image_asset、provenance 以及 npc_with_images 视图。输入文件的 SHA256 和提交固定在输出清单中；图片链接中的 SHA256 为历史证据，不代表本次重新解码或重新哈希实际图片字节。数据库完整性与外键由 SQLite 校验；publication_ready 保持 false。
+
+[独立 CI](../.github/workflows/npc-integration.yml) 从 GitHub 分支重新构建并上传数据库及清单；实际运行结果以 CI 为准。
