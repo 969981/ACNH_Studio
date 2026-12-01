@@ -26,6 +26,7 @@ def main():
     g.add_argument("--root",type=Path,help="audit every unique path from this resource root")
     g.add_argument("--sample",action="store_true",help="fetch small fixed sample from pinned archive commit")
     p.add_argument("--out",type=Path,required=True)
+    p.add_argument("--path-list",type=Path,help="emit NUL-separated exact paths for a pinned Git checkout")
     a=p.parse_args()
     m=json.loads(a.manifest.read_text(encoding="utf-8"))
     with a.db.open("rb") as f:
@@ -44,6 +45,11 @@ def main():
         if path in paths and paths[path]!=digest:
             raise ValueError(f"conflicting path digest: {path}")
         paths[path]=digest
+    if a.path_list:
+        if a.sample:raise ValueError("path list requires full mode")
+        a.path_list.write_bytes(b"".join(path.encode("utf-8")+b"\0" for path in sorted(paths)))
+        print(f"Exported {len(paths)} unique archive paths")
+        return
     if a.sample:
         ordinary=[r for r in rows if r[4]]
         selected={r[1]:r[2] for r in [ordinary[0],ordinary[len(ordinary)//2],ordinary[-1],*[r for r in rows if not r[4]]]}
