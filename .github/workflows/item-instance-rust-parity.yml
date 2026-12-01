@@ -1,0 +1,37 @@
+name: Rust ItemInstanceCore Python parity
+on:
+  push:
+    branches: [feat/item-instance-core-v1, main]
+    paths: ['crates/catalog-core/**', 'Scripts/build_instance_parity_vectors.py', 'Scripts/restore_instance_candidate.py', '.github/workflows/item-instance-rust-parity.yml']
+  pull_request:
+    paths: ['crates/catalog-core/**', 'Scripts/build_instance_parity_vectors.py', 'Scripts/restore_instance_candidate.py', '.github/workflows/item-instance-rust-parity.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  parity:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            Scripts
+            crates/catalog-core
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python Scripts/build_instance_parity_vectors.py --out vectors
+      - run: cargo test --locked --manifest-path crates/catalog-core/Cargo.toml --lib
+      - run: cargo test --locked --manifest-path crates/catalog-core/Cargo.toml --test instance_parity -- --ignored --nocapture
+        env:
+          ACNH_INSTANCE_VECTORS: ${{ github.workspace }}/vectors/vectors.ndjson
+      - run: python -m pip install zstandard==0.25.0
+      - run: python Scripts/restore_instance_candidate.py
+      - run: cargo test --locked --manifest-path crates/catalog-core/Cargo.toml --lib real_candidate_dispatch -- --ignored --nocapture
+        env:
+          ACNH_INSTANCE_DB: ${{ github.workspace }}/instance-candidate/unified-v1.4-instance.sqlite3
+          ACNH_INSTANCE_MANIFEST: ${{ github.workspace }}/instance-candidate/instance-release-manifest.json

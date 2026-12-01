@@ -153,3 +153,9 @@ mod tests {
         assert_eq!(parse_id("14735").unwrap(),14735);
     }
 }
+
+pub mod item_instance;
+
+pub mod instance_catalog;
+
+pub mod instance_preview;

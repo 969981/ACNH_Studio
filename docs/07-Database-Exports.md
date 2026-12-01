@@ -21,3 +21,6 @@ baseline: "3.0.3"
 新增 `npc_source` 关联表及 `npc.sources.json`，将资源身份与原始参数行分离（[[04-Villager-Core]]）。真实重建由 [rebuild-catalog.yml](../.github/workflows/rebuild-catalog.yml) 从已归档的原始 BCSV/Message 快照执行；校验通过才将 SQLite 压缩实体及 JSON 提交至 `resource/rebuilt-3.0.3`。完整性证据见 [[09-Verification]]。
 
 实际生成的 90 份中英文字段元数据与具名 ItemParam 数据：[[11-Recovered-Metadata]]。
+
+## 实例研究数据库迁移
+[[ItemInstanceCore]]：V1.4 增量候选，不替换现有 V1.3 发布实体。
