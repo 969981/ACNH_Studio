@@ -1,0 +1,41 @@
+name: Original remake message dispatch and representative identity
+on:
+  push:
+    branches: [feat/item-instance-core-v1]
+    paths: ['Scripts/audit_remake_message_dispatch.py','.github/workflows/item-remake-message-dispatch.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: Scripts
+      - uses: actions/checkout@v4
+        with:
+          repository: 969981/ACNH_Resources
+          ref: 44ce9d269638f953429b37086195893724b9100c
+          path: upstream
+          filter: blob:none
+          lfs: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /Scripts/
+            /e10617820db06889e1638499478da0de_NCA/0/main
+            /e10617820db06889e1638499478da0de_NCA/0/main.elf
+            /e10617820db06889e1638499478da0de_NCA/1/Bcsv/ItemParam.bcsv
+            /e10617820db06889e1638499478da0de_NCA/1/Bcsv/ItemKind.bcsv
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r Scripts/requirements.txt -r Scripts/requirements-media.txt lz4==4.4.4 capstone==5.0.6
+      - run: python -m py_compile Scripts/audit_remake_message_dispatch.py
+      - run: python Scripts/audit_remake_message_dispatch.py --upstream upstream --out message-dispatch
+      - uses: actions/upload-artifact@v4
+        with:
+          name: original-remake-message-dispatch
+          path: message-dispatch/
+          if-no-files-found: error
