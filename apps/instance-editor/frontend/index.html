@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ACNH Studio · 实例编辑器</title><link rel="stylesheet" href="style.css"></head>
+<body><main><header><div><small>ACNH STUDIO / OFFLINE</small><h1>道具实例编辑器</h1><p>数据库资格校验 · 原版八字节记录 · 修改预览</p></div><span id="status" role="status">未加载</span></header>
+<section><h2>候选数据库</h2><label>SQLite 路径<input id="db" value="instance-candidate/unified-v1.4-instance.sqlite3"></label><label>Manifest 路径<input id="manifest" value="instance-candidate/instance-release-manifest.json"></label><button id="load">验证并加载</button></section>
+<section><h2>原始记录</h2><label>8 字节 HEX<input id="record" maxlength="16" value="3408a55a00000580" spellcheck="false"></label><label>实例上下文<select id="context"><option value="inventory">库存道具</option><option value="field_flower">地面花卉</option></select></label><button id="inspect" disabled>解析实例</button><pre id="fields" aria-live="polite">请先加载数据库</pre></section>
+<section><h2>修改预览</h2><label>操作<select id="operation"></select></label><div id="arguments"></div><button id="preview" disabled>计算字节差异</button><pre id="result" aria-live="polite">尚未生成预览</pre><button id="apply" disabled>使用预览 HEX 作为下一次输入</button><p>只修改当前输入框，不写入游戏、存档或 SQLite。</p></section>
+<p id="error" role="alert"></p></main><script src="app.js" defer></script></body></html>
