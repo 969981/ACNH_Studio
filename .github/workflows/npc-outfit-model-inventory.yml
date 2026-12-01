@@ -1,14 +1,14 @@
 name: NPC outfit original model inventory
 on:
   pull_request:
-    paths: ['Scripts/audit_npc_outfit_model_inventory.py','Scripts/audit_npc_outfit_bfres_bntx.py','.github/workflows/npc-outfit-model-inventory.yml']
+    paths: ['Scripts/audit_npc_outfit_model_inventory.py','Scripts/audit_npc_outfit_bfres_bntx.py','Scripts/export_npc_outfit_media.py','.github/workflows/npc-outfit-model-inventory.yml']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   inventory:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with:
@@ -26,10 +26,25 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - run: python -m pip install -r Scripts/requirements-media.txt
       - run: python -m pip install zstandard==0.25.0
       - run: python Scripts/audit_npc_outfit_model_inventory.py --upstream upstream --output audit/npc-outfit-model-inventory.json
       - run: python Scripts/audit_npc_outfit_bfres_bntx.py --upstream upstream --inventory audit/npc-outfit-model-inventory.json --output audit/npc-outfit-bfres-bntx.json
+      - name: Obtain pinned original media decoders
+        run: |
+          curl -fLsS --retry 3 https://github.com/quatric/nintoolbox/releases/download/v1.2/nintoolbox-linux-x86_64.tar.gz -o /tmp/nintoolbox.tar.gz
+          echo '7000aa867e1e78cf462d66405c3478559cd1d4149b1d2cbddb2afe813a6f0cfd  /tmp/nintoolbox.tar.gz' | sha256sum -c -
+          mkdir /tmp/nintoolbox
+          tar -xzf /tmp/nintoolbox.tar.gz -C /tmp/nintoolbox
+          for name in wimgt wmdlt; do
+            find /tmp/nintoolbox -type f -name "$name" -print -quit > "/tmp/$name.path"
+            test -s "/tmp/$name.path"
+            chmod +x "$(cat "/tmp/$name.path")"
+          done
+      - name: Decode original outfit media
+        run: python Scripts/export_npc_outfit_media.py --upstream upstream --evidence audit/npc-outfit-bfres-bntx.json --wimgt "$(cat /tmp/wimgt.path)" --wmdlt "$(cat /tmp/wmdlt.path)" --output audit/media
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: npc-outfit-model-inventory
           path: audit/
