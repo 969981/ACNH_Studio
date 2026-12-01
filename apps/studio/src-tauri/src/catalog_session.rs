@@ -65,6 +65,15 @@ impl Session {
                 item_thumbs.entry(*id).or_insert(thumb);
             }
         }
+        let remake=catalog.remake_zero_previews(None)?;
+        if remake.len()!=43{return Err("remake zero scope".into());}
+        for row in remake{
+            let id=row["item_id"].as_i64().ok_or("invalid remake item ID")?;
+            if row["runtime_verified"]!=0||row["wall_state_verified"]!=0{return Err("remake promotion".into());}
+            let thumb=serde_json::json!({"item_id":id,"path":row["path"],"sha256":row["sha256"],
+                "evidence":"remake_zero_static_preview","body_index":0,"fabric_index":0,"runtime_verified":0,"wall_state_verified":0});
+            if item_thumbs.insert(id,thumb).is_some()||static_previews.insert(id,vec![row]).is_some(){return Err("remake overlaps prior evidence".into());}
+        }
         for row in npcs{
             let id=row["res_name"].as_str().ok_or("invalid thumbnail NPC ID")?.to_owned();
             if npc_thumbs.insert(id,row).is_some(){return Err("duplicate NPC thumbnail".into());}
@@ -111,7 +120,7 @@ impl Session {
         let count=self.catalog.query("/v1/catalog",&Query::default())?;
         let items=count["counts"]["item_metadata"].as_u64().ok_or("item total")?;
         let npcs=count["counts"]["npc_npc_identity"].as_u64().ok_or("NPC total")?;
-        let mut native=0u64;let mut derived=0u64;let mut candidate=0u64;let mut clothing=0u64;let mut photo=0u64;let mut unique=0u64;
+        let mut native=0u64;let mut derived=0u64;let mut candidate=0u64;let mut clothing=0u64;let mut photo=0u64;let mut unique=0u64;let mut remake=0u64;
         for v in self.item_thumbs.values(){
             match v["evidence"].as_str(){
                 Some("native_layout")=>native+=1,
@@ -120,14 +129,15 @@ impl Session {
                 Some("clothing_ftr_static_family")=>clothing+=1,
                 Some("photo_body0_static_preview")=>photo+=1,
                 Some("unique_name_static_candidate")=>unique+=1,
+                Some("remake_zero_static_preview")=>remake+=1,
                 _=>return Err("unexpected thumbnail evidence".into())
             }
         }
-        let mapped=native+derived+candidate+clothing+photo+unique;
+        let mapped=native+derived+candidate+clothing+photo+unique+remake;
         let npc_mapped=self.npc_thumbs.len() as u64;
         if mapped>items||npc_mapped>npcs||self.npc_thumbs.values().any(|v|v["evidence"]!="npc_exact"){return Err("invalid thumbnail coverage".into());}
         Ok(serde_json::json!({"items":{"total":items,"mapped":mapped,"missing":items-mapped,
-            "native_layout":native,"derived_blender_preview":derived,"exact_stem_candidate_not_native_binding":candidate,"clothing_ftr_static_family":clothing,"photo_body0_static_preview":photo,"unique_name_static_candidate":unique},
+            "native_layout":native,"derived_blender_preview":derived,"exact_stem_candidate_not_native_binding":candidate,"clothing_ftr_static_family":clothing,"photo_body0_static_preview":photo,"unique_name_static_candidate":unique,"remake_zero_static_preview":remake},
             "npcs":{"total":npcs,"mapped":npc_mapped,"missing":npcs-npc_mapped,"npc_exact":npc_mapped},
             "scope":"catalog association coverage only; not all local file bytes verified"}))
     }
@@ -248,13 +258,17 @@ mod tests {
         let new_unique=uniques.iter().filter(|id|!prior.contains(id)&&!photos.contains(id)).count();
         assert_eq!(coverage["items"]["photo_body0_static_preview"],new_photos);
         assert_eq!(coverage["items"]["unique_name_static_candidate"],new_unique);
-        assert_eq!(coverage["items"]["mapped"],9772+new_photos+new_unique);
-        assert_eq!(coverage["items"]["missing"],1406-new_photos-new_unique);
-        assert_eq!(s.static_previews.values().map(Vec::len).sum::<usize>(),4329);
+        assert_eq!(coverage["items"]["mapped"],9772+new_photos+new_unique+43);
+        assert_eq!(coverage["items"]["missing"],1406-new_photos-new_unique-43);
+        assert_eq!(coverage["items"]["remake_zero_static_preview"],43);
+        assert_eq!(coverage["items"]["mapped"],10791);
+        assert_eq!(coverage["items"]["missing"],387);
+        assert_eq!(s.static_previews.values().map(Vec::len).sum::<usize>(),4372);
         for (id,rows) in &s.static_previews{
             if prior.contains(id){continue;}
             let expected=rows.iter().find(|r|r["kind"]=="photo_static_preview"&&r["body_index"]==0)
-                .or_else(||rows.iter().find(|r|r["kind"]=="unique_name_candidate")).unwrap();
+                .or_else(||rows.iter().find(|r|r["kind"]=="unique_name_candidate"))
+                .or_else(||rows.iter().find(|r|r["kind"]=="remake_zero_static_preview")).unwrap();
             let thumb=&s.item_thumbs[id];
             assert_eq!(thumb["path"],expected["path"]);
             assert_eq!(thumb["sha256"],expected["sha256"]);
@@ -283,6 +297,12 @@ mod tests {
         let row=s.browser_page("/v1/items",&q).unwrap()["items"].as_array().unwrap().iter().find(|v|v["item_id"]==148).unwrap().clone();
         assert_eq!(row["thumbnail"]["evidence"],"clothing_ftr_static_family");
         assert_eq!(s.clothing_textures(148).unwrap(),s.catalog.clothing_texture_pairs(Some(148)).unwrap());
+        for row in s.catalog.remake_zero_previews(None).unwrap(){
+            let id=row["item_id"].as_i64().unwrap();
+            assert_eq!(s.static_preview(id).unwrap(),vec![row.clone()]);
+            assert_eq!(s.item_thumbs[&id]["evidence"],"remake_zero_static_preview");
+            assert_eq!(s.item_thumbs[&id]["sha256"],row["sha256"]);
+        }
         println!("STUDIO_THUMBNAIL_COVERAGE {}",coverage);
         assert!(s.image("assets/images/../../README.md").is_err());
         assert!(s.image("assets/images/unverified-nonexistent.png").is_err());
