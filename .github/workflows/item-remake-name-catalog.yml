@@ -18,14 +18,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: crates/catalog-core
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v4
         with:
-          name: native-remake-name-evidence
-          run-id: 46635194770
-          github-token: ${{ github.token }}
-          path: native-remake
+          ref: ea331bf7dc13c030fa8cc22cfaf685f957ab3724
+          path: archived-names
+          filter: blob:none
+          sparse-checkout: derived/studio/3.0.3/remake-names/v1
       - name: Validate real pinned evidence with Rust
         shell: bash
         run: |
-          export ACNH_REMAKE_NAME_ROOT="$(pwd)/native-remake"
+          export ACNH_REMAKE_NAME_ROOT="$(pwd)/archived-names/derived/studio/3.0.3/remake-names/v1"
           cargo test --manifest-path crates/catalog-core/Cargo.toml remake_name::tests::original_evidence -- --ignored --nocapture
