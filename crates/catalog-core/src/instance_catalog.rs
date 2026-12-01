@@ -220,6 +220,39 @@ mod tests {
         assert_eq!((r.flag2,r.flag3),(0xa5,0x5a));
     }
     #[test]
+    #[ignore="requires digest-pinned candidate; explicit CI invocation"]
+    fn real_candidate_dispatch_body(){
+        let cat=Catalog::open(std::env::var("ACNH_INSTANCE_DB").unwrap(),std::env::var("ACNH_INSTANCE_MANIFEST").unwrap()).unwrap();
+        let c=cat.instance().unwrap();
+        let db=cat.connection().unwrap();
+        let mut stmt=db.prepare("SELECT item_id,remake_count_a,native_parameter_type FROM item_instance_profile ORDER BY item_id").unwrap();
+        let mut rows=stmt.query([]).unwrap();
+        let (mut items,mut accepted,mut rejected)=(0,0,0);
+        while let Some(row)=rows.next().unwrap(){
+            let id:u16=row.get(0).unwrap();
+            let count:Option<i32>=row.get(1).unwrap();
+            let ty:Option<String>=row.get(2).unwrap();
+            let eligible=id!=EMPTY_ID && count.is_some_and(|n|(1..=8).contains(&n)) && matches!(ty.as_deref(),Some("Ftr"|"Tool"|"Smartphone"|"SettingLadder"));
+            if eligible{items+=1;}
+            for index in 0..=8u8{
+                let before=rec(id,0xa5a5ffff);
+                let result=c.with_body(before,index,true);
+                if eligible && i32::from(index)<count.unwrap(){
+                    let after=result.unwrap();
+                    assert_eq!(after.free_param,(before.free_param&0xfffffff8)|u32::from(index));
+                    assert_eq!(before.encode()[..4],after.encode()[..4]);
+                    accepted+=1;
+                }else{
+                    assert!(result.is_err(),"id={id},index={index}");
+                    rejected+=1;
+                }
+            }
+            assert!(c.with_body(rec(id,0),0,false).is_err());
+        }
+        assert!(items>0 && accepted>0 && rejected>0);
+        println!("Body setter static audit: {items} candidates, {accepted} accepted, {rejected} rejected");
+    }
+    #[test]
     #[ignore="requires digest-pinned Studio V1.4 candidate; explicit CI invocation"]
     fn real_candidate_dispatch(){
         let cat=Catalog::open(std::env::var("ACNH_INSTANCE_DB").unwrap(),
