@@ -103,6 +103,42 @@ impl Catalog {
         db.execute_batch("PRAGMA query_only=ON; PRAGMA trusted_schema=OFF;")?;
         Ok(db)
     }
+    /// Resolve only images with actual recorded source or preview provenance.
+    pub fn verified_image_digest(&self,path:&str)->Result<String>{
+        let db=self.connection()?;
+        let row=one(rows(&db,"SELECT png_sha256 AS digest FROM fresh_image_source WHERE canonical_png_path=? UNION SELECT sha256 AS digest FROM special_variant_preview WHERE path=? UNION SELECT png_sha256 AS digest FROM npc_image_asset WHERE png_path=? AND status='exact'",&[&path,&path,&path])?)?;
+        let digest=row["digest"].as_str().ok_or("missing image digest")?;
+        if digest.len()!=64 || !digest.bytes().all(|b|b.is_ascii_hexdigit()){return Err("invalid image digest".into());}
+        Ok(digest.to_owned())
+    }
+    /// One bulk read per catalog session. An exact filename candidate is NOT a native binding.
+    pub fn browser_thumbnails(&self)->Result<(Vec<Value>,Vec<Value>)>{
+        let db=self.connection()?;
+        let items=rows(&db,r#"
+          WITH candidates AS (
+            SELECT v.item_id,d.path,d.sha256,d.kind AS evidence,
+                   CASE WHEN d.native_icon_verified=1 THEN 0 ELSE 1 END AS priority,
+                   v.body_index AS body_index,v.fabric_index AS fabric_index
+            FROM variant_variant_candidate v JOIN variant_display_image d USING(variant_key)
+            UNION ALL
+            SELECT c.item_id,f.canonical_png_path,f.png_sha256,'exact_stem_candidate_not_native_binding',2,0,0
+            FROM item_image_candidate c
+            JOIN historical_image_evidence h ON h.png_path=c.path
+            JOIN fresh_image_source f ON f.source_path=h.source_path AND f.png_sha256=h.png_sha256
+          ), ranked AS (
+            SELECT *,row_number() OVER(PARTITION BY item_id ORDER BY priority,body_index,fabric_index,path,sha256) AS rank
+            FROM candidates
+          ) SELECT item_id,path,sha256,evidence FROM ranked WHERE rank=1 ORDER BY item_id
+        "#,&[])?;
+        let npcs=rows(&db,r#"
+          WITH ranked AS (
+            SELECT res_name,png_path AS path,png_sha256 AS sha256,'npc_exact' AS evidence,
+              row_number() OVER(PARTITION BY res_name ORDER BY CASE WHEN category='NpcIcon' THEN 0 ELSE 1 END,png_path) AS rank
+            FROM npc_image_asset WHERE status='exact' AND res_name IS NOT NULL
+          ) SELECT res_name,path,sha256,evidence FROM ranked WHERE rank=1 ORDER BY res_name
+        "#,&[])?;
+        Ok((items,npcs))
+    }
     pub fn query(&self,route:&str,q:&Query)->Result<Value>{
         q.validate()?;
         let db=self.connection()?;

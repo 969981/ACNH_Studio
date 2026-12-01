@@ -30,3 +30,7 @@ baseline: "3.0.3"
 
 - [[Static-Resource-Release|静态资源 V1.3]]
 - [[Catalog-Query-API|统一资源查询 API]]
+
+- [[Tauri-Catalog-Browser|Tauri 桌面资源管理器]]
+
+- [[Catalog-Query-Performance|资源查询性能验收]]

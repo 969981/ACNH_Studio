@@ -1,0 +1,10 @@
+{
+  "identifier": "main",
+  "description": "Local desktop catalog window",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:default"
+  ]
+}
