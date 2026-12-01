@@ -1,0 +1,29 @@
+name: Static preview evidence SQLite
+on:
+  pull_request:
+    paths: ['Scripts/build_static_preview_evidence.py','Scripts/test_static_preview_evidence.py','Scripts/audit_photo_icon_provenance.py','.github/workflows/static-preview-evidence.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            Scripts
+            derived/studio/3.0.3/final-release
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install zstandard==0.25.0
+      - run: python -m unittest discover -s Scripts -p test_static_preview_evidence.py
+      - run: python Scripts/audit_photo_icon_provenance.py --output audit/photo-icon-provenance.json
+      - run: python Scripts/build_static_preview_evidence.py --audit audit/photo-icon-provenance.json --output audit/static-preview-evidence.sqlite3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: static-preview-evidence
+          path: audit/
+          if-no-files-found: error
