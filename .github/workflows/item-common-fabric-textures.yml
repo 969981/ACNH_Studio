@@ -23,9 +23,11 @@ jobs:
       - name: Install existing pinned checksum-verified decoder
         run: |
           set -euo pipefail
-          u=https://github.com/quatric/nintoolbox/releases/download/nightly-20261028
+          u=https://github.com/quatric/nintoolbox/releases/download/nightly-20261127
           curl -fLsS --retry 3 "$u/nintoolbox-linux-x86_64.tar.gz" -o /tmp/nintoolbox-linux-x86_64.tar.gz
           curl -fLsS --retry 3 "$u/SHA256SUMS.txt" -o /tmp/SHA256SUMS.txt
+          echo "89de9cfebd199cdf2581cc363b5535fbf47b9e6762faae9221f77280516d2be8  /tmp/nintoolbox-linux-x86_64.tar.gz" | sha256sum -c -
+          echo "d1b5eca55b2c5f23059548626fbe0cc86bc1e94ea326eba3c887be720c6ca113  /tmp/SHA256SUMS.txt" | sha256sum -c -
           (cd /tmp && grep 'nintoolbox-linux-x86_64.tar.gz$' SHA256SUMS.txt | sha256sum -c -)
           mkdir -p /tmp/nintoolbox
           tar -xzf /tmp/nintoolbox-linux-x86_64.tar.gz -C /tmp/nintoolbox

@@ -4,6 +4,7 @@ import argparse, concurrent.futures, hashlib, json, re, shutil, tempfile, urllib
 from pathlib import Path
 from acnh303_babybed_texture_export import extract,convert
 PIN="08e203a20befe5536ffc723b33e38b342b5f5b58"
+DECODER={"release":"nightly-20261127","archive_sha256":"89de9cfebd199cdf2581cc363b5535fbf47b9e6762faae9221f77280516d2be8"}
 NCA="e10617820db06889e1638499478da0de_NCA/1"
 BASE=f"https://raw.githubusercontent.com/969981/ACNH_Resources/{PIN}/{NCA}/"
 LIMIT=32*1024*1024
@@ -36,13 +37,17 @@ def audit(pattern,out,wimgt):
                     decoded=convert(wimgt,bn["bntx_bytes"],Path(t),180)
                     if len(decoded)!=len(native):raise ValueError("BRTI / PNG count mismatch")
                     entry={"member":bn["member"],"embedded_offset":bn["embedded_offset"],"bntx_sha256":sha(bn["bntx_bytes"]),"native":native,"pngs":[]}
+                    # The pinned converter's indexed output follows BRTI pointer order.
+                    # Use index binding only for complete contiguous numbered output.
+                    numbered=[re.fullmatch(r"decoded\.img([0-9]{3})\.png",p.name) for p,_,_ in decoded]
+                    index_bound=all(numbered) and [int(m[1]) for m in numbered]==list(range(len(native)))
                     for k,(png,raster,meta) in enumerate(decoded):
                         dest=target/f"bntx_{j:02d}_texture_{k:03d}.png";shutil.copyfile(png,dest)
                         if sha(dest.read_bytes())!=meta["sha256"]:raise ValueError("PNG post-copy digest mismatch")
                         match=[n for n in native if n["name"]==png.stem]
-                        bound=match[0] if len(match)==1 else (native[0] if len(native)==1 else None)
+                        bound=match[0] if len(match)==1 else (native[k] if index_bound else native[0] if len(native)==1 else None)
                         if bound and (bound["width"]!=meta["width"] or bound["height"]!=meta["height"]):bound=None
-                        entry["pngs"].append({"path":dest.relative_to(out).as_posix(),"sha256":meta["sha256"],"width":meta["width"],"height":meta["height"],"decoder_name":png.name,"native_name":bound["name"] if bound else None,"binding":"exact_name_or_single_texture" if bound else "unresolved"})
+                        entry["pngs"].append({"path":dest.relative_to(out).as_posix(),"sha256":meta["sha256"],"width":meta["width"],"height":meta["height"],"decoder_name":png.name,"native_name":bound["name"] if bound else None,"binding":("pinned_decoder_index" if index_bound else "exact_name_or_single_texture") if bound else "unresolved"})
                     rec["textures"].append(entry)
             # Only a single source texture with an unambiguous BRTI association is
             # proposed as a raw texture preview; not a rendered furniture material.
@@ -58,7 +63,7 @@ def main():
     a.out.mkdir(parents=True,exist_ok=False)
     with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
         rows=list(pool.map(lambda r:audit(r,a.out,a.wimgt.resolve()),patterns))
-    report={"source_commit":PIN,"pattern_count":len(rows),"decoded":sum(r["status"]=="decoded" for r in rows),"single_texture_preview":sum(r["preview"] is not None for r in rows),"png_count":sum(len(b["pngs"]) for r in rows for b in r["textures"]),"runtime_verified":False,"material_render_verified":False,"rows":rows}
+    report={"source_commit":PIN,"decoder":DECODER,"pattern_count":len(rows),"decoded":sum(r["status"]=="decoded" for r in rows),"single_texture_preview":sum(r["preview"] is not None for r in rows),"png_count":sum(len(b["pngs"]) for r in rows for b in r["textures"]),"runtime_verified":False,"material_render_verified":False,"rows":rows}
     (a.out/"common-fabric-texture-audit.json").write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     print(json.dumps({k:v for k,v in report.items() if k!="rows"}))
     for r in rows:
