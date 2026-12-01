@@ -2,9 +2,9 @@ name: CSharp ItemInstanceCore pinned Python parity
 on:
   push:
     branches: [feat/item-instance-core-v1, main]
-    paths: ['dotnet/**', 'crates/catalog-core/**', 'Scripts/verify_instance_preview_parity.py', 'Scripts/instance_body_preview.py', 'Scripts/audit_variant_png_bytes.py', 'Scripts/build_instance_parity_vectors.py', 'Scripts/restore_instance_candidate.py', 'Scripts/query_item_instance.py', 'Scripts/test_query_item_instance.py', 'Scripts/catalog_api.py', '.github/workflows/item-instance-csharp-parity.yml']
+    paths: ['dotnet/**', 'crates/catalog-core/**', 'Scripts/verify_instance_preview_parity.py', 'Scripts/instance_body_preview.py', 'Scripts/verify_common_remake.py', 'Scripts/audit_variant_png_bytes.py', 'Scripts/build_instance_parity_vectors.py', 'Scripts/restore_instance_candidate.py', 'Scripts/query_item_instance.py', 'Scripts/test_query_item_instance.py', 'Scripts/catalog_api.py', '.github/workflows/item-instance-csharp-parity.yml']
   pull_request:
-    paths: ['dotnet/**', 'crates/catalog-core/**', 'Scripts/verify_instance_preview_parity.py', 'Scripts/instance_body_preview.py', 'Scripts/audit_variant_png_bytes.py', 'Scripts/build_instance_parity_vectors.py', 'Scripts/restore_instance_candidate.py', 'Scripts/query_item_instance.py', 'Scripts/test_query_item_instance.py', 'Scripts/catalog_api.py', '.github/workflows/item-instance-csharp-parity.yml']
+    paths: ['dotnet/**', 'crates/catalog-core/**', 'Scripts/verify_instance_preview_parity.py', 'Scripts/instance_body_preview.py', 'Scripts/verify_common_remake.py', 'Scripts/audit_variant_png_bytes.py', 'Scripts/build_instance_parity_vectors.py', 'Scripts/restore_instance_candidate.py', 'Scripts/query_item_instance.py', 'Scripts/test_query_item_instance.py', 'Scripts/catalog_api.py', '.github/workflows/item-instance-csharp-parity.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -52,6 +52,7 @@ jobs:
           ACNH_INSTANCE_DB: ${{ github.workspace }}/instance-candidate/unified-v1.4-instance.sqlite3
           ACNH_INSTANCE_MANIFEST: ${{ github.workspace }}/instance-candidate/instance-release-manifest.json
       - run: dotnet run --no-build -c Release --project dotnet/ItemInstanceCatalogParity/ItemInstanceCatalogParity.csproj -- instance-candidate/unified-v1.4-instance.sqlite3 instance-candidate/instance-release-manifest.json --benchmark
+      - run: python Scripts/verify_common_remake.py
       - name: Verify all ordinary static variant mappings
         run: cargo test --locked --release --manifest-path crates/catalog-core/Cargo.toml --lib real_candidate_variant_mapping -- --ignored --nocapture
         env:
