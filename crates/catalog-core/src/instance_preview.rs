@@ -12,12 +12,12 @@ pub enum EditOperation {
     Quantity { value:u16 },
     SetCounter { value:u16 },
     AddCounter { delta:u32 },
-    ClearCounter,
+    ClearCounter {},
     Remake { mode:i32, value:i32, special:bool },
     FlowerGenes { genes:[u8;4] },
-    IncrementFlowerCounter,
+    IncrementFlowerCounter {},
     SetFlowerSlot { slot:u8 },
-    ClearFlowerScore,
+    ClearFlowerScore {},
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -98,12 +98,12 @@ impl InstanceCatalog {
             (Inventory,Quantity{value})=>(self.with_quantity(before,value,true)?,0xff),
             (Inventory,SetCounter{value})=>(self.with_counter(before,value,true)?,USE_MASK),
             (Inventory,AddCounter{delta})=>(self.add_counter(before,delta,true)?,USE_MASK),
-            (Inventory,ClearCounter)=>(self.clear_counter(before,true)?,USE_MASK),
+            (Inventory,ClearCounter{})=>(self.clear_counter(before,true)?,USE_MASK),
             (Inventory,Remake{mode,value,special})=>(self.with_remake(before,mode,value,true,special)?,REMAKE_MASK),
             (FieldFlower,FlowerGenes{genes})=>(self.with_flower_genes(before,genes,true)?,GENE_MASK),
-            (FieldFlower,IncrementFlowerCounter)=>(self.increment_flower_counter(before,true)?,FLOWER_COUNTER_MASK),
+            (FieldFlower,IncrementFlowerCounter{})=>(self.increment_flower_counter(before,true)?,FLOWER_COUNTER_MASK),
             (FieldFlower,SetFlowerSlot{slot})=>(self.set_flower_slot(before,slot,true)?,FLOWER_SLOT_MASK),
-            (FieldFlower,ClearFlowerScore)=>(self.clear_flower_score(before,true)?,FLOWER_COUNTER_MASK|FLOWER_SLOT_MASK),
+            (FieldFlower,ClearFlowerScore{})=>(self.clear_flower_score(before,true)?,FLOWER_COUNTER_MASK|FLOWER_SLOT_MASK),
             _=>return Err(CodecError::Gate.into()),
         };
         result(before,after,request.context,mask)
@@ -112,6 +112,15 @@ impl InstanceCatalog {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]fn strict_operation_json(){
+        for (kind,context) in [("clear_counter","inventory"),("increment_flower_counter","field_flower"),("clear_flower_score","field_flower")] {
+            let valid=serde_json::json!({"record_hex":"3408a55a00000580","context":context,"operation":{"kind":kind}});
+            assert!(serde_json::from_value::<PreviewRequest>(valid.clone()).is_ok(),"{kind}");
+            let mut invalid=valid;
+            invalid["operation"]["extra"]=serde_json::json!(1);
+            assert!(serde_json::from_value::<PreviewRequest>(invalid).is_err(),"{kind}");
+        }
+    }
     #[test]fn strict_hex_and_protected_bits(){
         let r=parse_hex("3408A55A00000580").unwrap();
         assert_eq!(r.free_param,0x80050000);
