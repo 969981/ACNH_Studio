@@ -1,0 +1,2658 @@
+{
+  "schema": "acnh303-parasol-v53-normal-comparison-v1",
+  "comparisons": [
+    {
+      "body": 0,
+      "view": "front",
+      "opaque_legacy": 230251,
+      "opaque_float_normal": 230251,
+      "mask_iou": 1.0,
+      "alpha_equal": false,
+      "rgba_equal": false,
+      "common_opaque_pixels": 230251,
+      "rgb_changed_shared": 29356,
+      "rgb_changed_fraction": 0.12749564605582603,
+      "rgb_mae": 0.11793361737118767,
+      "rgb_max_error": 21,
+      "mean_signed_rgb_delta_float_minus_legacy": [
+        -0.007904417353236251,
+        -0.011530894545517718,
+        -0.006167182770107404
+      ],
+      "imported_graph_equal": true,
+      "material_graphs_legacy": {
+        "mLight": {
+          "nodes": [
+            {
+              "name": "Principled BSDF",
+              "type": "BSDF_PRINCIPLED",
+              "group": null
+            },
+            {
+              "name": "Group",
+              "type": "GROUP",
+              "group": "glTF Material Output"
+            },
+            {
+              "name": "Material Output",
+              "type": "OUTPUT_MATERIAL",
+              "group": null
+            },
+            {
+              "name": "Image Texture",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Mix",
+              "type": "MIX",
+              "group": null
+            },
+            {
+              "name": "Color Attribute",
+              "type": "VERTEX_COLOR",
+              "group": null
+            },
+            {
+              "name": "Image Texture.001",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Separate Color",
+              "type": "SEPARATE_COLOR",
+              "group": null
+            },
+            {
+              "name": "Image Texture.002",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Normal Map",
+              "type": "NORMAL_MAP",
+              "group": null
+            },
+            {
+              "name": "Image Texture.003",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Separate Color.001",
+              "type": "SEPARATE_COLOR",
+              "group": null
+            },
+            {
+              "name": "Image Texture.004",
+              "type": "TEX_IMAGE",
+              "group": null
+            }
+          ],
+          "links": [
+            {
+              "from": "Principled BSDF",
+              "output": "BSDF",
+              "to": "Material Output",
+              "input": "Surface"
+            },
+            {
+              "from": "Image Texture",
+              "output": "Color",
+              "to": "Principled BSDF",
+              "input": "Emission Color"
+            },
+            {
+              "from": "Mix",
+              "output": "Result",
+              "to": "Principled BSDF",
+              "input": "Base Color"
+            },
+            {
+              "from": "Color Attribute",
+              "output": "Color",
+              "to": "Mix",
+              "input": "B"
+            },
+            {
+              "from": "Image Texture.001",
+              "output": "Color",
+              "to": "Mix",
+              "input": "A"
+            },
+            {
+              "from": "Separate Color",
+              "output": "Blue",
+              "to": "Principled BSDF",
+              "input": "Metallic"
+            },
+            {
+              "from": "Separate Color",
+              "output": "Green",
+              "to": "Principled BSDF",
+              "input": "Roughness"
+            },
+            {
+              "from": "Image Texture.002",
+              "output": "Color",
+              "to": "Separate Color",
+              "input": "Color"
+            },
+            {
+              "from": "Normal Map",
+              "output": "Normal",
+              "to": "Principled BSDF",
+              "input": "Normal"
+            },
+            {
+              "from": "Image Texture.003",
+              "output": "Color",
+              "to": "Normal Map",
+              "input": "Color"
+            },
+            {
+              "from": "Separate Color.001",
+              "output": "Red",
+              "to": "Group",
+              "input": "Occlusion"
+            },
+            {
+              "from": "Image Texture.004",
+              "output": "Color",
+              "to": "Separate Color.001",
+              "input": "Color"
+            }
+          ]
+        },
+        "mReBody": {
+          "nodes": [
+            {
+              "name": "Principled BSDF",
+              "type": "BSDF_PRINCIPLED",
+              "group": null
+            },
+            {
+              "name": "Group",
+              "type": "GROUP",
+              "group": "glTF Material Output"
+            },
+            {
+              "name": "Material Output",
+              "type": "OUTPUT_MATERIAL",
+              "group": null
+            },
+            {
+              "name": "Mix",
+              "type": "MIX",
+              "group": null
+            },
+            {
+              "name": "Math",
+              "type": "MATH",
+              "group": null
+            },
+            {
+              "name": "Color Attribute",
+              "type": "VERTEX_COLOR",
+              "group": null
+            },
+            {
+              "name": "Image Texture",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Separate Color",
+              "type": "SEPARATE_COLOR",
+              "group": null
+            },
+            {
+              "name": "Image Texture.001",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Normal Map",
+              "type": "NORMAL_MAP",
+              "group": null
+            },
+            {
+              "name": "Image Texture.002",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Separate Color.001",
+              "type": "SEPARATE_COLOR",
+              "group": null
+            },
+            {
+              "name": "Image Texture.003",
+              "type": "TEX_IMAGE",
+              "group": null
+            }
+          ],
+          "links": [
+            {
+              "from": "Principled BSDF",
+              "output": "BSDF",
+              "to": "Material Output",
+              "input": "Surface"
+            },
+            {
+              "from": "Mix",
+              "output": "Result",
+              "to": "Principled BSDF",
+              "input": "Base Color"
+            },
+            {
+              "from": "Math",
+              "output": "Value",
+              "to": "Principled BSDF",
+              "input": "Alpha"
+            },
+            {
+              "from": "Color Attribute",
+              "output": "Color",
+              "to": "Mix",
+              "input": "B"
+            },
+            {
+              "from": "Color Attribute",
+              "output": "Alpha",
+              "to": "Math",
+              "input": "Value"
+            },
+            {
+              "from": "Image Texture",
+              "output": "Color",
+              "to": "Mix",
+              "input": "A"
+            },
+            {
+              "from": "Image Texture",
+              "output": "Alpha",
+              "to": "Math",
+              "input": "Value"
+            },
+            {
+              "from": "Separate Color",
+              "output": "Blue",
+              "to": "Principled BSDF",
+              "input": "Metallic"
+            },
+            {
+              "from": "Separate Color",
+              "output": "Green",
+              "to": "Principled BSDF",
+              "input": "Roughness"
+            },
+            {
+              "from": "Image Texture.001",
+              "output": "Color",
+              "to": "Separate Color",
+              "input": "Color"
+            },
+            {
+              "from": "Normal Map",
+              "output": "Normal",
+              "to": "Principled BSDF",
+              "input": "Normal"
+            },
+            {
+              "from": "Image Texture.002",
+              "output": "Color",
+              "to": "Normal Map",
+              "input": "Color"
+            },
+            {
+              "from": "Separate Color.001",
+              "output": "Red",
+              "to": "Group",
+              "input": "Occlusion"
+            },
+            {
+              "from": "Image Texture.003",
+              "output": "Color",
+              "to": "Separate Color.001",
+              "input": "Color"
+            }
+          ]
+        }
+      },
+      "material_graphs_float_normal": {
+        "mLight": {
+          "nodes": [
+            {
+              "name": "Principled BSDF",
+              "type": "BSDF_PRINCIPLED",
+              "group": null
+            },
+            {
+              "name": "Group",
+              "type": "GROUP",
+              "group": "glTF Material Output"
+            },
+            {
+              "name": "Material Output",
+              "type": "OUTPUT_MATERIAL",
+              "group": null
+            },
+            {
+              "name": "Image Texture",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Mix",
+              "type": "MIX",
+              "group": null
+            },
+            {
+              "name": "Color Attribute",
+              "type": "VERTEX_COLOR",
+              "group": null
+            },
+            {
+              "name": "Image Texture.001",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Separate Color",
+              "type": "SEPARATE_COLOR",
+              "group": null
+            },
+            {
+              "name": "Image Texture.002",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Normal Map",
+              "type": "NORMAL_MAP",
+              "group": null
+            },
+            {
+              "name": "Image Texture.003",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Separate Color.001",
+              "type": "SEPARATE_COLOR",
+              "group": null
+            },
+            {
+              "name": "Image Texture.004",
+              "type": "TEX_IMAGE",
+              "group": null
+            }
+          ],
+          "links": [
+            {
+              "from": "Principled BSDF",
+              "output": "BSDF",
+              "to": "Material Output",
+              "input": "Surface"
+            },
+            {
+              "from": "Image Texture",
+              "output": "Color",
+              "to": "Principled BSDF",
+              "input": "Emission Color"
+            },
+            {
+              "from": "Mix",
+              "output": "Result",
+              "to": "Principled BSDF",
+              "input": "Base Color"
+            },
+            {
+              "from": "Color Attribute",
+              "output": "Color",
+              "to": "Mix",
+              "input": "B"
+            },
+            {
+              "from": "Image Texture.001",
+              "output": "Color",
+              "to": "Mix",
+              "input": "A"
+            },
+            {
+              "from": "Separate Color",
+              "output": "Blue",
+              "to": "Principled BSDF",
+              "input": "Metallic"
+            },
+            {
+              "from": "Separate Color",
+              "output": "Green",
+              "to": "Principled BSDF",
+              "input": "Roughness"
+            },
+            {
+              "from": "Image Texture.002",
+              "output": "Color",
+              "to": "Separate Color",
+              "input": "Color"
+            },
+            {
+              "from": "Normal Map",
+              "output": "Normal",
+              "to": "Principled BSDF",
+              "input": "Normal"
+            },
+            {
+              "from": "Image Texture.003",
+              "output": "Color",
+              "to": "Normal Map",
+              "input": "Color"
+            },
+            {
+              "from": "Separate Color.001",
+              "output": "Red",
+              "to": "Group",
+              "input": "Occlusion"
+            },
+            {
+              "from": "Image Texture.004",
+              "output": "Color",
+              "to": "Separate Color.001",
+              "input": "Color"
+            }
+          ]
+        },
+        "mReBody": {
+          "nodes": [
+            {
+              "name": "Principled BSDF",
+              "type": "BSDF_PRINCIPLED",
+              "group": null
+            },
+            {
+              "name": "Group",
+              "type": "GROUP",
+              "group": "glTF Material Output"
+            },
+            {
+              "name": "Material Output",
+              "type": "OUTPUT_MATERIAL",
+              "group": null
+            },
+            {
+              "name": "Mix",
+              "type": "MIX",
+              "group": null
+            },
+            {
+              "name": "Math",
+              "type": "MATH",
+              "group": null
+            },
+            {
+              "name": "Color Attribute",
+              "type": "VERTEX_COLOR",
+              "group": null
+            },
+            {
+              "name": "Image Texture",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Separate Color",
+              "type": "SEPARATE_COLOR",
+              "group": null
+            },
+            {
+              "name": "Image Texture.001",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Normal Map",
+              "type": "NORMAL_MAP",
+              "group": null
+            },
+            {
+              "name": "Image Texture.002",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Separate Color.001",
+              "type": "SEPARATE_COLOR",
+              "group": null
+            },
+            {
+              "name": "Image Texture.003",
+              "type": "TEX_IMAGE",
+              "group": null
+            }
+          ],
+          "links": [
+            {
+              "from": "Principled BSDF",
+              "output": "BSDF",
+              "to": "Material Output",
+              "input": "Surface"
+            },
+            {
+              "from": "Mix",
+              "output": "Result",
+              "to": "Principled BSDF",
+              "input": "Base Color"
+            },
+            {
+              "from": "Math",
+              "output": "Value",
+              "to": "Principled BSDF",
+              "input": "Alpha"
+            },
+            {
+              "from": "Color Attribute",
+              "output": "Color",
+              "to": "Mix",
+              "input": "B"
+            },
+            {
+              "from": "Color Attribute",
+              "output": "Alpha",
+              "to": "Math",
+              "input": "Value"
+            },
+            {
+              "from": "Image Texture",
+              "output": "Color",
+              "to": "Mix",
+              "input": "A"
+            },
+            {
+              "from": "Image Texture",
+              "output": "Alpha",
+              "to": "Math",
+              "input": "Value"
+            },
+            {
+              "from": "Separate Color",
+              "output": "Blue",
+              "to": "Principled BSDF",
+              "input": "Metallic"
+            },
+            {
+              "from": "Separate Color",
+              "output": "Green",
+              "to": "Principled BSDF",
+              "input": "Roughness"
+            },
+            {
+              "from": "Image Texture.001",
+              "output": "Color",
+              "to": "Separate Color",
+              "input": "Color"
+            },
+            {
+              "from": "Normal Map",
+              "output": "Normal",
+              "to": "Principled BSDF",
+              "input": "Normal"
+            },
+            {
+              "from": "Image Texture.002",
+              "output": "Color",
+              "to": "Normal Map",
+              "input": "Color"
+            },
+            {
+              "from": "Separate Color.001",
+              "output": "Red",
+              "to": "Group",
+              "input": "Occlusion"
+            },
+            {
+              "from": "Image Texture.003",
+              "output": "Color",
+              "to": "Separate Color.001",
+              "input": "Color"
+            }
+          ]
+        }
+      },
+      "normal_images_legacy": {
+        "mLight": {
+          "image": "mLight_NormalXYZ_v4_candidate",
+          "size": [
+            192,
+            192
+          ],
+          "colorspace": "Non-Color",
+          "strength": 1.0
+        },
+        "mReBody": {
+          "image": "mReBody_NormalXYZ_v4_candidate",
+          "size": [
+            384,
+            384
+          ],
+          "colorspace": "Non-Color",
+          "strength": 1.0
+        }
+      },
+      "normal_images_float": {
+        "mLight": {
+          "image": "mLight_NormalXYZ_float_reference",
+          "size": [
+            192,
+            192
+          ],
+          "colorspace": "Non-Color",
+          "strength": 1.0
+        },
+        "mReBody": {
+          "image": "mReBody_NormalXYZ_float_reference",
+          "size": [
+            384,
+            384
+          ],
+          "colorspace": "Non-Color",
+          "strength": 1.0
+        }
+      },
+      "rgb_p95_abs_error": 1.0,
+      "rgb_pixels_abs_error_gt2": 611
+    },
+    {
+      "body": 0,
+      "view": "rear",
+      "opaque_legacy": 250051,
+      "opaque_float_normal": 250052,
+      "mask_iou": 0.9999960008318269,
+      "alpha_equal": false,
+      "rgba_equal": false,
+      "common_opaque_pixels": 250051,
+      "rgb_changed_shared": 20847,
+      "rgb_changed_fraction": 0.08337099231756721,
+      "rgb_mae": 0.07193865784713252,
+      "rgb_max_error": 15,
+      "mean_signed_rgb_delta_float_minus_legacy": [
+        0.0075264646012213506,
+        0.0030513775189861267,
+        -0.004295123794745872
+      ],
+      "imported_graph_equal": true,
+      "material_graphs_legacy": {
+        "mLight": {
+          "nodes": [
+            {
+              "name": "Principled BSDF",
+              "type": "BSDF_PRINCIPLED",
+              "group": null
+            },
+            {
+              "name": "Group",
+              "type": "GROUP",
+              "group": "glTF Material Output"
+            },
+            {
+              "name": "Material Output",
+              "type": "OUTPUT_MATERIAL",
+              "group": null
+            },
+            {
+              "name": "Image Texture",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Mix",
+              "type": "MIX",
+              "group": null
+            },
+            {
+              "name": "Color Attribute",
+              "type": "VERTEX_COLOR",
+              "group": null
+            },
+            {
+              "name": "Image Texture.001",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Separate Color",
+              "type": "SEPARATE_COLOR",
+              "group": null
+            },
+            {
+              "name": "Image Texture.002",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Normal Map",
+              "type": "NORMAL_MAP",
+              "group": null
+            },
+            {
+              "name": "Image Texture.003",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Separate Color.001",
+              "type": "SEPARATE_COLOR",
+              "group": null
+            },
+            {
+              "name": "Image Texture.004",
+              "type": "TEX_IMAGE",
+              "group": null
+            }
+          ],
+          "links": [
+            {
+              "from": "Principled BSDF",
+              "output": "BSDF",
+              "to": "Material Output",
+              "input": "Surface"
+            },
+            {
+              "from": "Image Texture",
+              "output": "Color",
+              "to": "Principled BSDF",
+              "input": "Emission Color"
+            },
+            {
+              "from": "Mix",
+              "output": "Result",
+              "to": "Principled BSDF",
+              "input": "Base Color"
+            },
+            {
+              "from": "Color Attribute",
+              "output": "Color",
+              "to": "Mix",
+              "input": "B"
+            },
+            {
+              "from": "Image Texture.001",
+              "output": "Color",
+              "to": "Mix",
+              "input": "A"
+            },
+            {
+              "from": "Separate Color",
+              "output": "Blue",
+              "to": "Principled BSDF",
+              "input": "Metallic"
+            },
+            {
+              "from": "Separate Color",
+              "output": "Green",
+              "to": "Principled BSDF",
+              "input": "Roughness"
+            },
+            {
+              "from": "Image Texture.002",
+              "output": "Color",
+              "to": "Separate Color",
+              "input": "Color"
+            },
+            {
+              "from": "Normal Map",
+              "output": "Normal",
+              "to": "Principled BSDF",
+              "input": "Normal"
+            },
+            {
+              "from": "Image Texture.003",
+              "output": "Color",
+              "to": "Normal Map",
+              "input": "Color"
+            },
+            {
+              "from": "Separate Color.001",
+              "output": "Red",
+              "to": "Group",
+              "input": "Occlusion"
+            },
+            {
+              "from": "Image Texture.004",
+              "output": "Color",
+              "to": "Separate Color.001",
+              "input": "Color"
+            }
+          ]
+        },
+        "mReBody": {
+          "nodes": [
+            {
+              "name": "Principled BSDF",
+              "type": "BSDF_PRINCIPLED",
+              "group": null
+            },
+            {
+              "name": "Group",
+              "type": "GROUP",
+              "group": "glTF Material Output"
+            },
+            {
+              "name": "Material Output",
+              "type": "OUTPUT_MATERIAL",
+              "group": null
+            },
+            {
+              "name": "Mix",
+              "type": "MIX",
+              "group": null
+            },
+            {
+              "name": "Math",
+              "type": "MATH",
+              "group": null
+            },
+            {
+              "name": "Color Attribute",
+              "type": "VERTEX_COLOR",
+              "group": null
+            },
+            {
+              "name": "Image Texture",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Separate Color",
+              "type": "SEPARATE_COLOR",
+              "group": null
+            },
+            {
+              "name": "Image Texture.001",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Normal Map",
+              "type": "NORMAL_MAP",
+              "group": null
+            },
+            {
+              "name": "Image Texture.002",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Separate Color.001",
+              "type": "SEPARATE_COLOR",
+              "group": null
+            },
+            {
+              "name": "Image Texture.003",
+              "type": "TEX_IMAGE",
+              "group": null
+            }
+          ],
+          "links": [
+            {
+              "from": "Principled BSDF",
+              "output": "BSDF",
+              "to": "Material Output",
+              "input": "Surface"
+            },
+            {
+              "from": "Mix",
+              "output": "Result",
+              "to": "Principled BSDF",
+              "input": "Base Color"
+            },
+            {
+              "from": "Math",
+              "output": "Value",
+              "to": "Principled BSDF",
+              "input": "Alpha"
+            },
+            {
+              "from": "Color Attribute",
+              "output": "Color",
+              "to": "Mix",
+              "input": "B"
+            },
+            {
+              "from": "Color Attribute",
+              "output": "Alpha",
+              "to": "Math",
+              "input": "Value"
+            },
+            {
+              "from": "Image Texture",
+              "output": "Color",
+              "to": "Mix",
+              "input": "A"
+            },
+            {
+              "from": "Image Texture",
+              "output": "Alpha",
+              "to": "Math",
+              "input": "Value"
+            },
+            {
+              "from": "Separate Color",
+              "output": "Blue",
+              "to": "Principled BSDF",
+              "input": "Metallic"
+            },
+            {
+              "from": "Separate Color",
+              "output": "Green",
+              "to": "Principled BSDF",
+              "input": "Roughness"
+            },
+            {
+              "from": "Image Texture.001",
+              "output": "Color",
+              "to": "Separate Color",
+              "input": "Color"
+            },
+            {
+              "from": "Normal Map",
+              "output": "Normal",
+              "to": "Principled BSDF",
+              "input": "Normal"
+            },
+            {
+              "from": "Image Texture.002",
+              "output": "Color",
+              "to": "Normal Map",
+              "input": "Color"
+            },
+            {
+              "from": "Separate Color.001",
+              "output": "Red",
+              "to": "Group",
+              "input": "Occlusion"
+            },
+            {
+              "from": "Image Texture.003",
+              "output": "Color",
+              "to": "Separate Color.001",
+              "input": "Color"
+            }
+          ]
+        }
+      },
+      "material_graphs_float_normal": {
+        "mLight": {
+          "nodes": [
+            {
+              "name": "Principled BSDF",
+              "type": "BSDF_PRINCIPLED",
+              "group": null
+            },
+            {
+              "name": "Group",
+              "type": "GROUP",
+              "group": "glTF Material Output"
+            },
+            {
+              "name": "Material Output",
+              "type": "OUTPUT_MATERIAL",
+              "group": null
+            },
+            {
+              "name": "Image Texture",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Mix",
+              "type": "MIX",
+              "group": null
+            },
+            {
+              "name": "Color Attribute",
+              "type": "VERTEX_COLOR",
+              "group": null
+            },
+            {
+              "name": "Image Texture.001",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Separate Color",
+              "type": "SEPARATE_COLOR",
+              "group": null
+            },
+            {
+              "name": "Image Texture.002",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Normal Map",
+              "type": "NORMAL_MAP",
+              "group": null
+            },
+            {
+              "name": "Image Texture.003",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Separate Color.001",
+              "type": "SEPARATE_COLOR",
+              "group": null
+            },
+            {
+              "name": "Image Texture.004",
+              "type": "TEX_IMAGE",
+              "group": null
+            }
+          ],
+          "links": [
+            {
+              "from": "Principled BSDF",
+              "output": "BSDF",
+              "to": "Material Output",
+              "input": "Surface"
+            },
+            {
+              "from": "Image Texture",
+              "output": "Color",
+              "to": "Principled BSDF",
+              "input": "Emission Color"
+            },
+            {
+              "from": "Mix",
+              "output": "Result",
+              "to": "Principled BSDF",
+              "input": "Base Color"
+            },
+            {
+              "from": "Color Attribute",
+              "output": "Color",
+              "to": "Mix",
+              "input": "B"
+            },
+            {
+              "from": "Image Texture.001",
+              "output": "Color",
+              "to": "Mix",
+              "input": "A"
+            },
+            {
+              "from": "Separate Color",
+              "output": "Blue",
+              "to": "Principled BSDF",
+              "input": "Metallic"
+            },
+            {
+              "from": "Separate Color",
+              "output": "Green",
+              "to": "Principled BSDF",
+              "input": "Roughness"
+            },
+            {
+              "from": "Image Texture.002",
+              "output": "Color",
+              "to": "Separate Color",
+              "input": "Color"
+            },
+            {
+              "from": "Normal Map",
+              "output": "Normal",
+              "to": "Principled BSDF",
+              "input": "Normal"
+            },
+            {
+              "from": "Image Texture.003",
+              "output": "Color",
+              "to": "Normal Map",
+              "input": "Color"
+            },
+            {
+              "from": "Separate Color.001",
+              "output": "Red",
+              "to": "Group",
+              "input": "Occlusion"
+            },
+            {
+              "from": "Image Texture.004",
+              "output": "Color",
+              "to": "Separate Color.001",
+              "input": "Color"
+            }
+          ]
+        },
+        "mReBody": {
+          "nodes": [
+            {
+              "name": "Principled BSDF",
+              "type": "BSDF_PRINCIPLED",
+              "group": null
+            },
+            {
+              "name": "Group",
+              "type": "GROUP",
+              "group": "glTF Material Output"
+            },
+            {
+              "name": "Material Output",
+              "type": "OUTPUT_MATERIAL",
+              "group": null
+            },
+            {
+              "name": "Mix",
+              "type": "MIX",
+              "group": null
+            },
+            {
+              "name": "Math",
+              "type": "MATH",
+              "group": null
+            },
+            {
+              "name": "Color Attribute",
+              "type": "VERTEX_COLOR",
+              "group": null
+            },
+            {
+              "name": "Image Texture",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Separate Color",
+              "type": "SEPARATE_COLOR",
+              "group": null
+            },
+            {
+              "name": "Image Texture.001",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Normal Map",
+              "type": "NORMAL_MAP",
+              "group": null
+            },
+            {
+              "name": "Image Texture.002",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Separate Color.001",
+              "type": "SEPARATE_COLOR",
+              "group": null
+            },
+            {
+              "name": "Image Texture.003",
+              "type": "TEX_IMAGE",
+              "group": null
+            }
+          ],
+          "links": [
+            {
+              "from": "Principled BSDF",
+              "output": "BSDF",
+              "to": "Material Output",
+              "input": "Surface"
+            },
+            {
+              "from": "Mix",
+              "output": "Result",
+              "to": "Principled BSDF",
+              "input": "Base Color"
+            },
+            {
+              "from": "Math",
+              "output": "Value",
+              "to": "Principled BSDF",
+              "input": "Alpha"
+            },
+            {
+              "from": "Color Attribute",
+              "output": "Color",
+              "to": "Mix",
+              "input": "B"
+            },
+            {
+              "from": "Color Attribute",
+              "output": "Alpha",
+              "to": "Math",
+              "input": "Value"
+            },
+            {
+              "from": "Image Texture",
+              "output": "Color",
+              "to": "Mix",
+              "input": "A"
+            },
+            {
+              "from": "Image Texture",
+              "output": "Alpha",
+              "to": "Math",
+              "input": "Value"
+            },
+            {
+              "from": "Separate Color",
+              "output": "Blue",
+              "to": "Principled BSDF",
+              "input": "Metallic"
+            },
+            {
+              "from": "Separate Color",
+              "output": "Green",
+              "to": "Principled BSDF",
+              "input": "Roughness"
+            },
+            {
+              "from": "Image Texture.001",
+              "output": "Color",
+              "to": "Separate Color",
+              "input": "Color"
+            },
+            {
+              "from": "Normal Map",
+              "output": "Normal",
+              "to": "Principled BSDF",
+              "input": "Normal"
+            },
+            {
+              "from": "Image Texture.002",
+              "output": "Color",
+              "to": "Normal Map",
+              "input": "Color"
+            },
+            {
+              "from": "Separate Color.001",
+              "output": "Red",
+              "to": "Group",
+              "input": "Occlusion"
+            },
+            {
+              "from": "Image Texture.003",
+              "output": "Color",
+              "to": "Separate Color.001",
+              "input": "Color"
+            }
+          ]
+        }
+      },
+      "normal_images_legacy": {
+        "mLight": {
+          "image": "mLight_NormalXYZ_v4_candidate",
+          "size": [
+            192,
+            192
+          ],
+          "colorspace": "Non-Color",
+          "strength": 1.0
+        },
+        "mReBody": {
+          "image": "mReBody_NormalXYZ_v4_candidate",
+          "size": [
+            384,
+            384
+          ],
+          "colorspace": "Non-Color",
+          "strength": 1.0
+        }
+      },
+      "normal_images_float": {
+        "mLight": {
+          "image": "mLight_NormalXYZ_float_reference",
+          "size": [
+            192,
+            192
+          ],
+          "colorspace": "Non-Color",
+          "strength": 1.0
+        },
+        "mReBody": {
+          "image": "mReBody_NormalXYZ_float_reference",
+          "size": [
+            384,
+            384
+          ],
+          "colorspace": "Non-Color",
+          "strength": 1.0
+        }
+      },
+      "rgb_p95_abs_error": 1.0,
+      "rgb_pixels_abs_error_gt2": 641
+    },
+    {
+      "body": 1,
+      "view": "front",
+      "opaque_legacy": 230250,
+      "opaque_float_normal": 230250,
+      "mask_iou": 1.0,
+      "alpha_equal": false,
+      "rgba_equal": false,
+      "common_opaque_pixels": 230250,
+      "rgb_changed_shared": 30488,
+      "rgb_changed_fraction": 0.13241259500542887,
+      "rgb_mae": 0.12096561708288092,
+      "rgb_max_error": 17,
+      "mean_signed_rgb_delta_float_minus_legacy": [
+        -0.008165038002171552,
+        -0.012234527687296416,
+        -0.0065580890336590664
+      ],
+      "imported_graph_equal": true,
+      "material_graphs_legacy": {
+        "mLight": {
+          "nodes": [
+            {
+              "name": "Principled BSDF",
+              "type": "BSDF_PRINCIPLED",
+              "group": null
+            },
+            {
+              "name": "Group",
+              "type": "GROUP",
+              "group": "glTF Material Output"
+            },
+            {
+              "name": "Material Output",
+              "type": "OUTPUT_MATERIAL",
+              "group": null
+            },
+            {
+              "name": "Image Texture",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Mix",
+              "type": "MIX",
+              "group": null
+            },
+            {
+              "name": "Color Attribute",
+              "type": "VERTEX_COLOR",
+              "group": null
+            },
+            {
+              "name": "Image Texture.001",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Separate Color",
+              "type": "SEPARATE_COLOR",
+              "group": null
+            },
+            {
+              "name": "Image Texture.002",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Normal Map",
+              "type": "NORMAL_MAP",
+              "group": null
+            },
+            {
+              "name": "Image Texture.003",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Separate Color.001",
+              "type": "SEPARATE_COLOR",
+              "group": null
+            },
+            {
+              "name": "Image Texture.004",
+              "type": "TEX_IMAGE",
+              "group": null
+            }
+          ],
+          "links": [
+            {
+              "from": "Principled BSDF",
+              "output": "BSDF",
+              "to": "Material Output",
+              "input": "Surface"
+            },
+            {
+              "from": "Image Texture",
+              "output": "Color",
+              "to": "Principled BSDF",
+              "input": "Emission Color"
+            },
+            {
+              "from": "Mix",
+              "output": "Result",
+              "to": "Principled BSDF",
+              "input": "Base Color"
+            },
+            {
+              "from": "Color Attribute",
+              "output": "Color",
+              "to": "Mix",
+              "input": "B"
+            },
+            {
+              "from": "Image Texture.001",
+              "output": "Color",
+              "to": "Mix",
+              "input": "A"
+            },
+            {
+              "from": "Separate Color",
+              "output": "Blue",
+              "to": "Principled BSDF",
+              "input": "Metallic"
+            },
+            {
+              "from": "Separate Color",
+              "output": "Green",
+              "to": "Principled BSDF",
+              "input": "Roughness"
+            },
+            {
+              "from": "Image Texture.002",
+              "output": "Color",
+              "to": "Separate Color",
+              "input": "Color"
+            },
+            {
+              "from": "Normal Map",
+              "output": "Normal",
+              "to": "Principled BSDF",
+              "input": "Normal"
+            },
+            {
+              "from": "Image Texture.003",
+              "output": "Color",
+              "to": "Normal Map",
+              "input": "Color"
+            },
+            {
+              "from": "Separate Color.001",
+              "output": "Red",
+              "to": "Group",
+              "input": "Occlusion"
+            },
+            {
+              "from": "Image Texture.004",
+              "output": "Color",
+              "to": "Separate Color.001",
+              "input": "Color"
+            }
+          ]
+        },
+        "mReBody": {
+          "nodes": [
+            {
+              "name": "Principled BSDF",
+              "type": "BSDF_PRINCIPLED",
+              "group": null
+            },
+            {
+              "name": "Group",
+              "type": "GROUP",
+              "group": "glTF Material Output"
+            },
+            {
+              "name": "Material Output",
+              "type": "OUTPUT_MATERIAL",
+              "group": null
+            },
+            {
+              "name": "Mix",
+              "type": "MIX",
+              "group": null
+            },
+            {
+              "name": "Math",
+              "type": "MATH",
+              "group": null
+            },
+            {
+              "name": "Color Attribute",
+              "type": "VERTEX_COLOR",
+              "group": null
+            },
+            {
+              "name": "Image Texture",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Separate Color",
+              "type": "SEPARATE_COLOR",
+              "group": null
+            },
+            {
+              "name": "Image Texture.001",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Normal Map",
+              "type": "NORMAL_MAP",
+              "group": null
+            },
+            {
+              "name": "Image Texture.002",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Separate Color.001",
+              "type": "SEPARATE_COLOR",
+              "group": null
+            },
+            {
+              "name": "Image Texture.003",
+              "type": "TEX_IMAGE",
+              "group": null
+            }
+          ],
+          "links": [
+            {
+              "from": "Principled BSDF",
+              "output": "BSDF",
+              "to": "Material Output",
+              "input": "Surface"
+            },
+            {
+              "from": "Mix",
+              "output": "Result",
+              "to": "Principled BSDF",
+              "input": "Base Color"
+            },
+            {
+              "from": "Math",
+              "output": "Value",
+              "to": "Principled BSDF",
+              "input": "Alpha"
+            },
+            {
+              "from": "Color Attribute",
+              "output": "Color",
+              "to": "Mix",
+              "input": "B"
+            },
+            {
+              "from": "Color Attribute",
+              "output": "Alpha",
+              "to": "Math",
+              "input": "Value"
+            },
+            {
+              "from": "Image Texture",
+              "output": "Color",
+              "to": "Mix",
+              "input": "A"
+            },
+            {
+              "from": "Image Texture",
+              "output": "Alpha",
+              "to": "Math",
+              "input": "Value"
+            },
+            {
+              "from": "Separate Color",
+              "output": "Blue",
+              "to": "Principled BSDF",
+              "input": "Metallic"
+            },
+            {
+              "from": "Separate Color",
+              "output": "Green",
+              "to": "Principled BSDF",
+              "input": "Roughness"
+            },
+            {
+              "from": "Image Texture.001",
+              "output": "Color",
+              "to": "Separate Color",
+              "input": "Color"
+            },
+            {
+              "from": "Normal Map",
+              "output": "Normal",
+              "to": "Principled BSDF",
+              "input": "Normal"
+            },
+            {
+              "from": "Image Texture.002",
+              "output": "Color",
+              "to": "Normal Map",
+              "input": "Color"
+            },
+            {
+              "from": "Separate Color.001",
+              "output": "Red",
+              "to": "Group",
+              "input": "Occlusion"
+            },
+            {
+              "from": "Image Texture.003",
+              "output": "Color",
+              "to": "Separate Color.001",
+              "input": "Color"
+            }
+          ]
+        }
+      },
+      "material_graphs_float_normal": {
+        "mLight": {
+          "nodes": [
+            {
+              "name": "Principled BSDF",
+              "type": "BSDF_PRINCIPLED",
+              "group": null
+            },
+            {
+              "name": "Group",
+              "type": "GROUP",
+              "group": "glTF Material Output"
+            },
+            {
+              "name": "Material Output",
+              "type": "OUTPUT_MATERIAL",
+              "group": null
+            },
+            {
+              "name": "Image Texture",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Mix",
+              "type": "MIX",
+              "group": null
+            },
+            {
+              "name": "Color Attribute",
+              "type": "VERTEX_COLOR",
+              "group": null
+            },
+            {
+              "name": "Image Texture.001",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Separate Color",
+              "type": "SEPARATE_COLOR",
+              "group": null
+            },
+            {
+              "name": "Image Texture.002",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Normal Map",
+              "type": "NORMAL_MAP",
+              "group": null
+            },
+            {
+              "name": "Image Texture.003",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Separate Color.001",
+              "type": "SEPARATE_COLOR",
+              "group": null
+            },
+            {
+              "name": "Image Texture.004",
+              "type": "TEX_IMAGE",
+              "group": null
+            }
+          ],
+          "links": [
+            {
+              "from": "Principled BSDF",
+              "output": "BSDF",
+              "to": "Material Output",
+              "input": "Surface"
+            },
+            {
+              "from": "Image Texture",
+              "output": "Color",
+              "to": "Principled BSDF",
+              "input": "Emission Color"
+            },
+            {
+              "from": "Mix",
+              "output": "Result",
+              "to": "Principled BSDF",
+              "input": "Base Color"
+            },
+            {
+              "from": "Color Attribute",
+              "output": "Color",
+              "to": "Mix",
+              "input": "B"
+            },
+            {
+              "from": "Image Texture.001",
+              "output": "Color",
+              "to": "Mix",
+              "input": "A"
+            },
+            {
+              "from": "Separate Color",
+              "output": "Blue",
+              "to": "Principled BSDF",
+              "input": "Metallic"
+            },
+            {
+              "from": "Separate Color",
+              "output": "Green",
+              "to": "Principled BSDF",
+              "input": "Roughness"
+            },
+            {
+              "from": "Image Texture.002",
+              "output": "Color",
+              "to": "Separate Color",
+              "input": "Color"
+            },
+            {
+              "from": "Normal Map",
+              "output": "Normal",
+              "to": "Principled BSDF",
+              "input": "Normal"
+            },
+            {
+              "from": "Image Texture.003",
+              "output": "Color",
+              "to": "Normal Map",
+              "input": "Color"
+            },
+            {
+              "from": "Separate Color.001",
+              "output": "Red",
+              "to": "Group",
+              "input": "Occlusion"
+            },
+            {
+              "from": "Image Texture.004",
+              "output": "Color",
+              "to": "Separate Color.001",
+              "input": "Color"
+            }
+          ]
+        },
+        "mReBody": {
+          "nodes": [
+            {
+              "name": "Principled BSDF",
+              "type": "BSDF_PRINCIPLED",
+              "group": null
+            },
+            {
+              "name": "Group",
+              "type": "GROUP",
+              "group": "glTF Material Output"
+            },
+            {
+              "name": "Material Output",
+              "type": "OUTPUT_MATERIAL",
+              "group": null
+            },
+            {
+              "name": "Mix",
+              "type": "MIX",
+              "group": null
+            },
+            {
+              "name": "Math",
+              "type": "MATH",
+              "group": null
+            },
+            {
+              "name": "Color Attribute",
+              "type": "VERTEX_COLOR",
+              "group": null
+            },
+            {
+              "name": "Image Texture",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Separate Color",
+              "type": "SEPARATE_COLOR",
+              "group": null
+            },
+            {
+              "name": "Image Texture.001",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Normal Map",
+              "type": "NORMAL_MAP",
+              "group": null
+            },
+            {
+              "name": "Image Texture.002",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Separate Color.001",
+              "type": "SEPARATE_COLOR",
+              "group": null
+            },
+            {
+              "name": "Image Texture.003",
+              "type": "TEX_IMAGE",
+              "group": null
+            }
+          ],
+          "links": [
+            {
+              "from": "Principled BSDF",
+              "output": "BSDF",
+              "to": "Material Output",
+              "input": "Surface"
+            },
+            {
+              "from": "Mix",
+              "output": "Result",
+              "to": "Principled BSDF",
+              "input": "Base Color"
+            },
+            {
+              "from": "Math",
+              "output": "Value",
+              "to": "Principled BSDF",
+              "input": "Alpha"
+            },
+            {
+              "from": "Color Attribute",
+              "output": "Color",
+              "to": "Mix",
+              "input": "B"
+            },
+            {
+              "from": "Color Attribute",
+              "output": "Alpha",
+              "to": "Math",
+              "input": "Value"
+            },
+            {
+              "from": "Image Texture",
+              "output": "Color",
+              "to": "Mix",
+              "input": "A"
+            },
+            {
+              "from": "Image Texture",
+              "output": "Alpha",
+              "to": "Math",
+              "input": "Value"
+            },
+            {
+              "from": "Separate Color",
+              "output": "Blue",
+              "to": "Principled BSDF",
+              "input": "Metallic"
+            },
+            {
+              "from": "Separate Color",
+              "output": "Green",
+              "to": "Principled BSDF",
+              "input": "Roughness"
+            },
+            {
+              "from": "Image Texture.001",
+              "output": "Color",
+              "to": "Separate Color",
+              "input": "Color"
+            },
+            {
+              "from": "Normal Map",
+              "output": "Normal",
+              "to": "Principled BSDF",
+              "input": "Normal"
+            },
+            {
+              "from": "Image Texture.002",
+              "output": "Color",
+              "to": "Normal Map",
+              "input": "Color"
+            },
+            {
+              "from": "Separate Color.001",
+              "output": "Red",
+              "to": "Group",
+              "input": "Occlusion"
+            },
+            {
+              "from": "Image Texture.003",
+              "output": "Color",
+              "to": "Separate Color.001",
+              "input": "Color"
+            }
+          ]
+        }
+      },
+      "normal_images_legacy": {
+        "mLight": {
+          "image": "mLight_NormalXYZ_v4_candidate",
+          "size": [
+            192,
+            192
+          ],
+          "colorspace": "Non-Color",
+          "strength": 1.0
+        },
+        "mReBody": {
+          "image": "mReBody_NormalXYZ_v4_candidate",
+          "size": [
+            384,
+            384
+          ],
+          "colorspace": "Non-Color",
+          "strength": 1.0
+        }
+      },
+      "normal_images_float": {
+        "mLight": {
+          "image": "mLight_NormalXYZ_float_reference",
+          "size": [
+            192,
+            192
+          ],
+          "colorspace": "Non-Color",
+          "strength": 1.0
+        },
+        "mReBody": {
+          "image": "mReBody_NormalXYZ_float_reference",
+          "size": [
+            384,
+            384
+          ],
+          "colorspace": "Non-Color",
+          "strength": 1.0
+        }
+      },
+      "rgb_p95_abs_error": 1.0,
+      "rgb_pixels_abs_error_gt2": 654
+    },
+    {
+      "body": 1,
+      "view": "rear",
+      "opaque_legacy": 250050,
+      "opaque_float_normal": 250051,
+      "mask_iou": 0.9999960008158336,
+      "alpha_equal": false,
+      "rgba_equal": false,
+      "common_opaque_pixels": 250050,
+      "rgb_changed_shared": 22641,
+      "rgb_changed_fraction": 0.09054589082183563,
+      "rgb_mae": 0.07626474705058989,
+      "rgb_max_error": 27,
+      "mean_signed_rgb_delta_float_minus_legacy": [
+        0.007866426714657069,
+        -0.0029634073185362928,
+        -0.004239152169566086
+      ],
+      "imported_graph_equal": true,
+      "material_graphs_legacy": {
+        "mLight": {
+          "nodes": [
+            {
+              "name": "Principled BSDF",
+              "type": "BSDF_PRINCIPLED",
+              "group": null
+            },
+            {
+              "name": "Group",
+              "type": "GROUP",
+              "group": "glTF Material Output"
+            },
+            {
+              "name": "Material Output",
+              "type": "OUTPUT_MATERIAL",
+              "group": null
+            },
+            {
+              "name": "Image Texture",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Mix",
+              "type": "MIX",
+              "group": null
+            },
+            {
+              "name": "Color Attribute",
+              "type": "VERTEX_COLOR",
+              "group": null
+            },
+            {
+              "name": "Image Texture.001",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Separate Color",
+              "type": "SEPARATE_COLOR",
+              "group": null
+            },
+            {
+              "name": "Image Texture.002",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Normal Map",
+              "type": "NORMAL_MAP",
+              "group": null
+            },
+            {
+              "name": "Image Texture.003",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Separate Color.001",
+              "type": "SEPARATE_COLOR",
+              "group": null
+            },
+            {
+              "name": "Image Texture.004",
+              "type": "TEX_IMAGE",
+              "group": null
+            }
+          ],
+          "links": [
+            {
+              "from": "Principled BSDF",
+              "output": "BSDF",
+              "to": "Material Output",
+              "input": "Surface"
+            },
+            {
+              "from": "Image Texture",
+              "output": "Color",
+              "to": "Principled BSDF",
+              "input": "Emission Color"
+            },
+            {
+              "from": "Mix",
+              "output": "Result",
+              "to": "Principled BSDF",
+              "input": "Base Color"
+            },
+            {
+              "from": "Color Attribute",
+              "output": "Color",
+              "to": "Mix",
+              "input": "B"
+            },
+            {
+              "from": "Image Texture.001",
+              "output": "Color",
+              "to": "Mix",
+              "input": "A"
+            },
+            {
+              "from": "Separate Color",
+              "output": "Blue",
+              "to": "Principled BSDF",
+              "input": "Metallic"
+            },
+            {
+              "from": "Separate Color",
+              "output": "Green",
+              "to": "Principled BSDF",
+              "input": "Roughness"
+            },
+            {
+              "from": "Image Texture.002",
+              "output": "Color",
+              "to": "Separate Color",
+              "input": "Color"
+            },
+            {
+              "from": "Normal Map",
+              "output": "Normal",
+              "to": "Principled BSDF",
+              "input": "Normal"
+            },
+            {
+              "from": "Image Texture.003",
+              "output": "Color",
+              "to": "Normal Map",
+              "input": "Color"
+            },
+            {
+              "from": "Separate Color.001",
+              "output": "Red",
+              "to": "Group",
+              "input": "Occlusion"
+            },
+            {
+              "from": "Image Texture.004",
+              "output": "Color",
+              "to": "Separate Color.001",
+              "input": "Color"
+            }
+          ]
+        },
+        "mReBody": {
+          "nodes": [
+            {
+              "name": "Principled BSDF",
+              "type": "BSDF_PRINCIPLED",
+              "group": null
+            },
+            {
+              "name": "Group",
+              "type": "GROUP",
+              "group": "glTF Material Output"
+            },
+            {
+              "name": "Material Output",
+              "type": "OUTPUT_MATERIAL",
+              "group": null
+            },
+            {
+              "name": "Mix",
+              "type": "MIX",
+              "group": null
+            },
+            {
+              "name": "Math",
+              "type": "MATH",
+              "group": null
+            },
+            {
+              "name": "Color Attribute",
+              "type": "VERTEX_COLOR",
+              "group": null
+            },
+            {
+              "name": "Image Texture",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Separate Color",
+              "type": "SEPARATE_COLOR",
+              "group": null
+            },
+            {
+              "name": "Image Texture.001",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Normal Map",
+              "type": "NORMAL_MAP",
+              "group": null
+            },
+            {
+              "name": "Image Texture.002",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Separate Color.001",
+              "type": "SEPARATE_COLOR",
+              "group": null
+            },
+            {
+              "name": "Image Texture.003",
+              "type": "TEX_IMAGE",
+              "group": null
+            }
+          ],
+          "links": [
+            {
+              "from": "Principled BSDF",
+              "output": "BSDF",
+              "to": "Material Output",
+              "input": "Surface"
+            },
+            {
+              "from": "Mix",
+              "output": "Result",
+              "to": "Principled BSDF",
+              "input": "Base Color"
+            },
+            {
+              "from": "Math",
+              "output": "Value",
+              "to": "Principled BSDF",
+              "input": "Alpha"
+            },
+            {
+              "from": "Color Attribute",
+              "output": "Color",
+              "to": "Mix",
+              "input": "B"
+            },
+            {
+              "from": "Color Attribute",
+              "output": "Alpha",
+              "to": "Math",
+              "input": "Value"
+            },
+            {
+              "from": "Image Texture",
+              "output": "Color",
+              "to": "Mix",
+              "input": "A"
+            },
+            {
+              "from": "Image Texture",
+              "output": "Alpha",
+              "to": "Math",
+              "input": "Value"
+            },
+            {
+              "from": "Separate Color",
+              "output": "Blue",
+              "to": "Principled BSDF",
+              "input": "Metallic"
+            },
+            {
+              "from": "Separate Color",
+              "output": "Green",
+              "to": "Principled BSDF",
+              "input": "Roughness"
+            },
+            {
+              "from": "Image Texture.001",
+              "output": "Color",
+              "to": "Separate Color",
+              "input": "Color"
+            },
+            {
+              "from": "Normal Map",
+              "output": "Normal",
+              "to": "Principled BSDF",
+              "input": "Normal"
+            },
+            {
+              "from": "Image Texture.002",
+              "output": "Color",
+              "to": "Normal Map",
+              "input": "Color"
+            },
+            {
+              "from": "Separate Color.001",
+              "output": "Red",
+              "to": "Group",
+              "input": "Occlusion"
+            },
+            {
+              "from": "Image Texture.003",
+              "output": "Color",
+              "to": "Separate Color.001",
+              "input": "Color"
+            }
+          ]
+        }
+      },
+      "material_graphs_float_normal": {
+        "mLight": {
+          "nodes": [
+            {
+              "name": "Principled BSDF",
+              "type": "BSDF_PRINCIPLED",
+              "group": null
+            },
+            {
+              "name": "Group",
+              "type": "GROUP",
+              "group": "glTF Material Output"
+            },
+            {
+              "name": "Material Output",
+              "type": "OUTPUT_MATERIAL",
+              "group": null
+            },
+            {
+              "name": "Image Texture",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Mix",
+              "type": "MIX",
+              "group": null
+            },
+            {
+              "name": "Color Attribute",
+              "type": "VERTEX_COLOR",
+              "group": null
+            },
+            {
+              "name": "Image Texture.001",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Separate Color",
+              "type": "SEPARATE_COLOR",
+              "group": null
+            },
+            {
+              "name": "Image Texture.002",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Normal Map",
+              "type": "NORMAL_MAP",
+              "group": null
+            },
+            {
+              "name": "Image Texture.003",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Separate Color.001",
+              "type": "SEPARATE_COLOR",
+              "group": null
+            },
+            {
+              "name": "Image Texture.004",
+              "type": "TEX_IMAGE",
+              "group": null
+            }
+          ],
+          "links": [
+            {
+              "from": "Principled BSDF",
+              "output": "BSDF",
+              "to": "Material Output",
+              "input": "Surface"
+            },
+            {
+              "from": "Image Texture",
+              "output": "Color",
+              "to": "Principled BSDF",
+              "input": "Emission Color"
+            },
+            {
+              "from": "Mix",
+              "output": "Result",
+              "to": "Principled BSDF",
+              "input": "Base Color"
+            },
+            {
+              "from": "Color Attribute",
+              "output": "Color",
+              "to": "Mix",
+              "input": "B"
+            },
+            {
+              "from": "Image Texture.001",
+              "output": "Color",
+              "to": "Mix",
+              "input": "A"
+            },
+            {
+              "from": "Separate Color",
+              "output": "Blue",
+              "to": "Principled BSDF",
+              "input": "Metallic"
+            },
+            {
+              "from": "Separate Color",
+              "output": "Green",
+              "to": "Principled BSDF",
+              "input": "Roughness"
+            },
+            {
+              "from": "Image Texture.002",
+              "output": "Color",
+              "to": "Separate Color",
+              "input": "Color"
+            },
+            {
+              "from": "Normal Map",
+              "output": "Normal",
+              "to": "Principled BSDF",
+              "input": "Normal"
+            },
+            {
+              "from": "Image Texture.003",
+              "output": "Color",
+              "to": "Normal Map",
+              "input": "Color"
+            },
+            {
+              "from": "Separate Color.001",
+              "output": "Red",
+              "to": "Group",
+              "input": "Occlusion"
+            },
+            {
+              "from": "Image Texture.004",
+              "output": "Color",
+              "to": "Separate Color.001",
+              "input": "Color"
+            }
+          ]
+        },
+        "mReBody": {
+          "nodes": [
+            {
+              "name": "Principled BSDF",
+              "type": "BSDF_PRINCIPLED",
+              "group": null
+            },
+            {
+              "name": "Group",
+              "type": "GROUP",
+              "group": "glTF Material Output"
+            },
+            {
+              "name": "Material Output",
+              "type": "OUTPUT_MATERIAL",
+              "group": null
+            },
+            {
+              "name": "Mix",
+              "type": "MIX",
+              "group": null
+            },
+            {
+              "name": "Math",
+              "type": "MATH",
+              "group": null
+            },
+            {
+              "name": "Color Attribute",
+              "type": "VERTEX_COLOR",
+              "group": null
+            },
+            {
+              "name": "Image Texture",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Separate Color",
+              "type": "SEPARATE_COLOR",
+              "group": null
+            },
+            {
+              "name": "Image Texture.001",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Normal Map",
+              "type": "NORMAL_MAP",
+              "group": null
+            },
+            {
+              "name": "Image Texture.002",
+              "type": "TEX_IMAGE",
+              "group": null
+            },
+            {
+              "name": "Separate Color.001",
+              "type": "SEPARATE_COLOR",
+              "group": null
+            },
+            {
+              "name": "Image Texture.003",
+              "type": "TEX_IMAGE",
+              "group": null
+            }
+          ],
+          "links": [
+            {
+              "from": "Principled BSDF",
+              "output": "BSDF",
+              "to": "Material Output",
+              "input": "Surface"
+            },
+            {
+              "from": "Mix",
+              "output": "Result",
+              "to": "Principled BSDF",
+              "input": "Base Color"
+            },
+            {
+              "from": "Math",
+              "output": "Value",
+              "to": "Principled BSDF",
+              "input": "Alpha"
+            },
+            {
+              "from": "Color Attribute",
+              "output": "Color",
+              "to": "Mix",
+              "input": "B"
+            },
+            {
+              "from": "Color Attribute",
+              "output": "Alpha",
+              "to": "Math",
+              "input": "Value"
+            },
+            {
+              "from": "Image Texture",
+              "output": "Color",
+              "to": "Mix",
+              "input": "A"
+            },
+            {
+              "from": "Image Texture",
+              "output": "Alpha",
+              "to": "Math",
+              "input": "Value"
+            },
+            {
+              "from": "Separate Color",
+              "output": "Blue",
+              "to": "Principled BSDF",
+              "input": "Metallic"
+            },
+            {
+              "from": "Separate Color",
+              "output": "Green",
+              "to": "Principled BSDF",
+              "input": "Roughness"
+            },
+            {
+              "from": "Image Texture.001",
+              "output": "Color",
+              "to": "Separate Color",
+              "input": "Color"
+            },
+            {
+              "from": "Normal Map",
+              "output": "Normal",
+              "to": "Principled BSDF",
+              "input": "Normal"
+            },
+            {
+              "from": "Image Texture.002",
+              "output": "Color",
+              "to": "Normal Map",
+              "input": "Color"
+            },
+            {
+              "from": "Separate Color.001",
+              "output": "Red",
+              "to": "Group",
+              "input": "Occlusion"
+            },
+            {
+              "from": "Image Texture.003",
+              "output": "Color",
+              "to": "Separate Color.001",
+              "input": "Color"
+            }
+          ]
+        }
+      },
+      "normal_images_legacy": {
+        "mLight": {
+          "image": "mLight_NormalXYZ_v4_candidate",
+          "size": [
+            192,
+            192
+          ],
+          "colorspace": "Non-Color",
+          "strength": 1.0
+        },
+        "mReBody": {
+          "image": "mReBody_NormalXYZ_v4_candidate",
+          "size": [
+            384,
+            384
+          ],
+          "colorspace": "Non-Color",
+          "strength": 1.0
+        }
+      },
+      "normal_images_float": {
+        "mLight": {
+          "image": "mLight_NormalXYZ_float_reference",
+          "size": [
+            192,
+            192
+          ],
+          "colorspace": "Non-Color",
+          "strength": 1.0
+        },
+        "mReBody": {
+          "image": "mReBody_NormalXYZ_float_reference",
+          "size": [
+            384,
+            384
+          ],
+          "colorspace": "Non-Color",
+          "strength": 1.0
+        }
+      },
+      "rgb_p95_abs_error": 1.0,
+      "rgb_pixels_abs_error_gt2": 737
+    }
+  ],
+  "render_count": 8,
+  "preview_passed": true,
+  "native_runtime_verified": false,
+  "production_render_enabled": false,
+  "sku_enabled": false
+}
