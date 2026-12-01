@@ -69,8 +69,20 @@ def preview_fixture():
         data=read_verified(im,[])
         if data is not None:
             publish(im,data);unique_id=item;break
-    ambiguous_id=next(row["item"]["item_id"] for row in audit["exact_name_candidates"]
-                      if row["status"]=="multiple_distinct_png")
+    ambiguous_id=None
+    for row in sorted(audit["exact_name_candidates"],key=lambda r:r["item"]["item_id"]):
+        if row["status"]!="multiple_distinct_png":continue
+        images=row["images"]
+        if len(images)!=2:continue
+        families={Path(im["source_path"]).name.split("_",2)[1] for im in images}
+        if families!={"FtrIcon","ClosetIcon"}:continue
+        chosen=[(im,read_verified(im,[])) for im in images]
+        if all(data is not None for _,data in chosen):
+            for im,data in chosen:publish(im,data)
+            ambiguous_id=row["item"]["item_id"]
+            break
+    if ambiguous_id is None:
+        raise RuntimeError("no committed digest-verified dual-family PNG pair")
     if photo_id is None or unique_id is None:
         raise RuntimeError("no committed, digest-verified photo/unique fixture bytes available")
     fixture={"photo_id":photo_id,"unique_id":unique_id,"ambiguous_id":ambiguous_id}
