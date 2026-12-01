@@ -163,3 +163,5 @@ pub mod instance_preview;
 pub mod variant_image;
 
 pub mod variant_instance;
+
+pub mod remake_selectors;
