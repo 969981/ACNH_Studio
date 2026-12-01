@@ -1,0 +1,25 @@
+{
+  "game_version": "3.0.3",
+  "native_npc_rows": 491,
+  "normal_resident_rows": 417,
+  "special_npc_rows": 74,
+  "native_image_sources": 1934,
+  "image_family_counts": {
+    "photo": 481,
+    "icon": 488,
+    "poster": 486,
+    "bromide_item": 479
+  },
+  "images_exact_linked_by_BRTI_to_NPC_ResName": 1909,
+  "original_BCSV_rows_complete": 491,
+  "native_named_fields_verified": 23,
+  "all_raw_hashed_NPC_fields_preserved": true,
+  "can_adopt_or_invite_fields_undetermined": true,
+  "locale_archive_source_records": 6874,
+  "original_location_root": "e10617820db06889e1638499478da0de_NCA/1",
+  "never_guess_adoption_flags": true,
+  "uncompressed_sqlite_sha256": "96c08f41a8d89ddbbb0df2f0853becd0a566354036c57f77703949bb57d8b2e7",
+  "compressed_sqlite_sha256": "ec571a3e135c4fe1049bc6619a365dc9df60565f4497835563ba51ed9ee9930b",
+  "sqlite_integrity": "source_bytes_and_roundtrip_validated",
+  "uncompressed_sqlite_size": 176046080
+}

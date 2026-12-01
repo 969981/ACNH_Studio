@@ -1,0 +1,11 @@
+{"schema":[{"column":"va","description_zh":"原版指令地址"},{"column":"instruction","description_zh":"原版反汇编指令"},{"column":"raw_hex","description_zh":"原版指令字节"},{"column":"evidence","description_zh":"证据等级"}],"rows":[
+{"va":"0x1a76ee4","instruction":"mov w24, #0x5f24","raw_hex":"98e48b52","evidence":"original_nso_opcode"},
+{"va":"0x1a76ee8","instruction":"movk w24, #0x164a, lsl #16","raw_hex":"58c9a272","evidence":"original_nso_opcode"},
+{"va":"0x1a76f84","instruction":"cmp w10, w24","raw_hex":"5f01186b","evidence":"original_nso_opcode"},
+{"va":"0x1a76fcc","instruction":"ldr w25, [x8]","raw_hex":"190140b9","evidence":"original_nso_opcode"},
+{"va":"0x1a778e4","instruction":"ldr x10, [x10, #0x100]","raw_hex":"4a8140f9","evidence":"original_nso_opcode"},
+{"va":"0x1a778f0","instruction":"ldr w11, [x10]","raw_hex":"4b0140b9","evidence":"original_nso_opcode"},
+{"va":"0x1a778fc","instruction":"ldur w8, [x29, #-0xc]","raw_hex":"a8435fb8","evidence":"original_nso_opcode"},
+{"va":"0x1a77900","instruction":"ldr x10, [x10, #8]","raw_hex":"4a0540f9","evidence":"original_nso_opcode"},
+{"va":"0x1a77904","instruction":"strh w8, [x10, w9, sxtw #1]","raw_hex":"48d92978","evidence":"original_nso_opcode"}
+]}

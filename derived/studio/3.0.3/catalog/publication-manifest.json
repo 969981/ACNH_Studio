@@ -1,0 +1,159 @@
+{
+  "counts": {
+    "SELECT COUNT(*) FROM bcsv_row WHERE name='RecipeCraftParam'": 924,
+    "SELECT COUNT(*) FROM item": 11178,
+    "SELECT COUNT(*) FROM item_locale": 156492,
+    "SELECT COUNT(*) FROM npc WHERE npc_type='normal'": 417,
+    "SELECT COUNT(*) FROM npc WHERE npc_type='special'": 72,
+    "SELECT COUNT(*) FROM npc_locale": 6846,
+    "SELECT COUNT(*) FROM npc_locale JOIN npc USING(res_name) WHERE npc_type='normal' AND status='exact_label'": 5838,
+    "SELECT COUNT(*) FROM npc_source": 491,
+    "SELECT COUNT(*) FROM npc_source WHERE table_name='SpNpcParam'": 74,
+    "SELECT COUNT(DISTINCT locale) FROM msbt": 14
+  },
+  "duplicate_special_resource_names": {
+    "NpcSpRcm": 2,
+    "NpcSpTkk": 2
+  },
+  "files": {
+    "catalog-manifest.json": {
+      "bytes": 3739,
+      "sha256": "0e80cef00e26adf3650ac198015dd9106a8bd7cf668d20c09c5125c947e23217"
+    },
+    "catalog.sqlite3.zst": {
+      "bytes": 14564612,
+      "sha256": "3c4086095fe0f46a8f07dd94fc4e7cc6bb29e90c5267a797a6fe6975dbea16ca"
+    },
+    "items.CNzh.json": {
+      "bytes": 1599673,
+      "sha256": "4ea51f1723cbec6b5ca9c36c2f9100a652085ae37ebb4cb5e8719eed063e7ecd"
+    },
+    "items.EUde.json": {
+      "bytes": 1605648,
+      "sha256": "e1619d18032281417f3760c2b5662a164cee0d1bb202042de06bb2cd1e2c4d90"
+    },
+    "items.EUen.json": {
+      "bytes": 1604149,
+      "sha256": "6b3c1799b53323f1c1a0ae0d95971b6802068bb39a7b4da192de457a669e5af9"
+    },
+    "items.EUes.json": {
+      "bytes": 1637279,
+      "sha256": "a0efd6b99a2b5b1c57830e1d0327c9b80f81b3d8ad53acc6df3b7747932a833f"
+    },
+    "items.EUfr.json": {
+      "bytes": 1639024,
+      "sha256": "cd21185aee6c7002780d49e738a0e83c693378b65affce40b11753d4be69d022"
+    },
+    "items.EUit.json": {
+      "bytes": 1642850,
+      "sha256": "576f195180db6456f38c30aa765aa7a3bfaa6a36700cb4642dda1b2dfedf041e"
+    },
+    "items.EUnl.json": {
+      "bytes": 1609571,
+      "sha256": "a2bc05a83cf9d2b092f4df38575a16656e2b5525874252a241d076cc48925865"
+    },
+    "items.EUru.json": {
+      "bytes": 1707246,
+      "sha256": "52e2bcf2f33ac4e5a0907dec64c8f23f4fae5cf95f2523b9a4134ec0cf85df48"
+    },
+    "items.JPja.json": {
+      "bytes": 1718876,
+      "sha256": "b185959d20c50b49a191386e5bf6438e47ff63f554e06c313fc53fbea89dcbfb"
+    },
+    "items.KRko.json": {
+      "bytes": 1639195,
+      "sha256": "7d98c08bf517f2719886d114de27dfaa8e66dfc804b6c1ba676c225f04ba0283"
+    },
+    "items.TWzh.json": {
+      "bytes": 1599545,
+      "sha256": "a075bd53a80f51f7e711ecfa6eb31261dd94e9534223a872cdf76c953240e3eb"
+    },
+    "items.USen.json": {
+      "bytes": 1604140,
+      "sha256": "b7c43e415e25b3a6c19aba698f2aa2fa326e57c3973af164b77973b97cd16b3c"
+    },
+    "items.USes.json": {
+      "bytes": 1639036,
+      "sha256": "a2b76f1f8c7d12368305237911aa0af10963591ed853d7c53df189606a705e8d"
+    },
+    "items.USfr.json": {
+      "bytes": 1638016,
+      "sha256": "ea198b47ae9987911669a15175758ebe6b0f0a9e430d2eb8b0e00f4fbc93abb7"
+    },
+    "items.core.json": {
+      "bytes": 1563036,
+      "sha256": "2626bf27002f4083def90cb746260cd03518028b1bb9f1f9e8b96e69a07448ee"
+    },
+    "npc.sources.json": {
+      "bytes": 33896,
+      "sha256": "f5bb11bf821621e81ca956a4f5d58fefc683857dbe1ccdc6cc1be169ea9ba0be"
+    },
+    "recipes.core.json": {
+      "bytes": 646910,
+      "sha256": "ad0458523ccbbc5bdabbbebb5ee0a6badc8723f7ef6973f78a5c250ec35fd42d"
+    },
+    "villagers.CNzh.json": {
+      "bytes": 31807,
+      "sha256": "6c69a9cdb6d65f4d0ade7e8ea5e83610d5b523667c664d5ab434782cf465ba07"
+    },
+    "villagers.EUde.json": {
+      "bytes": 31348,
+      "sha256": "dfeaafd7624cc533d328fc82206c0cc8a6fa65f499f9fd1ea1da5eb14bd3b536"
+    },
+    "villagers.EUen.json": {
+      "bytes": 31270,
+      "sha256": "5695d3d401c50c623261f5bc6981f693e70112b64c105634dc707de456e5e6f8"
+    },
+    "villagers.EUes.json": {
+      "bytes": 31585,
+      "sha256": "4a71f40aa93ae23e7c263e899cef727c9caaba42ba6449cc80e0547a3fa60313"
+    },
+    "villagers.EUfr.json": {
+      "bytes": 31460,
+      "sha256": "1c2fde5e470c27fa71d1fa85f8b12c991d89396bf6b097787d0cce7bdff85cb6"
+    },
+    "villagers.EUit.json": {
+      "bytes": 31569,
+      "sha256": "2f7c2957e3e18196359720dae70f7ba2a81364b37c311b5a3d5c693ee2fe8d03"
+    },
+    "villagers.EUnl.json": {
+      "bytes": 31274,
+      "sha256": "0a6e027fecc50dfa268ae2a61ad46b130a26387443044ff08a7f649dce5e2a27"
+    },
+    "villagers.EUru.json": {
+      "bytes": 33077,
+      "sha256": "1e836069bfa38be70b3e8d9e2800923e4cdb55042b8eaa21561666c3764c4633"
+    },
+    "villagers.JPja.json": {
+      "bytes": 33718,
+      "sha256": "420e114cbd5fef88130d9ce4e1a43ae84a0ec00bd91b35801c739055b3cdcf24"
+    },
+    "villagers.KRko.json": {
+      "bytes": 32210,
+      "sha256": "dfc183f669a1d75bd95641089ab2cd0b9003d51e524886a10a82c628b1b0c2d5"
+    },
+    "villagers.TWzh.json": {
+      "bytes": 31807,
+      "sha256": "667717d4beb71e72cd06abb807fe2d9adbe7718c24b2b4ad023ddb7396fdb23b"
+    },
+    "villagers.USen.json": {
+      "bytes": 31268,
+      "sha256": "b037b856abf1db003a99ad86c7a9d1e6937f0b61b66f68141426aa62e45a9497"
+    },
+    "villagers.USes.json": {
+      "bytes": 31585,
+      "sha256": "df7263f3a6d97c34fe536ed9d004f3ce66e856c8f54f580d3c19c6e6b6877ac3"
+    },
+    "villagers.USfr.json": {
+      "bytes": 31461,
+      "sha256": "820cbcaca4863ca88950075ae229d85a9224a32207418134a3b593f0fda7f957"
+    },
+    "villagers.core.json": {
+      "bytes": 40540,
+      "sha256": "cca2b1391ec16f6fb3fbbe87172fc812a2d928fc4bcf4a9b2bedd858c1f8dfa3"
+    }
+  },
+  "source_commit": "48f6c579c52ad3a4fe1d12957b0e3060f2244d76",
+  "sqlite_integrity": "ok",
+  "sqlite_uncompressed_sha256": "921369cb9620c0db747278f29e1e439344f8d97aadde4644a4f82559329dbc56"
+}

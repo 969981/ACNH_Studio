@@ -1,0 +1,29 @@
+{
+  "schema": "acnh303_r81_original_sqlite_integration_verification_v1",
+  "version": "3.0.3",
+  "validated": {
+    "unique_item_ids": 11178,
+    "kinds": 189,
+    "npc_normal": 417,
+    "npc_special_rows": 74,
+    "msbt_messages": 408156,
+    "locale_exact_npc": 5838,
+    "item_locale_exact": 75712,
+    "item_locale_group_candidates": 72296,
+    "item_locale_missing": 8484,
+    "item_kind_exact": 6076,
+    "item_kind_prefix_candidate": 5050,
+    "item_kind_unmapped": 52,
+    "closet_image_exact_filename_links": 5422,
+    "original_item_icon_filename_candidates": 10405
+  },
+  "sqlite_integrity": "ok",
+  "original_14_archives_sha256_preserved": true,
+  "native_rom_item_0x0DE5_FtrBambooLamp_verified": true,
+  "NpcNmlAnt00_bilingual_verified": true,
+  "R80_compressed_sha256": "a4c4ae47658ab0957f5cdb9d3b1aa6a1a7129dc85804de6d452ce3c36726ca7f",
+  "R80_uncompressed_sha256": "d5817c7756c7a450a18a6556b5d469175d9823a7f233f7ec708c1f70863394d8",
+  "native_prefix_group_links_are_candidate_not_runtime_proof": true,
+  "never_assume_unknown_stack_sentinel_is_65535": true,
+  "native_pickup_rules_verified": false
+}

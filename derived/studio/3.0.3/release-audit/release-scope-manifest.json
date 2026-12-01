@@ -1,0 +1,495 @@
+{
+  "all_variant_native_icons_complete": false,
+  "compressed_sqlite_sha256": "5bb74b75fbc62efb1adba410b859396faa28aafdaa92dfb9af106e242bc8d51c",
+  "converted": "c8f2d1df84e4f0da0d260b997e7c1012fa34bceb",
+  "counts": {
+    "extra_png_classification": {
+      "upstream_png_candidate": 56
+    },
+    "extra_png_references_audited": 56,
+    "extra_unique_png_paths": 56,
+    "native_composite_icons_unresolved": 2,
+    "native_image_sources": 32626,
+    "ordinary_variants_exact": 13054,
+    "parasol_original_sources": 3
+  },
+  "extra_png_references": [
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "a5c12523957ed83810d40494e5e486ed43383139",
+      "path": "assets/images/items/FtrBabybed_Remake_0_0.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "cae326bbba766865f2cdc318c2ae0111ec74110217a5e67da1bb90479c164d2f",
+      "variant_key": "79:0:0"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "def58c931517d917ccafd7a09028449e932f529b",
+      "path": "assets/images/items/FtrBabybed_Remake_0_1.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "74a86efdc63f05bae52a55ed8ea6c7afbbf013336ad7a5594194ee14fea27456",
+      "variant_key": "79:0:1"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "a25fc962bbd89e4aef3cce3404cbb9b6168115ce",
+      "path": "assets/images/items/FtrBabybed_Remake_0_2.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "6b46df6594dca2c8483b197a4f4aae0b41fcc834bd8dabb07612e45fc9aacd76",
+      "variant_key": "79:0:2"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "308ff895c980382f4186279a8298ad82a7e06a9f",
+      "path": "assets/images/items/FtrBabybed_Remake_0_3.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "fdedba9c83d1fd23babe004997dcf5753844b44a3619d4e86fb6393c825b2c42",
+      "variant_key": "79:0:3"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "58212281ef5ec3072a2e206cfdce132bbcbd1354",
+      "path": "assets/images/items/FtrBabybed_Remake_0_4.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "37b87a3f753578013c65352c1e23160cb369699e13596b22c552f6345c88e13c",
+      "variant_key": "79:0:4"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "d70fbfa78a58428cde74aa8b36d7e3a09c7c861d",
+      "path": "assets/images/items/FtrBabybed_Remake_0_5.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "c3be6480e56ed196c7986d0a02d34a05ffd3e4a37e8264d32cfc2d3c881c886d",
+      "variant_key": "79:0:5"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "5482e429410483930a313ef3c0401ef36874929a",
+      "path": "assets/images/items/FtrBabybed_Remake_0_6.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "e817ff717800709c7929a9873a976df814df33f44982050d64820740e914e80e",
+      "variant_key": "79:0:6"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "cc66c40d268b370152f1ce3c3985b5ce864ba46b",
+      "path": "assets/images/items/FtrBabybed_Remake_1_0.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "03e10950855f2eeb9e5cdd27d677fc3182525482b7a868e92a3e9428cd9d5757",
+      "variant_key": "79:1:0"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "06164c71ba6ba631a2a762a4205bc62f7afa4557",
+      "path": "assets/images/items/FtrBabybed_Remake_1_1.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "c42c2eae86b934ca98c6272cba2e97648fd6c857bb4c6e8a1cb0587ae5003cc2",
+      "variant_key": "79:1:1"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "847f0ec1d161ec3dea8d4628b005f855aebc7fef",
+      "path": "assets/images/items/FtrBabybed_Remake_1_2.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "7e1058112617c7c02f157b42c2a246c938d7cd86d6e331642b2cd991dac49ee7",
+      "variant_key": "79:1:2"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "cc8a7c51891b1d62474a97a98792722a1fe29bee",
+      "path": "assets/images/items/FtrBabybed_Remake_1_3.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "3ee32d802c3653c5913a4df107fd48cf5afe599cd3dd4208e49939588ebdb6dc",
+      "variant_key": "79:1:3"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "d00d63161fa882e27286a4e1db854db2546e2390",
+      "path": "assets/images/items/FtrBabybed_Remake_1_4.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "39c103c12fca55a5a260242993bdfde9526b660e08eeaec3831261016373dd50",
+      "variant_key": "79:1:4"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "975857950e06dd3124b31d7f91f22c2dfbd5f9a7",
+      "path": "assets/images/items/FtrBabybed_Remake_1_5.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "6fce21cdbac47c4ddd9e505a13079444a89ce4ecc844d004971a0e49da614824",
+      "variant_key": "79:1:5"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "c85c33e50930a581f08f15319e4765712aa287c8",
+      "path": "assets/images/items/FtrBabybed_Remake_1_6.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "0dfe7622515c1eed1beb5db206e482a488addb361ce1c5bd3ed55a36a98ddb47",
+      "variant_key": "79:1:6"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "b1c4d35dd4a0256aeb39ce2d93620b293a971afd",
+      "path": "assets/images/items/FtrBabybed_Remake_2_0.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "54fb7d8e9f5548b16530c45166236f000dcbc9cdc9a508ec844afa59030b6be8",
+      "variant_key": "79:2:0"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "a6e1169286232740f4970d771dea52197efbaa64",
+      "path": "assets/images/items/FtrBabybed_Remake_2_1.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "e166d936752140c6ac3e223fb0eb430f628be14824aac48c7e2ebbb84a44d177",
+      "variant_key": "79:2:1"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "c1772b203788970a20c53789b8e89dd7239ae0ec",
+      "path": "assets/images/items/FtrBabybed_Remake_2_2.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "2c69d9ea9881ee21cd7b5901d37c5d8aeb7029a529dd0cfe05165382d1d1ad5d",
+      "variant_key": "79:2:2"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "d20718ad0f2120bf784f18c209885bdab2051b1a",
+      "path": "assets/images/items/FtrBabybed_Remake_2_3.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "99c90174990e57228882aacd29314a69b50a9d7cced39100728dc2b716b8c6e4",
+      "variant_key": "79:2:3"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "712c25522c755c8fd7e47e37151db02b36c9bd68",
+      "path": "assets/images/items/FtrBabybed_Remake_2_4.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "0ec95099b460af2e936af0cf5f2f589a8341f1c59c3b95ac352168ccd4606ba3",
+      "variant_key": "79:2:4"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "c95223c8075f58914e5582d0cea36b91b9bc770b",
+      "path": "assets/images/items/FtrBabybed_Remake_2_5.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "aeb2055532a72e79c70bbb12b85c405dc6d3c889897988b4d7cf4f12561bc724",
+      "variant_key": "79:2:5"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "7f2618253ceb046f98ef885199d0f9e7f1df16ff",
+      "path": "assets/images/items/FtrBabybed_Remake_2_6.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "adc0bd6bfe58c706cbdef0b1ab0af8730a145e853e709874c24e7e08f629022a",
+      "variant_key": "79:2:6"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "0862f28f47cb49da0194ee21b5d398f77a25aef1",
+      "path": "assets/images/items/FtrBabybed_Remake_3_0.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "6ea46801df9059c6ce3f107bea4264647a34d317867c57818e9ebb62c474ab20",
+      "variant_key": "79:3:0"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "2c3c679523aeb9780ea232ebd7b5226efd699f04",
+      "path": "assets/images/items/FtrBabybed_Remake_3_1.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "35a8e77b00e009a097727bbcd2601e54d635c030af09b6d41297150b143533a3",
+      "variant_key": "79:3:1"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "8d599bff42d064203a0362eb92ab90f9fa711098",
+      "path": "assets/images/items/FtrBabybed_Remake_3_2.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "2879c9feb56c22daa88e475555e5a0f6fb194945e406d6a0152459b20236df4f",
+      "variant_key": "79:3:2"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "c5f7e82944ca6cece3af080a410d7b9c5180cec7",
+      "path": "assets/images/items/FtrBabybed_Remake_3_3.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "e5428d9c4b6445b234fde1b22715b015229f85c99e3109bd49acdbbee932ff82",
+      "variant_key": "79:3:3"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "2b955bf07e8eecc173d9c67d697eb5131b979bbb",
+      "path": "assets/images/items/FtrBabybed_Remake_3_4.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "445263c2a7d2c078051885ae43da1db3394f026acf1298501ead1308e50bbb92",
+      "variant_key": "79:3:4"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "c2275e7056f95e83051d03c568ea63b972043240",
+      "path": "assets/images/items/FtrBabybed_Remake_3_5.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "ff124ddaeaa6a1bb30eeedce095dee1bd1a31969833709e000cda4988616da73",
+      "variant_key": "79:3:5"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "60e4efdae3bf3e911bf2a12c61c54f5efb7dcc3c",
+      "path": "assets/images/items/FtrBabybed_Remake_3_6.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "96930ad37a6a720197a64c5edc5956d77987bf07c2c614adaabf6ea5e0df02d5",
+      "variant_key": "79:3:6"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "164fb0690100bf2e5281036412d09de0b2a50e8e",
+      "path": "assets/images/items/FtrBabybed_Remake_4_0.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "bb85a24003f229ddf20a2e4adfa5add504905403fe219a75d10f9aa68be1cc33",
+      "variant_key": "79:4:0"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "2d8bcffb5f8446c4d8a53f4bd757612efec47c82",
+      "path": "assets/images/items/FtrBabybed_Remake_4_1.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "d44d7a307aa4e26ccd9762780a3fef21fdd04fb9cae94a5819a76b139871e2f6",
+      "variant_key": "79:4:1"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "1a0b7c74b1e4a5473ef5eeb7099b135b7514296f",
+      "path": "assets/images/items/FtrBabybed_Remake_4_2.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "cdacc2acb45ad5b10ac650ba052c1dc7aac9e3a458349329cfcfd11606319087",
+      "variant_key": "79:4:2"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "72c2203153d6d45ca24f9a12db8a12d4bdeb15a9",
+      "path": "assets/images/items/FtrBabybed_Remake_4_3.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "6ee9796e42f15ec38a1964b89a0d1aad05558219e0734b4c6e308862ef36745e",
+      "variant_key": "79:4:3"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "8fc9f48467ee6c0b70225c283bde055fcb22416a",
+      "path": "assets/images/items/FtrBabybed_Remake_4_4.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "8550a7498a5a50802d5e76378baf98e35f7e8bc7d8b9be638369cd271acf0ed7",
+      "variant_key": "79:4:4"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "931277f1d59a045f0df148feb55839a8ab07477b",
+      "path": "assets/images/items/FtrBabybed_Remake_4_5.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "11d9d58b4dfd68ac85e9eb3d4204c32fcaafe67c164b7925928b28494abb5de9",
+      "variant_key": "79:4:5"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "870cbdc2c5b847e2fe98d9b8fa06a7d93c84c9d5",
+      "path": "assets/images/items/FtrBabybed_Remake_4_6.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "a1ce60a3ef7f420b4b1a7d21f7c240fe2f7fe7bb791d3b55bc88a0380bfa1160",
+      "variant_key": "79:4:6"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "56e5c5922168d4e0a170151674585b8310333daf",
+      "path": "assets/images/items/FtrBabybed_Remake_5_0.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "4954cd35b763007a330174ea1d6e696ee7e5a8b9d34c355a48e254f80f5969d1",
+      "variant_key": "79:5:0"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "b8adac4a47f9fd9c1e0606250b0c1098771cb421",
+      "path": "assets/images/items/FtrBabybed_Remake_5_1.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "f7b2abce1734a7d122c8936c44ae1be0fb64ca04cf845783b9c1ae44549175be",
+      "variant_key": "79:5:1"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "894667567ae15992db1019ba021b3620ea0b2226",
+      "path": "assets/images/items/FtrBabybed_Remake_5_2.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "9f0152ef77b07c06a79aec13abee19e4bf60e4478c533ae34419380a203f811c",
+      "variant_key": "79:5:2"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "37b6e0cb905dfc4fbdca8701e52230108cbbb3bb",
+      "path": "assets/images/items/FtrBabybed_Remake_5_3.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "85ea209b885b2974aae97d506c8c17b94ac9613a67f19854b84ffae243bb0082",
+      "variant_key": "79:5:3"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "9661e0115e7d1c352cfddafbbfca7eb9a9cbeb9b",
+      "path": "assets/images/items/FtrBabybed_Remake_5_4.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "58ba22e55608559b85d8bf24351a5e95fcc6e985fdbd9978802da7f9c4395687",
+      "variant_key": "79:5:4"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "f05faa7047110d7547ed075cc6ea17bac405dd8a",
+      "path": "assets/images/items/FtrBabybed_Remake_5_5.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "b000f53ab04d97202f7d272e44f236402e52239bc73c8e6ac9c50d0e281b8d37",
+      "variant_key": "79:5:5"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "002947d1672c806addea1ec06a29fb5590a5ee7e",
+      "path": "assets/images/items/FtrBabybed_Remake_5_6.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "f3de925ce6fbdc25a9f60ed85e8e4d5c6d2d91267cefb983a75f97d6114cbb57",
+      "variant_key": "79:5:6"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "3d5c2e012004ca5ae579c1a573358fd5bc86daf2",
+      "path": "assets/images/items/FtrBabybed_Remake_6_0.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "1538d09d0b183929420a1bd7ae1f382f1fbc7a5e64002d2d311a3a4547eca1ec",
+      "variant_key": "79:6:0"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "d71aa98c953c86047b6a424e1ff2b2a71c076f84",
+      "path": "assets/images/items/FtrBabybed_Remake_6_1.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "de3a9aab9089f02c91c5ca9b847c3082fe226f7dd2608c4cec260bc11f86a5f3",
+      "variant_key": "79:6:1"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "3f6310be92f55c37c83a0d7cfb324fa4d4618fdb",
+      "path": "assets/images/items/FtrBabybed_Remake_6_2.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "c983a3433e326819e4c9574263ca515da8d5785c63a2f370b9de6e071929af7a",
+      "variant_key": "79:6:2"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "de5306c265e71f1103a084dfcd2c45efe67415b5",
+      "path": "assets/images/items/FtrBabybed_Remake_6_3.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "13a720879b61a88cb29899d57721dbdac809144afd85a9f79d7bed62accac49a",
+      "variant_key": "79:6:3"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "42d9d18e4acfec022ec984576a0909f5d0dc845e",
+      "path": "assets/images/items/FtrBabybed_Remake_6_4.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "e2d1eaec61f2a224ca51eff1c850fd1c68ac49be89e0d8767fc0d0f7c4c03e64",
+      "variant_key": "79:6:4"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "0c4bf8b45820bf10eb45bbd613bfeb77d60a0fc6",
+      "path": "assets/images/items/FtrBabybed_Remake_6_5.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "2619d07be068943ab32480245678d99d63615e2fdf3cd393c5ef5fec06ffbd48",
+      "variant_key": "79:6:5"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "e83abafbdf8aa87e4998606b1c412808e0e62041",
+      "path": "assets/images/items/FtrBabybed_Remake_6_6.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "4e38e698d03441a557cf4c33a1b49d9be45747ccbbc99a448cd0ac8c9f85e473",
+      "variant_key": "79:6:6"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "9d2e62bbfc3f168c22e63debaa8950b997ce62ec",
+      "path": "assets/images/items/FtrBabybed_Remake_7_0.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "fe0e66d91b1998bbf10a03882ff7d8b9ec5c14453b435c59660c464e7f60c74d",
+      "variant_key": "79:7:0"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "ffb7e0b5fcff6df47d682a1329739e1ac3379a16",
+      "path": "assets/images/items/FtrBabybed_Remake_7_1.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "db17e480d774e8d893e969e4f94929abafa5632d1f63dc398d9cd69c2516844c",
+      "variant_key": "79:7:1"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "ccda923ceb28b6e0a5e716eb234504c3907ee6a4",
+      "path": "assets/images/items/FtrBabybed_Remake_7_2.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "758e9e49b2fd99455e3d5b872b94970bd0dd148d246d2e760e32c0bc7916a2a5",
+      "variant_key": "79:7:2"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "756f3c81987d8a7312007ca8c28ffbe3f5a6fa39",
+      "path": "assets/images/items/FtrBabybed_Remake_7_3.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "de040b9dc3ad310ce61590eed731d29c9d8d27dd910340377c7382e84d80c9df",
+      "variant_key": "79:7:3"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "f95070b9997da9258a16ad3874afcb1a00f6cf8f",
+      "path": "assets/images/items/FtrBabybed_Remake_7_4.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "fd27cfc9eeed8aa747c53ee3ad5cff883c2ab368a40656c86aeeba14d507eca9",
+      "variant_key": "79:7:4"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "301775f9204723ff9829da1b33ea0717af9ad984",
+      "path": "assets/images/items/FtrBabybed_Remake_7_5.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "385e8830b7f86d387ed8b26801b21726203b985e204bd212a7bb4aa558f1c321",
+      "variant_key": "79:7:5"
+    },
+    {
+      "classification": "upstream_png_candidate",
+      "git_blob": "703c1c9222b872ce9d68b774b674881dcb0d868d",
+      "path": "assets/images/items/FtrBabybed_Remake_7_6.png",
+      "same_bytes_canonical_paths": [],
+      "sha256": "34100ea9b11ae780261a7bb67fdac07ba069413f9de5ee57a0559f763b631f54",
+      "variant_key": "79:7:6"
+    }
+  ],
+  "fresh": "10a44fddc038245bcd014f10694990e1e2bf0f81",
+  "geometry_and_rooms_verified": false,
+  "historical_equivalent_all": false,
+  "original": "eccd218726a0be44fdd309a2f008af696d431cce",
+  "original_images_complete": true,
+  "parasol_exact_layout_matches": [],
+  "parasol_models": [
+    {
+      "git_blob": "d71e1a7295d7162d246e81129cde2c36bc5d9191",
+      "path": "e10617820db06889e1638499478da0de_NCA/1/Model/FtrWherearenParasol.Nin_NX_NVN.zs",
+      "sha256": "2a284757b82093d7d9d87340aab4293d1caebfedf74aa49e906bd714a531e299"
+    },
+    {
+      "git_blob": "617ab01a3c76dd68f2f3c7a7b6c0dc8ef0d681b2",
+      "path": "e10617820db06889e1638499478da0de_NCA/1/Model/FtrWherearenParasolReBody0.Nin_NX_NVN.zs",
+      "sha256": "548ed430db40cdca31e0296181b3da11683b9168ac11b45d2df8fa1cf8d754ad"
+    },
+    {
+      "git_blob": "9d1a6c6e8c3ad86eb455b64c7aee3f27665e8d54",
+      "path": "e10617820db06889e1638499478da0de_NCA/1/Model/FtrWherearenParasolReBody1.Nin_NX_NVN.zs",
+      "sha256": "7d08605c6f2f9b09f1d673c93635afd0cc251d3f16c1936b9f83c3a406f8fecb"
+    }
+  ],
+  "parasol_upstream": "a960199febc0693e9c108f62c3d3f112ec2cb5ba",
+  "publication_ready": false,
+  "runtime_verified": false,
+  "schema": "acnh-studio-release-scope-audit-v1",
+  "sqlite_sha256": "fb6631f3db7439a057aa20a3bde82978ceef1ccca025bea81fe8fa082edb4297",
+  "variant_upstream": "ac264ca1c97453b61383a0b28cad2bc061090c0f"
+}

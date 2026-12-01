@@ -1,0 +1,13 @@
+{
+  "source_repository": "969981/ACNH_Resources",
+  "source_commit": "08e9e722b4054ef5c9eb1599ff1e2add3b4d2df3",
+  "verified_source_run": 46550889796,
+  "verified_source_artifact": 15440807627,
+  "script_blob_sha": {
+    "Scripts/acnh303_style_metadata.py": "2e67fb7317e61286f45fe5160fc844987f8560f8",
+    "Scripts/acnh303_aitag_metadata.py": "2ba6d0409d58575b898b15c1acb0ee93106dd77b"
+  },
+  "output_branch": "resource/preference-3.0.3",
+  "output_path": "derived/studio/3.0.3/preference",
+  "limits": "Static native evidence only; actual preference remains null."
+}

@@ -1,0 +1,8 @@
+{"schema":[{"column":"va","description_zh":"原版指令地址"},{"column":"instruction","description_zh":"原版反汇编指令"},{"column":"raw_hex","description_zh":"指令字节"}],"rows":[
+{"va":"0x1acbb04","instruction":"add x24, x24, #0x8f0","raw_hex":"18c32391"},
+{"va":"0x1acbb24","instruction":"cmp x26, #0x33","raw_hex":"5fcf00f1"},
+{"va":"0x1acbb2c","instruction":"add x8, x24, x26, lsl #3","raw_hex":"080f1a8b"},
+{"va":"0x1acbb38","instruction":"ldr x20, [x8, #0x1f0]","raw_hex":"14f940f9"},
+{"va":"0x1acbbe4","instruction":"stp w9, w26, [x8]","raw_hex":"09690029"},
+{"va":"0x1acbe58","instruction":"ldr w0, [x8, #4]","raw_hex":"000540b9"}
+]}

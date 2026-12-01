@@ -1,0 +1,92 @@
+{
+  "schema": "acnh-aitag-metadata-v1",
+  "tables": {
+    "item_style": {
+      "rows": 11178,
+      "columns": 12
+    },
+    "npc_style_score": {
+      "rows": 2919,
+      "columns": 4
+    },
+    "aitag_domain": {
+      "rows": 51,
+      "columns": 11
+    },
+    "aitag_native_anchors": {
+      "rows": 6,
+      "columns": 3
+    },
+    "item_aitag_masks": {
+      "rows": 11178,
+      "columns": 7
+    },
+    "item_aitag_rank": {
+      "rows": 570078,
+      "columns": 5
+    },
+    "npc_aitag_candidates": {
+      "rows": 417,
+      "columns": 9
+    }
+  },
+  "rank_distribution": {
+    "None": 566925,
+    "A": 1612,
+    "B": 1311,
+    "C": 33,
+    "S": 197
+  },
+  "overlapping_rank_cells": 0,
+  "padding_nonzero_rows": {
+    "S": 0,
+    "A": 0,
+    "B": 0,
+    "C": 0
+  },
+  "npc_tag1_values": {
+    "9": 410,
+    "10": 6,
+    "4": 1
+  },
+  "npc_tag2_values": {
+    "9": 417
+  },
+  "logical_pairs": 4661226,
+  "source_sha256": {
+    "AITag": "678f9319b2a9b061c023cdc119a5cc3f7627bb2c56abededd74d8e310bd65b9b",
+    "ItemParam": "9f31230158ab9ace881fe6e5c64579e206f5318646d8d77d8ac7c197abed3609",
+    "NmlNpcParam": "5a68a96c7962058ec8119536b53a713acd125747d2c6f2c057d8c788d5f3a797",
+    "NSO": "68c7fbeda353f8e4a283eac6a9b99e713e72a327048214bf6a4e7214616b87c1",
+    "ELF": "145903c25d37a7c90e8818440bcf462b3dca490e11e45cf435605ab00d709664",
+    "rank_getter_c": "9c3bfaae96f33fa194490c5d05416e405f255d9082e9f1daca212e11c5480aee",
+    "style_database": "8e206c63ecd7f0ba2bd7e1887737d092a4565c82d6c01617733f73417cb5b9a6"
+  },
+  "runtime_verified": false,
+  "notes_zh": "R108 标签原版指针表及 R128 位图模型独立复验。保留四级全部位图和重叠位；None 表示未命中，不等于原版 None 标签。NPC 两字段的真实枚举绑定及实际偏好未证。",
+  "artifacts": {
+    "aitag_domain.csv": "5ee949d7c815a052ebc7b12706d1ab2f580998d6713560f4bd36199e97a003ff",
+    "aitag_domain.json": "93164e51e5cfdfd5cbd2b3d7d0df46a8b03a58768132bf1b0ece432371919d5f",
+    "aitag_domain.zh-CN.csv": "85d067618d0e6f988fdde56b39cd1993be6cc89d556e4d9ff5a383eb65d7dd15",
+    "aitag_metadata.sqlite3": "06590c1d03e063d2d3b72381f612fec15ca7c1a63f8b0c3eae89f12e154a13b8",
+    "aitag_native_anchors.csv": "ad8e4868635fa29e1ae3e728e7e4edb6cc4ffa86392770328d46ebc80f4f4dbd",
+    "aitag_native_anchors.json": "3c94ab9cf58f1badda25da1448f5c838b5c2e397c24a29141865714af2992efa",
+    "aitag_native_anchors.zh-CN.csv": "e2e5f9bed582e9e891fe395ff9d794fd558c7436ed996bb465c90ad2c99c8f9b",
+    "item_aitag_masks.csv": "18078401214885e6d187020526a2cff234ae018f29b9af328655a6137de4de0d",
+    "item_aitag_masks.json": "ee106e41f50952c78d00dbbe4ec1ee18fbce0099cbbe0ef3501fb35dd22a2858",
+    "item_aitag_masks.zh-CN.csv": "c7a1be8de0e515bbaed1bedd911f83f58a8d488054cac289846237738b3f844e",
+    "item_aitag_rank.csv": "403ca9c8e0b7b7787192b225c16930171ba1fe2a34b8f2f06b1c91aa97e39997",
+    "item_aitag_rank.json": "1949bbeef9938753be6964348cc12d652aaae14ea0bc7046652a823133f9d31b",
+    "item_aitag_rank.zh-CN.csv": "9919102198a30d0a0a98dffb47b1fb504248ac66dfd1899a97ae2cbd28c80199",
+    "item_style.csv": "433cdb41152920f9f7af93e29a0eeb4d70aefb2f429a641e63919e778854e97f",
+    "item_style.json": "2541172db1fc381a00bf227c24492791bade9658e56f4090c926132a4381cebf",
+    "item_style.zh-CN.csv": "d38c433caddce7c080d0250b327b676402969ebabb1164f2dd68039b7cf30c30",
+    "npc_aitag_candidates.csv": "510b1ceb75684af5d45547a607a5e96b0642b728479c6b448c21571dbf81e91f",
+    "npc_aitag_candidates.json": "ff27fddd0373564b0cc44b3740bfd0a6d42aa73068ba934cb4bfa18ad78e9040",
+    "npc_aitag_candidates.zh-CN.csv": "2dc8176ae0b1fc981d9aec8382de9181324ce6a8ab8acab5a359b7b14365477d",
+    "npc_style_score.csv": "0b1139ef56351703be73289671f2e762a4a4de1d67da3005e638bb632505f428",
+    "npc_style_score.json": "1a53ee8c8df84a129c7dc313899b5d05f4729b30623bb37d718f4194b7f0618c",
+    "npc_style_score.zh-CN.csv": "694f3c595efff2869c05a56d9ede04d6e6aebcf10ae00070b76a0a772e53015b",
+    "schema_zh.json": "69ba61f77d00d0cd28e212631f20fad8de5793eee5ea57a3600aa0a132c5548a"
+  }
+}

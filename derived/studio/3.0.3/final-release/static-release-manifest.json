@@ -1,0 +1,44 @@
+{
+  "base": "28a40db8305c14b58a52fdeff1d0219e59e581a2",
+  "compressed_sqlite_sha256": "49bf1da77d46581ac71aaab37d334d92b28aadd51455a758035a53ed8c5a1e36",
+  "derived_previews": 2,
+  "extra_png_native_binding_verified": 0,
+  "extra_png_references": 56,
+  "fresh": "10a44fddc038245bcd014f10694990e1e2bf0f81",
+  "geometry_and_rooms_verified": false,
+  "native_composite_icon_gate": false,
+  "native_variant_icons": 13054,
+  "ordinary_variant_count": 13056,
+  "original_image_gate": true,
+  "original_image_sources": 32626,
+  "previews": [
+    {
+      "kind": "derived_blender_preview",
+      "native_icon_verified": false,
+      "path": "derived/studio/3.0.3/final-release/preview/FtrWherearenParasol_body0_float_normal_front_1024.png",
+      "sha256": "3c81c720f2d415bdc60498f9810d4f74a2e0ae64ac6ede355a0923e21bdf1d59",
+      "source_glb_sha256": "971dc1a68d1b2d3453b6971e27457e24b00f3ed66d6b9bded178e581577d8c3c",
+      "source_run": 46365146860,
+      "variant_key": "14735:0:0"
+    },
+    {
+      "kind": "derived_blender_preview",
+      "native_icon_verified": false,
+      "path": "derived/studio/3.0.3/final-release/preview/FtrWherearenParasol_body1_float_normal_front_1024.png",
+      "sha256": "d223d0d371bee31ff18969335f5c5209487dcbc48f1405f7a18c05a979c1eb79",
+      "source_glb_sha256": "d434361e0f05c12257a9fdb6ed7b5fcd6589e70507caa021f3af716d2de0679c",
+      "source_run": 46365146860,
+      "variant_key": "14735:1:0"
+    }
+  ],
+  "publication_ready": false,
+  "runtime_verified": false,
+  "schema": "acnh-studio-static-release-gate-v1",
+  "scope": "static catalog and display previews only; not native runtime or complete geometry",
+  "sku_enabled": 0,
+  "sqlite_sha256": "dc8920277a6a7b5435afe66800f7e3dedfd711bb597c23921b189f85ab7017cb",
+  "static_catalog_scope_gate": true,
+  "upstream_preview_commit": "d2bef42bec057d014537a5779cba7945dc226176",
+  "upstream_preview_run": 46365146860,
+  "variant_display_coverage": 13056
+}

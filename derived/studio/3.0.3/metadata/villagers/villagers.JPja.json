@@ -1,0 +1,2504 @@
+[
+  {
+    "res_name": "NpcNmlAnt00",
+    "unique_id": 1,
+    "name": "さくらじま",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlAnt01",
+    "unique_id": 2,
+    "name": "マコト",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlAnt02",
+    "unique_id": 3,
+    "name": "パトラ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlAnt03",
+    "unique_id": 4,
+    "name": "あるみ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlAnt06",
+    "unique_id": 5,
+    "name": "こまち",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlAnt08",
+    "unique_id": 6,
+    "name": "みやび",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlAnt09",
+    "unique_id": 7,
+    "name": "アントニオ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBea00",
+    "unique_id": 8,
+    "name": "たいへいた",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBea01",
+    "unique_id": 9,
+    "name": "タンタン",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBea02",
+    "unique_id": 10,
+    "name": "ガンテツ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBea03",
+    "unique_id": 11,
+    "name": "チャウヤン",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBea05",
+    "unique_id": 12,
+    "name": "バッカス",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBea06",
+    "unique_id": 13,
+    "name": "クロー",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBea07",
+    "unique_id": 14,
+    "name": "れんにゅう",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBea08",
+    "unique_id": 15,
+    "name": "ネーヤ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBea09",
+    "unique_id": 16,
+    "name": "ムー",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBea10",
+    "unique_id": 17,
+    "name": "レイチェル",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBea11",
+    "unique_id": 18,
+    "name": "ダイク",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBea12",
+    "unique_id": 19,
+    "name": "チャーミー",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBea13",
+    "unique_id": 20,
+    "name": "ベアード",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBea14",
+    "unique_id": 21,
+    "name": "クマロス",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBrd00",
+    "unique_id": 22,
+    "name": "ツバクロ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBrd01",
+    "unique_id": 23,
+    "name": "パーチク",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBrd02",
+    "unique_id": 24,
+    "name": "アンチョビ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBrd03",
+    "unique_id": 25,
+    "name": "ピーチク",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBrd04",
+    "unique_id": 26,
+    "name": "ジーニョ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBrd05",
+    "unique_id": 27,
+    "name": "レイコ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBrd06",
+    "unique_id": 28,
+    "name": "イッテツ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBrd08",
+    "unique_id": 29,
+    "name": "うずまき",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBrd11",
+    "unique_id": 30,
+    "name": "ジャコテン",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBrd15",
+    "unique_id": 31,
+    "name": "マスカラス",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBrd16",
+    "unique_id": 32,
+    "name": "ジョッキー",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBrd17",
+    "unique_id": 33,
+    "name": "ふみたろう",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBrd18",
+    "unique_id": 34,
+    "name": "ちゅんのすけ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBul00",
+    "unique_id": 35,
+    "name": "セルバンテス",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBul01",
+    "unique_id": 36,
+    "name": "ロデオ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBul03",
+    "unique_id": 37,
+    "name": "モーリス",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBul05",
+    "unique_id": 38,
+    "name": "ボルシチ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBul07",
+    "unique_id": 39,
+    "name": "テッチャン",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBul08",
+    "unique_id": 40,
+    "name": "ノルマン",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat00",
+    "unique_id": 41,
+    "name": "ニコバン",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat01",
+    "unique_id": 42,
+    "name": "マール",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat02",
+    "unique_id": 43,
+    "name": "ブーケ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat03",
+    "unique_id": 44,
+    "name": "オリビア",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat04",
+    "unique_id": 45,
+    "name": "キャビア",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat05",
+    "unique_id": 46,
+    "name": "ヒャクパー",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat06",
+    "unique_id": 47,
+    "name": "ビンタ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat07",
+    "unique_id": 48,
+    "name": "たま",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat08",
+    "unique_id": 49,
+    "name": "ジンペイ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat09",
+    "unique_id": 50,
+    "name": "かぶきち",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat10",
+    "unique_id": 51,
+    "name": "１ごう",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat11",
+    "unique_id": 52,
+    "name": "ジェーン",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat12",
+    "unique_id": 53,
+    "name": "トラこ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat13",
+    "unique_id": 54,
+    "name": "アセクサ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat14",
+    "unique_id": 55,
+    "name": "ショコラ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat15",
+    "unique_id": 56,
+    "name": "バンタム",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat16",
+    "unique_id": 57,
+    "name": "さっち",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat17",
+    "unique_id": 58,
+    "name": "みかっち",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat18",
+    "unique_id": 59,
+    "name": "ラムネ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat19",
+    "unique_id": 60,
+    "name": "ナイル",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat20",
+    "unique_id": 61,
+    "name": "チャス",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat21",
+    "unique_id": 62,
+    "name": "ちょい",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCbr00",
+    "unique_id": 63,
+    "name": "グルミン",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCbr01",
+    "unique_id": 64,
+    "name": "メープル",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCbr02",
+    "unique_id": 65,
+    "name": "ポンチョ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCbr03",
+    "unique_id": 66,
+    "name": "きんぞう",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCbr04",
+    "unique_id": 67,
+    "name": "アイダホ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCbr05",
+    "unique_id": 68,
+    "name": "パッチ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCbr06",
+    "unique_id": 69,
+    "name": "ガビ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCbr07",
+    "unique_id": 70,
+    "name": "のりお",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCbr09",
+    "unique_id": 71,
+    "name": "ピッコロ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCbr10",
+    "unique_id": 72,
+    "name": "アセロラ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCbr13",
+    "unique_id": 73,
+    "name": "メイ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCbr14",
+    "unique_id": 74,
+    "name": "ジャスミン",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCbr15",
+    "unique_id": 75,
+    "name": "パンタ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCbr16",
+    "unique_id": 76,
+    "name": "ニッシー",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCbr17",
+    "unique_id": 77,
+    "name": "アネッサ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlChn00",
+    "unique_id": 78,
+    "name": "ケンタ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlChn01",
+    "unique_id": 79,
+    "name": "ぺしみち",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlChn02",
+    "unique_id": 80,
+    "name": "しもやけ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlChn05",
+    "unique_id": 81,
+    "name": "ドミグラ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlChn09",
+    "unique_id": 82,
+    "name": "アリア",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlChn10",
+    "unique_id": 83,
+    "name": "パタヤ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlChn11",
+    "unique_id": 84,
+    "name": "キンカク",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlChn12",
+    "unique_id": 85,
+    "name": "カサンドラ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlChn13",
+    "unique_id": 86,
+    "name": "クロベエ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCow00",
+    "unique_id": 87,
+    "name": "カルピ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCow01",
+    "unique_id": 88,
+    "name": "まきば",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCow06",
+    "unique_id": 89,
+    "name": "いさこ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCow07",
+    "unique_id": 90,
+    "name": "ハナコ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCrd00",
+    "unique_id": 91,
+    "name": "アルベルト",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCrd01",
+    "unique_id": 92,
+    "name": "クロコ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCrd02",
+    "unique_id": 93,
+    "name": "ホウサク",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCrd04",
+    "unique_id": 94,
+    "name": "ヤマト",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCrd06",
+    "unique_id": 95,
+    "name": "ハイド",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCrd07",
+    "unique_id": 96,
+    "name": "アリゲッティ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCrd08",
+    "unique_id": 97,
+    "name": "タツオ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDer00",
+    "unique_id": 98,
+    "name": "ドレミ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDer01",
+    "unique_id": 99,
+    "name": "タケル",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDer02",
+    "unique_id": 100,
+    "name": "ネルソン",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDer03",
+    "unique_id": 101,
+    "name": "ブルース",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDer04",
+    "unique_id": 102,
+    "name": "ナディア",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDer05",
+    "unique_id": 103,
+    "name": "トムソン",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDer06",
+    "unique_id": 104,
+    "name": "ジェシカ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDer07",
+    "unique_id": 105,
+    "name": "ペーター",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDer08",
+    "unique_id": 106,
+    "name": "ナタリー",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDer09",
+    "unique_id": 107,
+    "name": "チャック",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDog00",
+    "unique_id": 108,
+    "name": "キャラメル",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDog01",
+    "unique_id": 109,
+    "name": "ジョン",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDog02",
+    "unique_id": 110,
+    "name": "ラッキー",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDog03",
+    "unique_id": 111,
+    "name": "ロビン",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDog04",
+    "unique_id": 112,
+    "name": "トミ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDog05",
+    "unique_id": 113,
+    "name": "ブレンダ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDog06",
+    "unique_id": 114,
+    "name": "ベン",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDog07",
+    "unique_id": 115,
+    "name": "バニラ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDog08",
+    "unique_id": 116,
+    "name": "ペリーヌ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDog09",
+    "unique_id": 117,
+    "name": "マロン",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDog10",
+    "unique_id": 118,
+    "name": "ベーグル",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDog14",
+    "unique_id": 119,
+    "name": "チャンプ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDog15",
+    "unique_id": 120,
+    "name": "もんじゃ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDog16",
+    "unique_id": 121,
+    "name": "ハチ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDog17",
+    "unique_id": 122,
+    "name": "ハンナ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDog18",
+    "unique_id": 123,
+    "name": "ボブ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDuk00",
+    "unique_id": 124,
+    "name": "ピータン",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDuk01",
+    "unique_id": 125,
+    "name": "リチャード",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDuk02",
+    "unique_id": 126,
+    "name": "ナッキー",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDuk03",
+    "unique_id": 127,
+    "name": "アンヌ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDuk04",
+    "unique_id": 128,
+    "name": "まりも",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDuk05",
+    "unique_id": 129,
+    "name": "のりっぺ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDuk06",
+    "unique_id": 130,
+    "name": "スミモモ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDuk07",
+    "unique_id": 131,
+    "name": "マグロ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDuk08",
+    "unique_id": 132,
+    "name": "ボン",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDuk09",
+    "unique_id": 133,
+    "name": "フォアグラ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDuk10",
+    "unique_id": 134,
+    "name": "マモル",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDuk11",
+    "unique_id": 135,
+    "name": "アチョット",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDuk12",
+    "unique_id": 136,
+    "name": "ミランダ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDuk13",
+    "unique_id": 137,
+    "name": "ケチャップ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDuk15",
+    "unique_id": 138,
+    "name": "スワンソン",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDuk16",
+    "unique_id": 139,
+    "name": "カモミ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDuk17",
+    "unique_id": 140,
+    "name": "タックン",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlElp00",
+    "unique_id": 141,
+    "name": "オパール",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlElp01",
+    "unique_id": 142,
+    "name": "ヒュージ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlElp02",
+    "unique_id": 143,
+    "name": "３ごう",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlElp03",
+    "unique_id": 144,
+    "name": "エレフィン",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlElp04",
+    "unique_id": 145,
+    "name": "サリー",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlElp05",
+    "unique_id": 146,
+    "name": "パオロ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlElp06",
+    "unique_id": 147,
+    "name": "エックスエル",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlElp07",
+    "unique_id": 148,
+    "name": "エクレア",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlElp09",
+    "unique_id": 149,
+    "name": "はじめ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlElp10",
+    "unique_id": 150,
+    "name": "ティーナ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg00",
+    "unique_id": 151,
+    "name": "レイニー",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg01",
+    "unique_id": 152,
+    "name": "ガチャ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg02",
+    "unique_id": 153,
+    "name": "コージィ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg03",
+    "unique_id": 154,
+    "name": "フルメタル",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg04",
+    "unique_id": 155,
+    "name": "ドク",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg05",
+    "unique_id": 156,
+    "name": "サム",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg06",
+    "unique_id": 157,
+    "name": "チョキ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg07",
+    "unique_id": 158,
+    "name": "クワトロ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg09",
+    "unique_id": 159,
+    "name": "タンボ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg10",
+    "unique_id": 160,
+    "name": "ハルマキ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg11",
+    "unique_id": 161,
+    "name": "ストロー",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg12",
+    "unique_id": 162,
+    "name": "カール",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg13",
+    "unique_id": 163,
+    "name": "エスメラルダ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg15",
+    "unique_id": 164,
+    "name": "カックン",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg16",
+    "unique_id": 165,
+    "name": "リンダ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg17",
+    "unique_id": 166,
+    "name": "タイシ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg18",
+    "unique_id": 167,
+    "name": "アイーダ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg19",
+    "unique_id": 168,
+    "name": "ヘンリー",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGoa00",
+    "unique_id": 169,
+    "name": "ユキ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGoa01",
+    "unique_id": 170,
+    "name": "スミ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGoa02",
+    "unique_id": 171,
+    "name": "アーシンド",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGoa04",
+    "unique_id": 172,
+    "name": "ビリー",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGoa06",
+    "unique_id": 173,
+    "name": "ピティエ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGoa07",
+    "unique_id": 174,
+    "name": "やさお",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGoa08",
+    "unique_id": 175,
+    "name": "バーバラ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGor00",
+    "unique_id": 176,
+    "name": "アラン",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGor01",
+    "unique_id": 177,
+    "name": "ダンベル",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGor02",
+    "unique_id": 178,
+    "name": "まんたろう",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGor04",
+    "unique_id": 179,
+    "name": "マッスル",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGor05",
+    "unique_id": 180,
+    "name": "ボイド",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGor07",
+    "unique_id": 181,
+    "name": "ウズメ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGor08",
+    "unique_id": 182,
+    "name": "たもつ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGor09",
+    "unique_id": 183,
+    "name": "４ごう",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGor10",
+    "unique_id": 184,
+    "name": "スナイル",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHam00",
+    "unique_id": 185,
+    "name": "ハムスケ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHam01",
+    "unique_id": 186,
+    "name": "アップル",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHam02",
+    "unique_id": 187,
+    "name": "グラハム",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHam03",
+    "unique_id": 188,
+    "name": "ジミー",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHam04",
+    "unique_id": 189,
+    "name": "シャンティ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHam05",
+    "unique_id": 190,
+    "name": "どぐろう",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHam06",
+    "unique_id": 191,
+    "name": "ゆきみ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHam07",
+    "unique_id": 192,
+    "name": "ハムジ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHip00",
+    "unique_id": 193,
+    "name": "ゴンザレス",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHip02",
+    "unique_id": 194,
+    "name": "チャコ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHip03",
+    "unique_id": 195,
+    "name": "あんこ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHip04",
+    "unique_id": 196,
+    "name": "ガブリエル",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHip05",
+    "unique_id": 197,
+    "name": "エーミー",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHip08",
+    "unique_id": 198,
+    "name": "オリバー",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHip09",
+    "unique_id": 199,
+    "name": "ディビッド",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHrs00",
+    "unique_id": 200,
+    "name": "ヴァヤシコフ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHrs01",
+    "unique_id": 201,
+    "name": "セントアロー",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHrs02",
+    "unique_id": 202,
+    "name": "サバンナ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHrs03",
+    "unique_id": 203,
+    "name": "サブレ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHrs04",
+    "unique_id": 204,
+    "name": "シュバルツ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHrs05",
+    "unique_id": 205,
+    "name": "マキバスター",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHrs06",
+    "unique_id": 206,
+    "name": "キザノホマレ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHrs07",
+    "unique_id": 207,
+    "name": "アイソトープ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHrs08",
+    "unique_id": 208,
+    "name": "ドサコ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHrs09",
+    "unique_id": 209,
+    "name": "シルブプレ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHrs10",
+    "unique_id": 210,
+    "name": "デースケ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHrs11",
+    "unique_id": 211,
+    "name": "アンソニー",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHrs12",
+    "unique_id": 212,
+    "name": "オカッピ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHrs13",
+    "unique_id": 213,
+    "name": "ジュリー",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKal00",
+    "unique_id": 214,
+    "name": "ユーカリ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKal01",
+    "unique_id": 215,
+    "name": "メルボルン",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKal02",
+    "unique_id": 216,
+    "name": "アデレード",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKal03",
+    "unique_id": 217,
+    "name": "シドニー",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKal04",
+    "unique_id": 218,
+    "name": "ゴンゾー",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKal05",
+    "unique_id": 219,
+    "name": "ドングリ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKal08",
+    "unique_id": 220,
+    "name": "キャンベラ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKal09",
+    "unique_id": 221,
+    "name": "オズモンド",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKal10",
+    "unique_id": 222,
+    "name": "ロッキー",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKgr00",
+    "unique_id": 223,
+    "name": "アップリケ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKgr01",
+    "unique_id": 224,
+    "name": "アザラク",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKgr02",
+    "unique_id": 225,
+    "name": "マミィ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKgr05",
+    "unique_id": 226,
+    "name": "キッズ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKgr06",
+    "unique_id": 227,
+    "name": "シルビア",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKgr08",
+    "unique_id": 228,
+    "name": "カンロク",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKgr09",
+    "unique_id": 229,
+    "name": "マイク",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKgr10",
+    "unique_id": 230,
+    "name": "マリア",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlLon00",
+    "unique_id": 231,
+    "name": "グラさん",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlLon01",
+    "unique_id": 232,
+    "name": "キング",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlLon02",
+    "unique_id": 233,
+    "name": "サンデー",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlLon04",
+    "unique_id": 234,
+    "name": "ティーチャー",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlLon06",
+    "unique_id": 235,
+    "name": "リック",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlLon07",
+    "unique_id": 236,
+    "name": "アーサー",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlLon08",
+    "unique_id": 237,
+    "name": "ライオネル",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMnk01",
+    "unique_id": 238,
+    "name": "チッチ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMnk02",
+    "unique_id": 239,
+    "name": "エテキチ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMnk03",
+    "unique_id": 240,
+    "name": "エイプリル",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMnk04",
+    "unique_id": 241,
+    "name": "サルモンティ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMnk05",
+    "unique_id": 242,
+    "name": "モンこ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMnk06",
+    "unique_id": 243,
+    "name": "さすけ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMnk07",
+    "unique_id": 244,
+    "name": "シェリー",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMnk08",
+    "unique_id": 245,
+    "name": "デリー",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMus00",
+    "unique_id": 246,
+    "name": "とめ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMus01",
+    "unique_id": 247,
+    "name": "らっきょ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMus02",
+    "unique_id": 248,
+    "name": "イザベラ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMus03",
+    "unique_id": 249,
+    "name": "サラ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMus04",
+    "unique_id": 250,
+    "name": "ピース",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMus05",
+    "unique_id": 251,
+    "name": "ジャン",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMus08",
+    "unique_id": 252,
+    "name": "かんゆ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMus09",
+    "unique_id": 253,
+    "name": "ちょろきち",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMus10",
+    "unique_id": 254,
+    "name": "ラザニア",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMus12",
+    "unique_id": 255,
+    "name": "ブロッコリー",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMus14",
+    "unique_id": 256,
+    "name": "ピン",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMus15",
+    "unique_id": 257,
+    "name": "マルコ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMus16",
+    "unique_id": 258,
+    "name": "ふくこ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMus17",
+    "unique_id": 259,
+    "name": "チューこ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMus18",
+    "unique_id": 260,
+    "name": "チーズ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlOcp00",
+    "unique_id": 261,
+    "name": "おくたろう",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlOcp01",
+    "unique_id": 262,
+    "name": "タコリーナ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlOcp02",
+    "unique_id": 263,
+    "name": "タコヤ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlOst00",
+    "unique_id": 264,
+    "name": "タキュ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlOst01",
+    "unique_id": 265,
+    "name": "ちとせ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlOst02",
+    "unique_id": 266,
+    "name": "ラン",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlOst03",
+    "unique_id": 267,
+    "name": "ヘルツ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlOst05",
+    "unique_id": 268,
+    "name": "ジュリア",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlOst06",
+    "unique_id": 269,
+    "name": "トキオ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlOst07",
+    "unique_id": 270,
+    "name": "ケイン",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlOst08",
+    "unique_id": 271,
+    "name": "しのぶ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlOst09",
+    "unique_id": 272,
+    "name": "フララ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlOst10",
+    "unique_id": 273,
+    "name": "ヒノコ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPbr00",
+    "unique_id": 274,
+    "name": "アポロ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPbr01",
+    "unique_id": 275,
+    "name": "アンデス",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPbr02",
+    "unique_id": 276,
+    "name": "セバスチャン",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPbr03",
+    "unique_id": 277,
+    "name": "ひでよし",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPbr05",
+    "unique_id": 278,
+    "name": "クスケチャ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPbr06",
+    "unique_id": 279,
+    "name": "ハルク",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPbr07",
+    "unique_id": 280,
+    "name": "ギンカク",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPbr08",
+    "unique_id": 281,
+    "name": "フランク",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPbr09",
+    "unique_id": 282,
+    "name": "ティファニー",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPgn00",
+    "unique_id": 283,
+    "name": "オーロラ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPgn01",
+    "unique_id": 284,
+    "name": "ペンタ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPgn02",
+    "unique_id": 285,
+    "name": "ビス",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPgn03",
+    "unique_id": 286,
+    "name": "ダルマン",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPgn04",
+    "unique_id": 287,
+    "name": "サブリナ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPgn05",
+    "unique_id": 288,
+    "name": "ポーラ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPgn06",
+    "unique_id": 289,
+    "name": "ホッケー",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPgn09",
+    "unique_id": 290,
+    "name": "カマボコ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPgn10",
+    "unique_id": 291,
+    "name": "ショーイ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPgn11",
+    "unique_id": 292,
+    "name": "のりまき",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPgn12",
+    "unique_id": 293,
+    "name": "ボルト",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPgn13",
+    "unique_id": 294,
+    "name": "レイラ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPgn14",
+    "unique_id": 295,
+    "name": "フラッペ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPig00",
+    "unique_id": 296,
+    "name": "ハムカツ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPig01",
+    "unique_id": 297,
+    "name": "トンコ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPig02",
+    "unique_id": 298,
+    "name": "グレオ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPig03",
+    "unique_id": 299,
+    "name": "クッチャネ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPig04",
+    "unique_id": 300,
+    "name": "ルーシー",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPig05",
+    "unique_id": 301,
+    "name": "ポーク",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPig08",
+    "unique_id": 302,
+    "name": "ハカセ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPig09",
+    "unique_id": 303,
+    "name": "ダリー",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPig10",
+    "unique_id": 304,
+    "name": "マーガレット",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPig11",
+    "unique_id": 305,
+    "name": "ちえり",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPig13",
+    "unique_id": 306,
+    "name": "ためこ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPig14",
+    "unique_id": 307,
+    "name": "トンファン",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPig15",
+    "unique_id": 308,
+    "name": "イノッチ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPig16",
+    "unique_id": 309,
+    "name": "ブリトニー",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPig17",
+    "unique_id": 310,
+    "name": "アグネス",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt00",
+    "unique_id": 311,
+    "name": "リリアン",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt01",
+    "unique_id": 312,
+    "name": "マーサ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt02",
+    "unique_id": 313,
+    "name": "やよい",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt03",
+    "unique_id": 314,
+    "name": "モモチ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt04",
+    "unique_id": 315,
+    "name": "モサキチ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt05",
+    "unique_id": 316,
+    "name": "ペチカ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt06",
+    "unique_id": 317,
+    "name": "ロッタ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt07",
+    "unique_id": 318,
+    "name": "バズレー",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt08",
+    "unique_id": 319,
+    "name": "ゲンジ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt09",
+    "unique_id": 320,
+    "name": "ルナ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt10",
+    "unique_id": 321,
+    "name": "トビオ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt11",
+    "unique_id": 322,
+    "name": "ビネガー",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt12",
+    "unique_id": 323,
+    "name": "フランソワ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt13",
+    "unique_id": 324,
+    "name": "クリスチーヌ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt14",
+    "unique_id": 325,
+    "name": "プースケ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt15",
+    "unique_id": 326,
+    "name": "サントス",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt16",
+    "unique_id": 327,
+    "name": "チョコ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt17",
+    "unique_id": 328,
+    "name": "ミミィ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt18",
+    "unique_id": 329,
+    "name": "アマミン",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt19",
+    "unique_id": 330,
+    "name": "ミラコ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRhn00",
+    "unique_id": 331,
+    "name": "くるぶし",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRhn01",
+    "unique_id": 332,
+    "name": "ユメコ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRhn02",
+    "unique_id": 333,
+    "name": "スクワット",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRhn04",
+    "unique_id": 334,
+    "name": "みつお",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRhn07",
+    "unique_id": 335,
+    "name": "パティ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRhn08",
+    "unique_id": 336,
+    "name": "おさい",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlShp00",
+    "unique_id": 337,
+    "name": "メリヤス",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlShp01",
+    "unique_id": 338,
+    "name": "トロワ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlShp02",
+    "unique_id": 339,
+    "name": "モヘア",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlShp03",
+    "unique_id": 340,
+    "name": "アクリル",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlShp04",
+    "unique_id": 341,
+    "name": "ラムール",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlShp07",
+    "unique_id": 342,
+    "name": "マリー",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlShp08",
+    "unique_id": 343,
+    "name": "カルロス",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlShp09",
+    "unique_id": 344,
+    "name": "みぞれ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlShp10",
+    "unique_id": 345,
+    "name": "つかさ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlShp11",
+    "unique_id": 346,
+    "name": "ウェンディ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlShp12",
+    "unique_id": 347,
+    "name": "フリル",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlShp13",
+    "unique_id": 348,
+    "name": "ジュペッティ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu00",
+    "unique_id": 349,
+    "name": "ももこ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu01",
+    "unique_id": 350,
+    "name": "シルエット",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu02",
+    "unique_id": 351,
+    "name": "リッキー",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu03",
+    "unique_id": 352,
+    "name": "レベッカ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu04",
+    "unique_id": 353,
+    "name": "ガリガリ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu05",
+    "unique_id": 354,
+    "name": "２ごう",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu06",
+    "unique_id": 355,
+    "name": "キャロライン",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu07",
+    "unique_id": 356,
+    "name": "ララミー",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu08",
+    "unique_id": 357,
+    "name": "スパーク",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu09",
+    "unique_id": 358,
+    "name": "ミント",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu10",
+    "unique_id": 359,
+    "name": "カジロウ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu11",
+    "unique_id": 360,
+    "name": "パセリ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu13",
+    "unique_id": 361,
+    "name": "ナターシャ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu14",
+    "unique_id": 362,
+    "name": "もんぺ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu15",
+    "unique_id": 363,
+    "name": "グミ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu16",
+    "unique_id": 364,
+    "name": "クリス",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu17",
+    "unique_id": 365,
+    "name": "ジュン",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu18",
+    "unique_id": 366,
+    "name": "アイリス",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlTig00",
+    "unique_id": 367,
+    "name": "チョモラン",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlTig01",
+    "unique_id": 368,
+    "name": "ゴメス",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlTig02",
+    "unique_id": 369,
+    "name": "ハリマオ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlTig03",
+    "unique_id": 370,
+    "name": "ルーズ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlTig04",
+    "unique_id": 371,
+    "name": "ヒョウタ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlTig05",
+    "unique_id": 372,
+    "name": "マリリン",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlTig06",
+    "unique_id": 373,
+    "name": "コユキ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlWol00",
+    "unique_id": 374,
+    "name": "チーフ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlWol01",
+    "unique_id": 375,
+    "name": "ブンジロウ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlWol02",
+    "unique_id": 376,
+    "name": "ロボ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlWol03",
+    "unique_id": 377,
+    "name": "ビアンカ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlWol04",
+    "unique_id": 378,
+    "name": "けん",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlWol05",
+    "unique_id": 379,
+    "name": "ツンドラ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlWol06",
+    "unique_id": 380,
+    "name": "シベリア",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlWol08",
+    "unique_id": 381,
+    "name": "ヴァネッサ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlWol09",
+    "unique_id": 382,
+    "name": "リリィ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlWol10",
+    "unique_id": 383,
+    "name": "リカルド",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHrs16",
+    "unique_id": 388,
+    "name": "リアーナ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCbr19",
+    "unique_id": 389,
+    "name": "みすず",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlWol12",
+    "unique_id": 390,
+    "name": "モニカ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBea15",
+    "unique_id": 391,
+    "name": "キャンディ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat23",
+    "unique_id": 392,
+    "name": "ジャック",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlElp12",
+    "unique_id": 393,
+    "name": "パンクス",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGoa09",
+    "unique_id": 396,
+    "name": "レム",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlShp15",
+    "unique_id": 397,
+    "name": "ちゃちゃまる",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGor11",
+    "unique_id": 398,
+    "name": "リラ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCbr18",
+    "unique_id": 399,
+    "name": "マーティー",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlShp14",
+    "unique_id": 400,
+    "name": "エトワール",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlElp11",
+    "unique_id": 401,
+    "name": "フィーカ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDer10",
+    "unique_id": 402,
+    "name": "チェルシー",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt20",
+    "unique_id": 403,
+    "name": "トビー",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlAnt05",
+    "unique_id": 404,
+    "name": "ビーフン",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlOst04",
+    "unique_id": 405,
+    "name": "デジャネイロ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRhn05",
+    "unique_id": 406,
+    "name": "ペチュニア",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKal07",
+    "unique_id": 407,
+    "name": "マーチ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPgn07",
+    "unique_id": 408,
+    "name": "のぶお",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBrd09",
+    "unique_id": 409,
+    "name": "フェザー",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDog11",
+    "unique_id": 410,
+    "name": "シャンペン",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCrd05",
+    "unique_id": 411,
+    "name": "ピロンコン",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu21",
+    "unique_id": 412,
+    "name": "スピカ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDer11",
+    "unique_id": 413,
+    "name": "よしの",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMus19",
+    "unique_id": 414,
+    "name": "リカ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPbr10",
+    "unique_id": 415,
+    "name": "シオン",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt21",
+    "unique_id": 416,
+    "name": "ミッチェル",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlOcp04",
+    "unique_id": 417,
+    "name": "ギーガー",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHam09",
+    "unique_id": 418,
+    "name": "ドンチャン",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMnk09",
+    "unique_id": 419,
+    "name": "テンシン",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDer12",
+    "unique_id": 428,
+    "name": "ミネル",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu19",
+    "unique_id": 429,
+    "name": "なぎさ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu20",
+    "unique_id": 430,
+    "name": "みさき",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBrd20",
+    "unique_id": 432,
+    "name": "チューリ",
+    "status": "exact_label"
+  }
+]

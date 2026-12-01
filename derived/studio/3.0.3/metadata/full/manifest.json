@@ -1,0 +1,126 @@
+{
+  "schema": "acnh-full-metadata-v1",
+  "version": "3.0.3",
+  "tables": {
+    "raw_ItemParam": {
+      "rows": 11178,
+      "columns": 111
+    },
+    "raw_ItemKind": {
+      "rows": 189,
+      "columns": 35
+    },
+    "raw_ItemSize": {
+      "rows": 28,
+      "columns": 12
+    },
+    "raw_ItemMenuIcon": {
+      "rows": 618,
+      "columns": 8
+    },
+    "raw_ItemClothGroup": {
+      "rows": 1462,
+      "columns": 23
+    },
+    "raw_ItemRemake": {
+      "rows": 1306,
+      "columns": 62
+    },
+    "raw_RecipeCraftParam": {
+      "rows": 924,
+      "columns": 32
+    },
+    "items_full": {
+      "rows": 11178,
+      "columns": 186
+    },
+    "raw_NmlNpcParam": {
+      "rows": 417,
+      "columns": 45
+    },
+    "raw_SpNpcParam": {
+      "rows": 74,
+      "columns": 35
+    },
+    "raw_NmlNpcRaceParam": {
+      "rows": 110,
+      "columns": 22
+    },
+    "raw_NpcLooksParam": {
+      "rows": 8,
+      "columns": 39
+    },
+    "raw_NpcLife": {
+      "rows": 52,
+      "columns": 44
+    },
+    "raw_NpcInterest": {
+      "rows": 21,
+      "columns": 31
+    },
+    "villagers_full": {
+      "rows": 417,
+      "columns": 115
+    },
+    "special_npcs_full": {
+      "rows": 74,
+      "columns": 105
+    }
+  },
+  "raw_field_count": 447,
+  "sql_column_definitions": 1002,
+  "artifacts": {
+    "items_full.csv": "ef000153f72e7ada0221f7d55ce63cdb35468aacc6e10c40014aa533ecd8b1a9",
+    "items_full.json": "d0af34601f2d2ac644f463d08837ccf5ada0385dfb366109de4be8d527d47ba0",
+    "items_full.zh-CN.csv": "aa4221c5dd9130ac6b12faac49c8e87546f522d488056e51bcf8235bb21962ea",
+    "metadata_full.sqlite3": "a3775dbc1e9597156e3e0f6a492a5bf481052769f3d7f1632405d49ad91787fd",
+    "raw_ItemClothGroup.csv": "2e44ff5dc216ab76d1fe4ec65d938be5ea5442b270400b7287bb9b99dde9d0b6",
+    "raw_ItemClothGroup.json": "15bcf4deaeab928ade15d97ad196e309185c65c6cc0b068f9a3311070e01ca1f",
+    "raw_ItemClothGroup.zh-CN.csv": "e1010592f93365f14c8152d43f90eaa18ba0c7180c5f1211256ced188ae70005",
+    "raw_ItemKind.csv": "8e45e3f4987236ac95ba1b8f329ef6bc203c671f375c5cfb94d0b5827ee76e1a",
+    "raw_ItemKind.json": "5c54f368d5dafef0c1b83982470a38db5042ef6c23d1f9d2338f2f710365300b",
+    "raw_ItemKind.zh-CN.csv": "c9f08e0e3b42dbb77f07c73ce8bb33cd9450e7ba116111137dde2e229449e650",
+    "raw_ItemMenuIcon.csv": "88c058f04ef42250ba88330a62fa11a97456de789f0e5706efe9f1e4fc0ea6d1",
+    "raw_ItemMenuIcon.json": "8568b57b4a5feb46dd5da1d3ffccfc934cd458e63ed00ea3c818af892d157219",
+    "raw_ItemMenuIcon.zh-CN.csv": "f4df510f6d4d521621e3a8f202d4a24982e5037ab539071bc0f17207b9f1db60",
+    "raw_ItemParam.csv": "0726ff32897c58f9a5732bb1c52eb87b2e7232117757d415dbadbc7a13e0d2d2",
+    "raw_ItemParam.json": "4fddd3685bcd6a05c5ac9e7dad4bab5d873ce49e23b812920c8f648feecc4a61",
+    "raw_ItemParam.zh-CN.csv": "ee8af1ab6f0bd5680988901b3d95bdc18f9dde926047991e5cbfe524cc02302d",
+    "raw_ItemRemake.csv": "9a47085980186dbda96d02e4cbf06caaecb65b0f6d53c03915f8b6e4a3bb9bbb",
+    "raw_ItemRemake.json": "72026c52e66276984e8f3f87c0b47070c6e4047b41fe950b285d3bed9ca8c8a8",
+    "raw_ItemRemake.zh-CN.csv": "ceec3263748b9f77cc53f8abf4816fe91e4e0afee0a217d65be9fe90ab35cad7",
+    "raw_ItemSize.csv": "c0594ee7318567e3fea1a799f16f81e980491d006018b279a5a00a9d7e7f2354",
+    "raw_ItemSize.json": "de950190fb33e5454691c1dccb7bbdc6ea2fb35a355bf6f961aeb854011c5c36",
+    "raw_ItemSize.zh-CN.csv": "47d6f70e8fd2a592b121b3826dbaf6b5f80d950e3a5342094a38dc9aacda2782",
+    "raw_NmlNpcParam.csv": "ddee76e15e91d8428e1499d6fde2c95a572db5a41a61512b564b0faffedef8d5",
+    "raw_NmlNpcParam.json": "ebd9dd272900e7339845477509f0494e37072c9ff16190f020a1a352ceea1dd0",
+    "raw_NmlNpcParam.zh-CN.csv": "1ccab21372786a2a7d300f124d1a0c6a35ac88b858c0d64c1c7476cffaf120d1",
+    "raw_NmlNpcRaceParam.csv": "e5301b5c9ebb8ecbbbd12724d48a8f8c98c88386178098151850dc912463040f",
+    "raw_NmlNpcRaceParam.json": "929806b2045d7f4d075f70dca43e29a8ca455e263e656650a684b5060e5a5137",
+    "raw_NmlNpcRaceParam.zh-CN.csv": "768e30a3247501c8fc44a2863c008d51f61aba9750f329dbf75eefb9fd70cbca",
+    "raw_NpcInterest.csv": "4475236d3d32b13574b46a326b95f65cb9967969967b73c6b0100ca0d08514eb",
+    "raw_NpcInterest.json": "d0986b4f8ceaca8123576dbe8a5930e6c0ddf16c303cd23135235b2d64f88ff2",
+    "raw_NpcInterest.zh-CN.csv": "1a1c58b52dfa054bbed5ceca5debd12121ba2bda74709e176607f4061d81441e",
+    "raw_NpcLife.csv": "d7b184fe4d3485d804a20bdab9d917d7dea82bc8f618dcfc1e09410ed0cc89a1",
+    "raw_NpcLife.json": "62fc8183811330c01f580d18bea34730625a137a3d306aa66326348e02c07af9",
+    "raw_NpcLife.zh-CN.csv": "42c992b35b96cb67997d0e41dff4a7667a2b8c810face8ab6ce21e3aabb7522f",
+    "raw_NpcLooksParam.csv": "a1d1f57d7cfb6d799d8cce4bec866145e29e1e64efb74b12850f712908e80787",
+    "raw_NpcLooksParam.json": "0fa9ce8834e300f7f61e5144ecc72b699e2756f775cacaaa145b4af193fbf618",
+    "raw_NpcLooksParam.zh-CN.csv": "f315c389720e26da0916902ef819e914753c3595a9cc42c0cd6646b79cc5ca08",
+    "raw_RecipeCraftParam.csv": "428e52924a9ff178200daa55b1c9512ae881633ae93469263a2845fad22e152c",
+    "raw_RecipeCraftParam.json": "c8580800823dd3290abc0fcab87948af20b40a551a5e30bddec5d0d0b0bec74a",
+    "raw_RecipeCraftParam.zh-CN.csv": "d667de7555f631e358e1457502b4d1c27f89f930d4e0a0008dc500bd879b9549",
+    "raw_SpNpcParam.csv": "427688ec270f86ae9f5075e21c17e6e5471cccd7f2d30f20a1b6731d0d577973",
+    "raw_SpNpcParam.json": "678789156cf0fbd31480a56b65bbe4fe19932737a2969f2c0c07856a0fb3bd9c",
+    "raw_SpNpcParam.zh-CN.csv": "c9150e52936b17c881d3338aa59c4f48316bb2c78e4c5e13ef78e810ebb976aa",
+    "schema_zh.json": "fb06009b3d67597fca7128e8542dfa8e3e94d25168442bd2f3056aad9412fe33",
+    "special_npcs_full.csv": "edf68419426d20053dd9d7761fb5a5c9e379f82c8720d9a42b1368006a08f1f0",
+    "special_npcs_full.json": "b44b7c77d7c1cb1479eb518d39a1ff637cef85f47a717bb885c70959869fa8a0",
+    "special_npcs_full.zh-CN.csv": "b3a8b4f07f838b86b64279885c2774e9808a80310af00036c9948d109cd7cba0",
+    "sql_columns_zh.csv": "2ed9d692fb68357c42de53aee8845b7da846348dd3c20f4912c6972d2b986852",
+    "villagers_full.csv": "1bc58289b03b449e1a43e39ac314c5406f3d54fe8b8ab6aaabfe6c4bfef70b07",
+    "villagers_full.json": "6312a7f832980af0b2832f7e3766d58e0289dffbf453308a5cd17cb10c7ea0d5",
+    "villagers_full.zh-CN.csv": "45b93607b357153191fdd3f53f7b0a883d84c50ea8e17a3e11dbc4f5f95cebde"
+  },
+  "publication_ready": false
+}

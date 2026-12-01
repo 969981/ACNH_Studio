@@ -1,0 +1,75 @@
+﻿column,description_zh
+npc_type,NPC 类型
+source_index,原版行索引
+res_name,原版资源名称
+npc_key,普通村民原版名称键
+unique_id,原版编号
+unique_id_hex,编号十六进制
+birth_month,生日月份
+birth_day,生日日期（日）
+birthday,生日（月-日）
+race_code,种族原版编码
+race_zh,种族中文说明（译名）
+race_row_indices,种族表原版行号
+npc_looks,原版性格分组
+npc_looks_index,原版性格索引
+personality_zh,常用性格中文译名
+gender_group,原版 boy/girl 分组
+gender_zh,性别分组中文说明
+hobby_candidate,爱好候选枚举
+hobby_zh,爱好候选中文译名
+collaboration_type_raw,联动分组原始值
+collaboration_zh,联动分组中文说明
+initial_live_raw,初始居住相关标记
+initial_remake_id,初始改造 ID
+initial_tops_id,初始上衣 ID
+initial_umbrella_id,初始雨伞 ID
+rain_hat_id_raw,雨帽候选 ID
+rain_wear_id_raw,雨衣候选 ID
+wall_type_raw,墙面配置原始值
+floor_type_raw,地面配置原始值
+smartphone_remake_raw,手机改造原始值
+npc_color_raw,NPC 颜色原始值
+npc_talk_type_raw,对话类型原始值
+bromide_item_id_raw,照片道具原始 ID
+poster_item_id_raw,海报道具原始 ID
+havok_res_name,物理资源名称
+helper_bone_res_name,辅助骨骼资源名称
+source_table,原版数据表
+source_row_offset,原始记录偏移
+source_sha256,原版文件 SHA256
+source_row_sha256,原版记录 SHA256
+can_adopt,跨岛招募资格（未知）
+can_invite_amiibo,amiibo 邀请资格（未知）
+image_candidates_json,图片候选及来源证据
+raw_fields_json,全部原版哈希字段
+raw_field_hex_json,全部原版字段字节
+raw_row_hex,原版整行字节
+name_CNzh,简体中文名称
+name_status_CNzh,简体中文名称来源状态
+name_TWzh,繁体中文名称
+name_status_TWzh,繁体中文名称来源状态
+name_JPja,日语名称
+name_status_JPja,日语名称来源状态
+name_KRko,韩语名称
+name_status_KRko,韩语名称来源状态
+name_USen,美版英语名称
+name_status_USen,美版英语名称来源状态
+name_EUen,欧版英语名称
+name_status_EUen,欧版英语名称来源状态
+name_USes,美版西语名称
+name_status_USes,美版西语名称来源状态
+name_EUes,欧版西语名称
+name_status_EUes,欧版西语名称来源状态
+name_USfr,美版法语名称
+name_status_USfr,美版法语名称来源状态
+name_EUfr,欧版法语名称
+name_status_EUfr,欧版法语名称来源状态
+name_EUde,德语名称
+name_status_EUde,德语名称来源状态
+name_EUit,意大利语名称
+name_status_EUit,意大利语名称来源状态
+name_EUnl,荷兰语名称
+name_status_EUnl,荷兰语名称来源状态
+name_EUru,俄语名称
+name_status_EUru,俄语名称来源状态

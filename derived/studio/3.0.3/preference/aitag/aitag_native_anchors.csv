@@ -1,0 +1,7 @@
+﻿va,instruction,raw_hex
+0x1acbb04,"add x24, x24, #0x8f0",18c32391
+0x1acbb24,"cmp x26, #0x33",5fcf00f1
+0x1acbb2c,"add x8, x24, x26, lsl #3",080f1a8b
+0x1acbb38,"ldr x20, [x8, #0x1f0]",14f940f9
+0x1acbbe4,"stp w9, w26, [x8]",09690029
+0x1acbe58,"ldr w0, [x8, #4]",000540b9

@@ -1,0 +1,89 @@
+name: Archive verified style and AITag metadata
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/archive-preference-metadata.yml','Scripts/native-preference/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: studio-preference-303
+  cancel-in-progress: false
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: 969981/ACNH_Resources
+          ref: 08e9e722b4054ef5c9eb1599ff1e2add3b4d2df3
+          path: native-input
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /Scripts/
+            /metadata/
+            /derived/3.0.3/ghidra12.2/c/0e/007b0ea4.c
+            /e10617820db06889e1638499478da0de_NCA/0/main
+            /e10617820db06889e1638499478da0de_NCA/0/main.elf
+            /e10617820db06889e1638499478da0de_NCA/1/Bcsv/ItemParam.bcsv
+            /e10617820db06889e1638499478da0de_NCA/1/Bcsv/NmlNpcParam.bcsv
+            /e10617820db06889e1638499478da0de_NCA/1/Bcsv/AITag.bcsv
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r native-input/Scripts/requirements-media.txt lz4==4.4.4 capstone==5.0.6
+      - name: Reproduce pinned source and verify output hashes
+        run: |
+          cmp Scripts/native-preference/acnh303_style_metadata.py native-input/Scripts/acnh303_style_metadata.py
+          cmp Scripts/native-preference/acnh303_aitag_metadata.py native-input/Scripts/acnh303_aitag_metadata.py
+          python native-input/Scripts/acnh303_style_metadata.py --root native-input --out "$RUNNER_TEMP/preference/style"
+          python native-input/Scripts/acnh303_aitag_metadata.py --root native-input --style "$RUNNER_TEMP/preference/style/style_metadata.sqlite3" --out "$RUNNER_TEMP/preference/aitag"
+          python - <<'PY'
+          import hashlib,json,os,sqlite3
+          from pathlib import Path
+          p=Path(os.environ["RUNNER_TEMP"])/"preference"
+          expected={"style":"8e206c63ecd7f0ba2bd7e1887737d092a4565c82d6c01617733f73417cb5b9a6","aitag":"06590c1d03e063d2d3b72381f612fec15ca7c1a63f8b0c3eae89f12e154a13b8"}
+          for domain in expected:
+              m=json.loads((p/domain/"manifest.json").read_text())
+              for name,digest in m["artifacts"].items():
+                  assert hashlib.sha256((p/domain/name).read_bytes()).hexdigest()==digest,name
+                  assert (p/domain/name).stat().st_size<95*1024*1024,name
+              name="style_metadata.sqlite3" if domain=="style" else "aitag_metadata.sqlite3"
+              with sqlite3.connect(p/domain/name) as db:
+                  assert db.execute("PRAGMA integrity_check").fetchone()[0]=="ok"
+              # SQLite layout may vary with library versions. Verify stable CSV bytes
+              # against upstream CI; keep actual DB hash in the manifest.
+              if domain=="style":
+                  assert m["artifacts"]["item_style.csv"]=="433cdb41152920f9f7af93e29a0eeb4d70aefb2f429a641e63919e778854e97f"
+                  assert m["tables"]["item_style"]["rows"]==11178
+              else:
+                  assert m["artifacts"]["item_aitag_rank.csv"]=="403ca9c8e0b7b7787192b225c16930171ba1fe2a34b8f2f06b1c91aa97e39997"
+                  assert m["tables"]["item_aitag_rank"]["rows"]==570078
+                  assert m["rank_distribution"]=={"S":197,"A":1612,"B":1311,"C":33,"None":566925}
+              print(domain,"SQLite exact match",m["artifacts"][name]==expected[domain])
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-style-aitag-metadata
+          path: ${{ runner.temp }}/preference/
+      - name: Publish verified output to resource branch
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if git ls-remote --exit-code --heads origin resource/preference-3.0.3; then
+            git fetch --depth=1 origin resource/preference-3.0.3
+            git switch -c resource/preference-3.0.3 FETCH_HEAD
+          else
+            git switch -c resource/preference-3.0.3
+          fi
+          mkdir -p derived/studio/3.0.3/preference
+          cp -a "$RUNNER_TEMP/preference/." derived/studio/3.0.3/preference/
+          git add -- derived/studio/3.0.3/preference
+          if ! git diff --cached --quiet; then
+            git commit -m 'Archive verified native style and AITag CSV JSON SQLite'
+            git push origin HEAD:refs/heads/resource/preference-3.0.3
+          fi
