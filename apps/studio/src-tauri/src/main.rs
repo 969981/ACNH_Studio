@@ -18,7 +18,8 @@ async fn catalog_open(app:AppHandle,state:State<'_,StudioState>,root:String)->Co
     let state=state.0.clone();
     tauri::async_runtime::spawn_blocking(move||{
         let session=Arc::new(Session::open(&PathBuf::from(root),&cache).map_err(err)?);
-        let summary=session.query("/v1/catalog",&Query::default()).map_err(err)?;
+        let mut summary=session.query("/v1/catalog",&Query::default()).map_err(err)?;
+        summary["thumbnail_coverage"]=session.thumbnail_coverage().map_err(err)?;
         *state.lock().map_err(err)?=Some(session);
         Ok(summary)
     }).await.map_err(err)?

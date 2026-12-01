@@ -42,6 +42,27 @@ impl Session {
         }
         Ok(Self{root,catalog,item_thumbs,npc_thumbs})
     }
+    pub fn thumbnail_coverage(&self)->Result<Value>{
+        let count=self.catalog.query("/v1/catalog",&Query::default())?;
+        let items=count["counts"]["item_metadata"].as_u64().ok_or("item total")?;
+        let npcs=count["counts"]["npc_npc_identity"].as_u64().ok_or("NPC total")?;
+        let mut native=0u64;let mut derived=0u64;let mut candidate=0u64;
+        for v in self.item_thumbs.values(){
+            match v["evidence"].as_str(){
+                Some("native_layout")=>native+=1,
+                Some("derived_blender_preview")=>derived+=1,
+                Some("exact_stem_candidate_not_native_binding")=>candidate+=1,
+                _=>return Err("unexpected thumbnail evidence".into())
+            }
+        }
+        let mapped=native+derived+candidate;
+        let npc_mapped=self.npc_thumbs.len() as u64;
+        if mapped>items||npc_mapped>npcs||self.npc_thumbs.values().any(|v|v["evidence"]!="npc_exact"){return Err("invalid thumbnail coverage".into());}
+        Ok(serde_json::json!({"items":{"total":items,"mapped":mapped,"missing":items-mapped,
+            "native_layout":native,"derived_blender_preview":derived,"exact_stem_candidate_not_native_binding":candidate},
+            "npcs":{"total":npcs,"mapped":npc_mapped,"missing":npcs-npc_mapped,"npc_exact":npc_mapped},
+            "scope":"catalog association coverage only; not all local file bytes verified"}))
+    }
     pub fn browser_page(&self,route:&str,q:&Query)->Result<Value>{
         if !matches!(route,"/v1/items"|"/v1/npcs"|"/v1/recipes"){return Err("invalid browser list route".into());}
         let mut result=self.catalog.query(route,q)?;
@@ -129,7 +150,10 @@ mod tests {
             assert_eq!(s.catalog.verified_image_digest(thumb["path"].as_str().unwrap()).unwrap(),thumb["sha256"].as_str().unwrap());
         }
         assert!(s.browser_page("/v1/catalog",&Query::default()).is_err());
-        println!("STUDIO_THUMBNAILS items={} npcs={}",s.item_thumbs.len(),s.npc_thumbs.len());
+        let coverage=s.thumbnail_coverage().unwrap();
+        assert_eq!(coverage["items"]["mapped"],s.item_thumbs.len() as u64);
+        assert_eq!(coverage["npcs"]["mapped"],s.npc_thumbs.len() as u64);
+        println!("STUDIO_THUMBNAIL_COVERAGE {}",coverage);
         assert!(s.image("assets/images/../../README.md").is_err());
         assert!(s.image("assets/images/unverified-nonexistent.png").is_err());
         let second=Session::open(&root,cache.path()).unwrap();

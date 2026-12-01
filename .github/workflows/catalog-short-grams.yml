@@ -1,0 +1,35 @@
+name: Catalog short keyword benchmark
+on:
+  pull_request:
+    paths: ['Scripts/benchmark_catalog_short_grams.py', '.github/workflows/catalog-short-grams.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      PYTHONUTF8: '1'
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            Scripts
+            derived/studio/3.0.3/final-release
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install zstandard==0.25.0
+      - run: python Scripts/benchmark_catalog_short_grams.py --repeat 7 --output benchmark/catalog-short-grams.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: catalog-short-grams-${{ matrix.os }}
+          path: benchmark/
+          if-no-files-found: warn
