@@ -72,3 +72,13 @@
 [重放 CI](../.github/workflows/native-variant-replay.yml) 固定上游提交并按既有 sparse checkout 范围及 Python 构建顺序重建 Capability V1.4→V1.8、改造原生域及 Variant V1.0.1→V1.1.4。此轮不重复历史 C#/TS SDK 测试。独立 [验证器](../Scripts/validate_native_variant_replay.py) 检查两份数据库 integrity/foreign_key、清单 SHA256、11178 道具与 1306 改造参数、变体父项 item_id/remake_id 精确关联、SKU 与运行时标志未被提升；记录与历史已接受数据库 SHA256 的字节等价性，差异不自动视为语义等价。
 
 输出保留两份原始约束数据库、相关清单和 replay 报告；尚未并入 Studio 单文件联合 SQLite，家具几何及摆放另行验收。
+
+## 全量重解码与统一资源库发布门禁
+
+[[06-Image-Conversion]] · [[07-Database-Exports]] · [[09-Verification]]
+
+[32 分片重解码](../.github/workflows/fresh-image-audit.yml) 固定 original eccd218 与 converted c8f2d1d，按原版路径集合确定性分片，使用已校验 SHA256 的 nintoolbox v1.2。每个分片从空 cache 开始，保留原版 SHA256、BNTX SHA256、BRTI 名、PNG 字节及 RGBA 像素哈希，并与历史证据比较；报告区分 byte_equal、pixel_equal、pixel_difference、no_exact_historical_evidence、failed。非等价图片留作 review-images，不覆盖既有 PNG；全量覆盖且全部等价才通过新门禁。各分片内部允许对相同 BNTX 去重。历史同步与新解码验收严格区分。
+
+[统一 SQLite](../Scripts/build_unified_resource.py) 从已验收 Item/NPC 构建器及固定 upstream V1.8/V1.1.4 重放数据库生成查询库。校验所有道具行 SHA256 与变体父项 Item ID/RemakeID，保留原版数据库和清单。历史图片关联以源路径、SHA256、BRTI 名、PNG SHA256、历史报告为证据，variant layout 还须与归档 Git Blob 相同；未纳入归档范围的模型/纹理或不一致路径分别保留状态。该关联仅证明静态资源证据，不证明运行时选择器或 SKU。
+
+合并前检查完整归档审计、全量重解码及统一 SQLite CI；不因 Git mergeable=true 就将候选标记为已发布。统一库中带 cap_/variant_/npc_ 前缀的表为查询快照，原始完整约束数据库独立保留，联合库关键 ID 重新建索引。当前尚不包括家具几何及房间布局的完整联合数据。
