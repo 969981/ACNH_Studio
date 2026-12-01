@@ -27,3 +27,8 @@ jobs:
       - run: cargo test --manifest-path crates/catalog-core/Cargo.toml
       - run: cargo build --manifest-path crates/catalog-core/Cargo.toml
       - run: python Scripts/check_catalog_parity.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: catalog-core-lock-${{ matrix.os }}
+          path: crates/catalog-core/Cargo.lock
+          if-no-files-found: error

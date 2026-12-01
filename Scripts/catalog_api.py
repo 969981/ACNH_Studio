@@ -61,7 +61,7 @@ class Catalog:
         locale=param("locale","CNzh")
         if locale not in LOCALES:raise QueryError("unsupported locale")
         q=param("q").strip()
-        if len(q)>128:raise QueryError("query too long")
+        if len(q)>128 or len(param("kind"))>128:raise QueryError("query too long")
         try:limit,offset=int(param("limit","50")),int(param("offset","0"))
         except ValueError:raise QueryError("invalid pagination")
         if not 1<=limit<=200 or not 0<=offset<=1000000:raise QueryError("pagination out of range")
@@ -72,7 +72,7 @@ class Catalog:
                 count=db.execute("SELECT count(*) FROM ("+sql+")",args).fetchone()[0]
                 return {"total":count,"limit":limit,"offset":offset,"items":rows("SELECT * FROM ("+sql+") ORDER BY "+order+" LIMIT ? OFFSET ?",(*args,limit,offset))}
             if path=="/v1/catalog":
-                return {"version":"1.3","game_version":"3.0.3","locales":LOCALES,
+                return {"version":"1.3","game_version":"3.0.3","locales":list(LOCALES),
                         "counts":{t:db.execute("SELECT count(*) FROM "+t).fetchone()[0] for t in
                           ("item_metadata","npc_npc_identity","recipe","fresh_image_source","variant_variant_candidate","extra_png_reference")},
                         "scope":{k:self.manifest[k] for k in ("static_catalog_scope_gate","native_composite_icon_gate","geometry_and_rooms_verified","runtime_verified","publication_ready")}}

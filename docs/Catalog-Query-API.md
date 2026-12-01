@@ -16,3 +16,7 @@ CI runs against the actual pinned V1.3 SQLite on Windows and Linux. No full data
 ## Rust query core
 
 `crates/catalog-core` is a transport-independent Rust library with a small JSON CLI. It opens the same decompressed verified SQLite read-only. `Scripts/check_catalog_parity.py` runs 24 real database queries comparing Python and Rust JSON results, including all 14 locales and both special preview variants. OpenAPI 3.1 route and pagination definitions are in `api/catalog.openapi.json`; response objects are intentionally extensible. No Tauri executable or production HTTP server yet. Cargo lockfile generation and full CI remain required.
+
+## Round 3
+
+The first Rust build passed on Windows/Linux; parity initially failed because the in-process Python catalog returned a tuple of locales while the Rust JSON result was an array. Normalize API values to JSON types and compare wire JSON. Batch CLI verifies the database once and serves NDJSON requests, avoiding per-query rehash/process startup. The expanded parity suite checks 29 valid cases and five rejected cases, reports precise nested differences and separates timing scopes. CI exports Cargo.lock for later pinning.

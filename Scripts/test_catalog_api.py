@@ -20,6 +20,8 @@ class CatalogTest(unittest.TestCase):
     def test_counts(self):
         c=self.query("/v1/catalog")
         self.assertEqual(c["counts"],{"item_metadata":11178,"npc_npc_identity":489,"recipe":924,"fresh_image_source":32626,"variant_variant_candidate":13056,"extra_png_reference":56})
+        self.assertIsInstance(c["locales"],list)
+        self.assertEqual(len(c["locales"]),14)
         self.assertFalse(c["scope"]["runtime_verified"])
         self.assertFalse(c["scope"]["geometry_and_rooms_verified"])
     def test_item_paging(self):
@@ -45,7 +47,7 @@ class CatalogTest(unittest.TestCase):
         d=self.query("/v1/recipes/"+str(r["items"][0]["recipe_id"]))
         self.assertEqual(len(d["materials"]),d["recipe"]["material_slot_count"])
     def test_invalid(self):
-        for p in ({"limit":201},{"offset":-1},{"locale":"XX"},{"q":"x"*129},{"unknown":1}):
+        for p in ({"limit":201},{"offset":-1},{"locale":"XX"},{"q":"x"*129},{"unknown":1},{"kind":"x"*129}):
             with self.assertRaises(QueryError):self.query("/v1/items",**p)
         self.assertEqual(self.query("/v1/items",q="' OR 1=1 --")["total"],0)
         with self.assertRaises(NotFound):self.query("/v1/items/99999999")
