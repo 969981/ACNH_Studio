@@ -1,7 +1,7 @@
 name: Final thumbnail gap evidence
 on:
   pull_request:
-    paths: ['Scripts/audit_final_thumbnail_gaps.py','.github/workflows/final-thumbnail-gaps.yml']
+    paths: ['Scripts/audit_final_thumbnail_gaps.py','Scripts/audit_final_ftr_npc_outfits.py','.github/workflows/final-thumbnail-gaps.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,8 +23,11 @@ jobs:
       - run: python Scripts/audit_photo_icon_provenance.py --output audit/photos.json
       - run: python Scripts/audit_clothing_texture_pairs.py --audit audit/photos.json --output audit/pairs.json
       - run: python Scripts/audit_final_thumbnail_gaps.py --baseline audit/baseline.json --photos audit/photos.json --pairs audit/pairs.json --output audit/final-gaps.json
+      - run: python Scripts/audit_final_ftr_npc_outfits.py --gaps audit/final-gaps.json --output audit/ftr-npc-outfits.json
       - uses: actions/upload-artifact@v4
         with:
           name: final-thumbnail-gaps
-          path: audit/final-gaps.json
+          path: |
+            audit/final-gaps.json
+            audit/ftr-npc-outfits.json
           if-no-files-found: error
