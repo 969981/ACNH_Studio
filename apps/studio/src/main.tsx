@@ -93,6 +93,32 @@ function StaticPreview({itemId}:{itemId:number}){
   </section>;
 }
 
+function ClothingTextures({itemId}:{itemId:number}){
+  const [images,setImages]=useState<Row[]>([]);
+  const [family,setFamily]=useState("FtrIcon");
+  const [error,setError]=useState(false);
+  useEffect(()=>{
+    let active=true;
+    setImages([]);setFamily("FtrIcon");setError(false);
+    invoke<Row[]>("catalog_clothing_textures",{itemId}).then(rows=>{if(active)setImages(rows);})
+      .catch(()=>{if(active)setError(true);});
+    return()=>{active=false;};
+  },[itemId]);
+  if(error)return <p className="muted">双资源族证据查询不可用。</p>;
+  if(!images.length)return null;
+  const selected=images.find(v=>v.family===family);
+  return <section aria-label="服装双资源族">
+    <h3>原版服装图标资源</h3>
+    <p className="notice">Studio 按资源族显式选择，不代表游戏运行时选图规则。</p>
+    <label htmlFor="clothing-family-select">资源族</label>
+    <select id="clothing-family-select" value={family} onChange={e=>setFamily(e.target.value)}>
+      {images.map(v=><option key={str(v.family)} value={str(v.family)}>{str(v.family)} · {str(v.width)} × {str(v.height)}</option>)}
+    </select>
+    <ImageView path={str(selected?.path,"")}/>
+    <p className="muted">{str(selected?.native_name)} · {str(selected?.family)}</p>
+  </section>;
+}
+
 function Detail({ tab, data, locale }: { tab: Tab; data: Row; locale: string }) {
   const images = tab === "items" ? records(data.variants).filter(v => typeof v.path === "string") : records(data.images).filter(v => v.status === "exact");
   const [index, setIndex] = useState(0);
@@ -117,7 +143,7 @@ function Detail({ tab, data, locale }: { tab: Tab; data: Row; locale: string }) 
         {selected?.kind === "derived_blender_preview" && <p className="notice">Blender 派生预览，不是已验证的原版复合图标。</p>}
       </>}
     </>}
-    {tab==="items" && typeof base.item_id==="number" && <StaticPreview key={base.item_id} itemId={base.item_id}/>}
+    {tab==="items" && typeof base.item_id==="number" && <><StaticPreview key={base.item_id} itemId={base.item_id}/><ClothingTextures key={base.item_id} itemId={base.item_id}/></>}
     <dl>{Object.entries(base).filter(([k,v]) => k !== "data" && v !== null && typeof v !== "object").map(([k,v]) => <div key={k}><dt>{k}</dt><dd>{str(v)}</dd></div>)}</dl>
     {tab === "items" && <dl>{["original_kind","base_kind","width_tiles","depth_or_height_tiles"].map(k => <div key={k}><dt>{k}</dt><dd>{str(meta[k])}</dd></div>)}</dl>}
     {tab === "recipes" && <section><h3>材料</h3>{records(data.materials).map((m,i) => <div className="material" key={i}><span>{str(m.name, str(m.item_id))}</span><b>× {str(m.quantity)}</b></div>)}</section>}
