@@ -1,0 +1,10 @@
+﻿va｜原版指令地址,instruction｜原版反汇编指令,raw_hex｜原版指令字节,evidence｜证据等级
+0x1a76ee4,"mov w24, #0x5f24",98e48b52,original_nso_opcode
+0x1a76ee8,"movk w24, #0x164a, lsl #16",58c9a272,original_nso_opcode
+0x1a76f84,"cmp w10, w24",5f01186b,original_nso_opcode
+0x1a76fcc,"ldr w25, [x8]",190140b9,original_nso_opcode
+0x1a778e4,"ldr x10, [x10, #0x100]",4a8140f9,original_nso_opcode
+0x1a778f0,"ldr w11, [x10]",4b0140b9,original_nso_opcode
+0x1a778fc,"ldur w8, [x29, #-0xc]",a8435fb8,original_nso_opcode
+0x1a77900,"ldr x10, [x10, #8]",4a0540f9,original_nso_opcode
+0x1a77904,"strh w8, [x10, w9, sxtw #1]",48d92978,original_nso_opcode
