@@ -42,6 +42,11 @@ async fn catalog_browser_page(state:State<'_,StudioState>,route:String,query:Que
     tauri::async_runtime::spawn_blocking(move||session.browser_page(&route,&query).map_err(err)).await.map_err(err)?
 }
 #[tauri::command]
+async fn catalog_static_preview(state:State<'_,StudioState>,item_id:i64)->CommandResult<Vec<Value>>{
+    let session=current(&state)?;
+    tauri::async_runtime::spawn_blocking(move||session.static_preview(item_id).map_err(err)).await.map_err(err)?
+}
+#[tauri::command]
 async fn catalog_image(state:State<'_,StudioState>,path:String)->CommandResult<String>{
     let session=current(&state)?;
     tauri::async_runtime::spawn_blocking(move||session.image(&path).map_err(err)).await.map_err(err)?
@@ -62,6 +67,6 @@ fn smoke_finish(app:AppHandle,passed:bool,message:String)->CommandResult<()>{
 }
 fn main(){
     tauri::Builder::default().manage(StudioState::default())
-        .invoke_handler(tauri::generate_handler![catalog_open,catalog_search_status,catalog_query,catalog_browser_page,catalog_image,smoke_root,smoke_finish])
+        .invoke_handler(tauri::generate_handler![catalog_open,catalog_search_status,catalog_query,catalog_browser_page,catalog_static_preview,catalog_image,smoke_root,smoke_finish])
         .run(tauri::generate_context!()).expect("ACNH Studio failed to start");
 }
