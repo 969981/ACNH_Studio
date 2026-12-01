@@ -18,6 +18,14 @@ def preview_fixture():
         subprocess.run([sys.executable,str(ROOT/"Scripts/audit_photo_icon_provenance.py"),
                         "--output",str(report)],cwd=ROOT,check=True)
         audit=json.loads(report.read_text("utf-8"))
+        def run(script,*args):
+            subprocess.run([sys.executable,str(ROOT/"Scripts"/script),*map(str,args)],cwd=ROOT,check=True)
+        baseline=Path(td)/"baseline.json";pairs=Path(td)/"pairs.json";gaps=Path(td)/"gaps.json";outfits=Path(td)/"outfits.json"
+        run("audit_catalog_thumbnail_gaps.py","--output",baseline)
+        run("audit_clothing_texture_pairs.py","--audit",report,"--output",pairs)
+        run("audit_final_thumbnail_gaps.py","--baseline",baseline,"--photos",report,"--pairs",pairs,"--output",gaps)
+        run("audit_final_ftr_npc_outfits.py","--gaps",gaps,"--output",outfits)
+        remake_records=json.loads(outfits.read_text("utf-8"))["ftr_records"]
     photos=defaultdict(list)
     unique={}
     for slot in audit["photo_slot_evidence"]:
@@ -85,7 +93,18 @@ def preview_fixture():
         raise RuntimeError("no committed digest-verified dual-family PNG pair")
     if photo_id is None or unique_id is None:
         raise RuntimeError("no committed, digest-verified photo/unique fixture bytes available")
-    fixture={"photo_id":photo_id,"unique_id":unique_id,"ambiguous_id":ambiguous_id}
+    remake_id=None
+    for row in sorted(remake_records,key=lambda r:r["item"]["item_id"]):
+        if row["classification"]!="single_remake_0_0_candidate":continue
+        selected=[v for v in row["candidates"] if v["remake_body"]==0 and v["remake_fabric"]==0]
+        if len(selected)!=1:continue
+        candidate=selected[0]
+        im=candidate["image"]
+        data=read_verified(im,[h["png_path"] for h in candidate["historical_exact_png"]])
+        if data is not None:
+            publish(im,data);remake_id=row["item"]["item_id"];break
+    if remake_id is None:raise RuntimeError("no committed digest-verified remake-zero PNG")
+    fixture={"photo_id":photo_id,"unique_id":unique_id,"ambiguous_id":ambiguous_id,"remake_id":remake_id}
     print("STATIC_PREVIEW_SMOKE_FIXTURE",json.dumps(fixture),flush=True)
     return fixture
 
