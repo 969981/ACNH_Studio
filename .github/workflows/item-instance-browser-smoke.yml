@@ -1,0 +1,27 @@
+name: Instance editor browser UI smoke
+on:
+  push:
+    branches: [feat/item-instance-core-v1, main]
+    paths: ['apps/instance-editor/frontend/**','crates/catalog-core/data/common_remake.json','Scripts/test_instance_editor_browser.mjs','.github/workflows/item-instance-browser-smoke.yml']
+  pull_request:
+    paths: ['apps/instance-editor/frontend/**','crates/catalog-core/data/common_remake.json','Scripts/test_instance_editor_browser.mjs','.github/workflows/item-instance-browser-smoke.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  chromium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            apps/instance-editor/frontend
+            crates/catalog-core/data
+            Scripts
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright@1.52.0
+      - run: npx playwright install --with-deps chromium
+      - run: node Scripts/test_instance_editor_browser.mjs
