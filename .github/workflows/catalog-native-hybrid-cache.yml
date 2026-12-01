@@ -1,0 +1,36 @@
+name: Native hybrid cache parity
+on:
+  pull_request:
+    paths: ['crates/catalog-core/**', 'Scripts/check_native_hybrid_cache.py', '.github/workflows/catalog-native-hybrid-cache.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cache:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            Scripts
+            crates/catalog-core
+            derived/studio/3.0.3/final-release
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install zstandard==0.25.0
+      - run: cargo build --release --locked --manifest-path crates/catalog-core/Cargo.toml
+      - run: python Scripts/check_native_hybrid_cache.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-hybrid-cache-${{ matrix.os }}
+          path: benchmark/
+          if-no-files-found: warn
