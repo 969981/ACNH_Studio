@@ -1,7 +1,7 @@
 name: Static preview evidence SQLite
 on:
   pull_request:
-    paths: ['Scripts/build_static_preview_evidence.py','Scripts/test_static_preview_evidence.py','Scripts/audit_photo_icon_provenance.py','crates/catalog-core/**','.github/workflows/static-preview-evidence.yml']
+    paths: ['Scripts/build_static_preview_evidence.py','Scripts/audit_ambiguous_texture_sources.py','Scripts/test_static_preview_evidence.py','Scripts/audit_photo_icon_provenance.py','crates/catalog-core/**','.github/workflows/static-preview-evidence.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,6 +23,8 @@ jobs:
       - run: python -m unittest discover -s Scripts -p test_static_preview_evidence.py
       - run: python Scripts/audit_photo_icon_provenance.py --output audit/photo-icon-provenance.json
       - run: python Scripts/build_static_preview_evidence.py --audit audit/photo-icon-provenance.json --output audit/static-preview-evidence.sqlite3
+      - name: Classify all 606 ambiguous textures without promotion
+        run: python Scripts/audit_ambiguous_texture_sources.py --audit audit/photo-icon-provenance.json --output audit/ambiguous-texture-sources.json
       - name: Compare every Rust preview record to independent Python SQLite
         env:
           ACNH_STATIC_PREVIEW_DB: audit/static-preview-evidence.sqlite3
