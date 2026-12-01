@@ -2,9 +2,9 @@ name: CSharp ItemInstanceCore pinned Python parity
 on:
   push:
     branches: [feat/item-instance-core-v1, main]
-    paths: ['dotnet/**', 'Scripts/build_instance_parity_vectors.py', '.github/workflows/item-instance-csharp-parity.yml']
+    paths: ['dotnet/**', 'Scripts/build_instance_parity_vectors.py', 'Scripts/restore_instance_candidate.py', 'Scripts/query_item_instance.py', 'Scripts/test_query_item_instance.py', 'Scripts/catalog_api.py', '.github/workflows/item-instance-csharp-parity.yml']
   pull_request:
-    paths: ['dotnet/**', 'Scripts/build_instance_parity_vectors.py', '.github/workflows/item-instance-csharp-parity.yml']
+    paths: ['dotnet/**', 'Scripts/build_instance_parity_vectors.py', 'Scripts/restore_instance_candidate.py', 'Scripts/query_item_instance.py', 'Scripts/test_query_item_instance.py', 'Scripts/catalog_api.py', '.github/workflows/item-instance-csharp-parity.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -30,3 +30,11 @@ jobs:
       - run: python Scripts/build_instance_parity_vectors.py --out vectors
       - run: dotnet build dotnet/ItemInstanceParity/ItemInstanceParity.csproj -c Release
       - run: dotnet run --no-build -c Release --project dotnet/ItemInstanceParity/ItemInstanceParity.csproj -- vectors/vectors.ndjson
+      - run: python -m pip install zstandard==0.25.0
+      - run: python Scripts/restore_instance_candidate.py
+      - run: dotnet run -c Release --project dotnet/ItemInstanceCatalogParity/ItemInstanceCatalogParity.csproj -- instance-candidate/unified-v1.4-instance.sqlite3 instance-candidate/instance-release-manifest.json
+      - run: python Scripts/test_query_item_instance.py -v
+        env:
+          ACNH_INSTANCE_DB: ${{ github.workspace }}/instance-candidate/unified-v1.4-instance.sqlite3
+          ACNH_INSTANCE_MANIFEST: ${{ github.workspace }}/instance-candidate/instance-release-manifest.json
+          ACNH_REQUIRE_INSTANCE_CANDIDATE: '1'
