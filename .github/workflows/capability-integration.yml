@@ -1,0 +1,35 @@
+name: Capability integration database
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'Scripts/build_capability_integration.py'
+      - 'Scripts/build_item_integration.py'
+      - '.github/workflows/capability-integration.yml'
+permissions:
+  contents: read
+jobs:
+  capability-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install zstandard
+      - name: Fetch pinned inputs
+        run: |
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --depth=1 --filter=blob:none origin +refs/heads/main:refs/remotes/origin/main
+          for branch in acnh-3.0.3 metadata-3.0.3 itemparam-named-3.0.3 rebuilt-3.0.3 converted-3.0.3; do
+            git fetch --depth=1 --filter=blob:none origin "+refs/heads/resource/$branch:refs/remotes/origin/resource/$branch"
+          done
+      - run: python Scripts/acnh303_item_capability_core.py --selftest
+      - run: python Scripts/build_capability_integration.py --output audit
+      - uses: actions/upload-artifact@v4
+        with:
+          name: capability-integration
+          path: audit/
+          if-no-files-found: error
