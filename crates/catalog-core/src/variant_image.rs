@@ -13,7 +13,7 @@ pub struct VariantPng {
     pub native_icon_verified:bool,
     pub bytes:Vec<u8>,
 }
-fn read_verified_png(root:&Path,relative:&str,expected:&str)->Result<Vec<u8>>{
+pub(crate) fn read_verified_png(root:&Path,relative:&str,expected:&str)->Result<Vec<u8>>{
     let p=Path::new(relative);
     if relative.is_empty() || relative.contains('\\') || relative.contains(':') ||
         p.components().any(|c|!matches!(c,Component::Normal(_))){

@@ -3,6 +3,27 @@ use crate::{Result,LOCALES,instance_catalog::InstanceCatalog,instance_preview::{
 use serde_json::{Value,json};
 use std::sync::OnceLock;
 const SOURCE:&str=include_str!("../data/common_remake.json");
+const TEXTURES:&str=include_str!("../data/common_fabric_textures.json");
+fn textures()->&'static Value{
+    static DATA:OnceLock<Value>=OnceLock::new();
+    DATA.get_or_init(||serde_json::from_str(TEXTURES).expect("checked embedded texture evidence"))
+}
+#[derive(Debug,serde::Serialize)]
+pub struct CommonFabricPng {
+    pub pattern_id:u16, pub resource_name:String, pub sha256:String, pub native_name:String,
+    pub bytes:Vec<u8>,
+}
+pub fn common_fabric_png(root:&std::path::Path,index:u16)->Result<CommonFabricPng>{
+    let row=textures()["rows"].get(index as usize).ok_or("unknown common pattern ID")?;
+    let pattern=data()["patterns"].get(index as usize).ok_or("unknown common pattern ID")?;
+    if row["pattern_id"]!=index || pattern["pattern_id"]!=index || row["resource_name"]!=pattern["resource_name"]{
+        return Err("common pattern texture identity mismatch".into());
+    }
+    let path=row["path"].as_str().ok_or("missing PNG path")?;
+    let sha=row["sha256"].as_str().ok_or("missing PNG digest")?;
+    let bytes=crate::variant_image::read_verified_png(root,path,sha)?;
+    Ok(CommonFabricPng{pattern_id:index,resource_name:row["resource_name"].as_str().ok_or("missing resource name")?.into(),sha256:sha.into(),native_name:row["native_name"].as_str().ok_or("missing native texture name")?.into(),bytes})
+}
 fn data()->&'static Value{
     static DATA:OnceLock<Value>=OnceLock::new();
     DATA.get_or_init(||serde_json::from_str(SOURCE).expect("checked embedded common remake data"))
@@ -18,7 +39,7 @@ pub fn common_remake(locale:&str)->Result<Value>{
         let found=local.iter().find(|r|r["member"]=="Remake/STR_Remake_CmnFabricCategory.msbt"&&r["label"]==label&&r["malformed_controls"]==0);
         json!({"category_id":id,"label":c["label"],"name":found.map(|r|&r["text_plain"]),"name_evidence":found.map(|r|&r["label"])})
     }).collect::<Vec<_>>();
-    Ok(json!({"source_commit":d["source_commit"],"locale":locale,"patterns":d["patterns"],"categories":categories,"colors":d["colors"],"shared_texts":local,"runtime_verified":false,"texture_verified":false}))
+    Ok(json!({"source_commit":d["source_commit"],"locale":locale,"patterns":d["patterns"],"categories":categories,"colors":d["colors"],"shared_texts":local,"runtime_verified":false,"texture_verified":true,"texture_archive_commit":textures()["archive_commit"],"texture_kind":"original_raw_texture","material_render_verified":false}))
 }
 /// Common pattern selector intentionally requires a real catalog index (0..219),
 /// unlike the raw mode-1 codec, which preserves its wider native setter domain.
@@ -46,6 +67,15 @@ mod tests{
             assert_eq!(v["shared_texts"].as_array().unwrap().len(),107);
         }
         assert!(common_remake("xx").is_err());
+        let rows=textures()["rows"].as_array().unwrap();
+        assert_eq!(rows.len(),220);
+        for (i,r) in rows.iter().enumerate(){
+            assert_eq!(r["pattern_id"],i);
+            assert_eq!(r["resource_name"],patterns[i]["resource_name"]);
+            assert_eq!(r["path"],format!("derived/studio/3.0.3/remake-common/textures/{i:03}/bntx_00_texture_000.png"));
+            assert_eq!(r["sha256"].as_str().unwrap().len(),64);
+        }
+        assert!(common_fabric_png(std::path::Path::new("."),220).is_err());
     }
     #[test]
     #[ignore="requires immutable candidate; explicit CI invocation"]

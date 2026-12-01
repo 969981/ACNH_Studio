@@ -1,0 +1,1986 @@
+{
+  "archive_commit": "eee0c10b0f5bc02c858ae6591edb9b85bb7c2af4",
+  "source_commit": "08e203a20befe5536ffc723b33e38b342b5f5b58",
+  "rows": [
+    {
+      "pattern_id": 0,
+      "resource_name": "FtrCmnFabricDotSmall00",
+      "path": "derived/studio/3.0.3/remake-common/textures/000/bntx_00_texture_000.png",
+      "sha256": "bf41a130e27feabdff0b55054e015977e47180803369b0e3dc1a67446047dc58",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 1,
+      "resource_name": "FtrCmnFabricDotSmall01",
+      "path": "derived/studio/3.0.3/remake-common/textures/001/bntx_00_texture_000.png",
+      "sha256": "afd4fbdc10815a5ae73258923bdea22e46600d2a281a46a6a664ae55f0b48efd",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 2,
+      "resource_name": "FtrCmnFabricDotSmall02",
+      "path": "derived/studio/3.0.3/remake-common/textures/002/bntx_00_texture_000.png",
+      "sha256": "a51d84a1e90cb41cead0c0bd3fffd922e1febff18dedccbfafee7265456a2544",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 3,
+      "resource_name": "FtrCmnFabricDotSmall03",
+      "path": "derived/studio/3.0.3/remake-common/textures/003/bntx_00_texture_000.png",
+      "sha256": "dfdeaa3a1d8f8b0ceeca5027cd6058eef45d7d59991c75a3f33e9dd602a5838b",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 4,
+      "resource_name": "FtrCmnFabricDotMedium00",
+      "path": "derived/studio/3.0.3/remake-common/textures/004/bntx_00_texture_000.png",
+      "sha256": "02ec6371a2aadab1a7aad9986fb40f04c76754a6d8c6f0cc947cca85d1be2767",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 5,
+      "resource_name": "FtrCmnFabricDotMedium01",
+      "path": "derived/studio/3.0.3/remake-common/textures/005/bntx_00_texture_000.png",
+      "sha256": "d8f0df9191f193b0f626ffd5b27878ab5c21695df7f289b9560cd1f20474e73a",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 6,
+      "resource_name": "FtrCmnFabricDotMedium02",
+      "path": "derived/studio/3.0.3/remake-common/textures/006/bntx_00_texture_000.png",
+      "sha256": "dbbefd8b9d28b282aff3018917a9e636c42ec20a807b2929c73bfcc3a8d0437a",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 7,
+      "resource_name": "FtrCmnFabricDotMedium03",
+      "path": "derived/studio/3.0.3/remake-common/textures/007/bntx_00_texture_000.png",
+      "sha256": "1bd15dbc76f0eb7dbbe91af238228eefc461fc3ae6fee4048335ac9ec6415fe8",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 8,
+      "resource_name": "FtrCmnFabricDotStar00",
+      "path": "derived/studio/3.0.3/remake-common/textures/008/bntx_00_texture_000.png",
+      "sha256": "062445abb5ffd25d9549a90fcf5f45ff039900107f6d40e10846c83c2aa000a4",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 9,
+      "resource_name": "FtrCmnFabricDotStar01",
+      "path": "derived/studio/3.0.3/remake-common/textures/009/bntx_00_texture_000.png",
+      "sha256": "64c7dbac07c7544f6682764e461debb2f10aa3be91feffc7f462b8a8fc1b68a1",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 10,
+      "resource_name": "FtrCmnFabricDotStar02",
+      "path": "derived/studio/3.0.3/remake-common/textures/010/bntx_00_texture_000.png",
+      "sha256": "c2a55414e71c7557aa247fb2e1f8c0b830f0b14ca7ddaecdedf6d7dab2e8ac13",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 11,
+      "resource_name": "FtrCmnFabricDotStar03",
+      "path": "derived/studio/3.0.3/remake-common/textures/011/bntx_00_texture_000.png",
+      "sha256": "aae53df8f6c85b9a8de887ea8215cf9dcb1452e83c0bfd664321164915a36dce",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 12,
+      "resource_name": "FtrCmnFabricDotRandom00",
+      "path": "derived/studio/3.0.3/remake-common/textures/012/bntx_00_texture_000.png",
+      "sha256": "ade633ee8ae027f7e4e1d9944a144b39f3db9b9ef7604f2a0f379c1969ce334d",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 13,
+      "resource_name": "FtrCmnFabricDotRandom01",
+      "path": "derived/studio/3.0.3/remake-common/textures/013/bntx_00_texture_000.png",
+      "sha256": "2500c5e8dc6a3fea748257ab5e7a34c7725c50f1389cb112f75e94bf489164b1",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 14,
+      "resource_name": "FtrCmnFabricDotRandom02",
+      "path": "derived/studio/3.0.3/remake-common/textures/014/bntx_00_texture_000.png",
+      "sha256": "c8e249897975552f24b33c70dc30d083edac7104ac869a5947ae39effff9f088",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 15,
+      "resource_name": "FtrCmnFabricDotRandom03",
+      "path": "derived/studio/3.0.3/remake-common/textures/015/bntx_00_texture_000.png",
+      "sha256": "4e682bb11159057a9c1d61a5de9bf24d978184894de64b9dab43cafc7fb9102c",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 16,
+      "resource_name": "FtrCmnFabricDotBig00",
+      "path": "derived/studio/3.0.3/remake-common/textures/016/bntx_00_texture_000.png",
+      "sha256": "81cbb1b57c52e999befd8dd2cab9009bc4d1fed53d418949168d54e362d6f8ba",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 17,
+      "resource_name": "FtrCmnFabricDotBig01",
+      "path": "derived/studio/3.0.3/remake-common/textures/017/bntx_00_texture_000.png",
+      "sha256": "8db9a3c88561b24e7fb3725b6bb5aa862761d32cf4cbfe333c51af7a5a35950a",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 18,
+      "resource_name": "FtrCmnFabricDotBig02",
+      "path": "derived/studio/3.0.3/remake-common/textures/018/bntx_00_texture_000.png",
+      "sha256": "c7421e8c4290f67f5d03c39863cd8713cdb738ce9f2713f57eb2e7e6d58cf616",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 19,
+      "resource_name": "FtrCmnFabricDotBig03",
+      "path": "derived/studio/3.0.3/remake-common/textures/019/bntx_00_texture_000.png",
+      "sha256": "abace93d18a290dfc1a18b971180452c4e850b3103773b7abdc146ed8dc7909a",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 20,
+      "resource_name": "FtrCmnFabricStripeSingle00",
+      "path": "derived/studio/3.0.3/remake-common/textures/020/bntx_00_texture_000.png",
+      "sha256": "f398e7b14bfee15b1b0d6ead1fab667d511206d9a708c9389caa39c1ea500622",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 21,
+      "resource_name": "FtrCmnFabricStripeSingle01",
+      "path": "derived/studio/3.0.3/remake-common/textures/021/bntx_00_texture_000.png",
+      "sha256": "cdd351a6fead3e54ae484cd9e7ae4dfdeecec363e3e5afede8854562c1a503cd",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 22,
+      "resource_name": "FtrCmnFabricStripeSingle02",
+      "path": "derived/studio/3.0.3/remake-common/textures/022/bntx_00_texture_000.png",
+      "sha256": "4da18b0abfbeb9e91bc31b5c01da71469f265230591561f941c32ab994c72903",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 23,
+      "resource_name": "FtrCmnFabricStripeSingle03",
+      "path": "derived/studio/3.0.3/remake-common/textures/023/bntx_00_texture_000.png",
+      "sha256": "d8ae216f7f067a65284195bee459657907f4b3838b4082f0cff1abce298f090c",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 24,
+      "resource_name": "FtrCmnFabricStripeSixth00",
+      "path": "derived/studio/3.0.3/remake-common/textures/024/bntx_00_texture_000.png",
+      "sha256": "07387dcefb43d0493c73791614e5cbb0e03298e6192cb80586d6c67e2eec7604",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 25,
+      "resource_name": "FtrCmnFabricStripeSixth01",
+      "path": "derived/studio/3.0.3/remake-common/textures/025/bntx_00_texture_000.png",
+      "sha256": "a5a867adf2e6689fee178980f8276e130f445b52457a9cfb13c763f6482dae27",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 26,
+      "resource_name": "FtrCmnFabricStripeSixth02",
+      "path": "derived/studio/3.0.3/remake-common/textures/026/bntx_00_texture_000.png",
+      "sha256": "5684ae9a42b5c3243438f4a3f37ae21b860972167f94c775403da340f8fb4973",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 27,
+      "resource_name": "FtrCmnFabricStripeSixth03",
+      "path": "derived/studio/3.0.3/remake-common/textures/027/bntx_00_texture_000.png",
+      "sha256": "0335de8cc574ae979a52cc6f51162d7df6367831640cd3bf6829d413fe48229e",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 28,
+      "resource_name": "FtrCmnFabricStripeRainbow00",
+      "path": "derived/studio/3.0.3/remake-common/textures/028/bntx_00_texture_000.png",
+      "sha256": "f86e9769ddccbebaedf3cd057de852fa43e5443adf91ba22c544b67ee6c2dca0",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 29,
+      "resource_name": "FtrCmnFabricStripeRainbow01",
+      "path": "derived/studio/3.0.3/remake-common/textures/029/bntx_00_texture_000.png",
+      "sha256": "2ff020918271ff029d9c06e38fdaccb615b6a220313c456c110b8c124a30b64e",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 30,
+      "resource_name": "FtrCmnFabricStripeRainbow02",
+      "path": "derived/studio/3.0.3/remake-common/textures/030/bntx_00_texture_000.png",
+      "sha256": "642911119a15ce6d7777a8e307f16d495003219c819381f4523d4627809eec19",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 31,
+      "resource_name": "FtrCmnFabricStripeRainbow03",
+      "path": "derived/studio/3.0.3/remake-common/textures/031/bntx_00_texture_000.png",
+      "sha256": "4f1391d850ffab24862506f0027908fc6c91008b2c91edf25749e6b948677842",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 32,
+      "resource_name": "FtrCmnFabricBorderMulti00",
+      "path": "derived/studio/3.0.3/remake-common/textures/032/bntx_00_texture_000.png",
+      "sha256": "6421c7369f6aa387709f4bad9e9352feb7307d4ece204485f3d47e09f2f959bb",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 33,
+      "resource_name": "FtrCmnFabricBorderMulti01",
+      "path": "derived/studio/3.0.3/remake-common/textures/033/bntx_00_texture_000.png",
+      "sha256": "f025e8cd2785db7b7578ee15c476714e188ed819ad9fb142ea90445b51cc4713",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 34,
+      "resource_name": "FtrCmnFabricStripeDiagonal00",
+      "path": "derived/studio/3.0.3/remake-common/textures/034/bntx_00_texture_000.png",
+      "sha256": "e8069ac7757a36c001095b4e12bc3c7381aed1ecac4eda28a28df27c0c064952",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 35,
+      "resource_name": "FtrCmnFabricStripeDiagonal01",
+      "path": "derived/studio/3.0.3/remake-common/textures/035/bntx_00_texture_000.png",
+      "sha256": "c7ceaf8c1e7b774107640c922bd26442d08f4e0588b87088374b65bc42da764d",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 36,
+      "resource_name": "FtrCmnFabricStripeChevron00",
+      "path": "derived/studio/3.0.3/remake-common/textures/036/bntx_00_texture_000.png",
+      "sha256": "c0dac26b202c27d9d5611a85292af65fc5509e4d1066df502d87c6d1f360e038",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 37,
+      "resource_name": "FtrCmnFabricStripeChevron01",
+      "path": "derived/studio/3.0.3/remake-common/textures/037/bntx_00_texture_000.png",
+      "sha256": "8d07842196e6ed421e9a8b25a757c8068ac524aad3084ee75829179f4474b6ab",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 38,
+      "resource_name": "FtrCmnFabricStripeWave00",
+      "path": "derived/studio/3.0.3/remake-common/textures/038/bntx_00_texture_000.png",
+      "sha256": "d6b2ac2d29667a2512c5ca4bc7cb6a9df1c1fb10e1eaf99fc175e091f16c595a",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 39,
+      "resource_name": "FtrCmnFabricStripeWave01",
+      "path": "derived/studio/3.0.3/remake-common/textures/039/bntx_00_texture_000.png",
+      "sha256": "36123d2e7b8cc1486f0b79f2bfbef0e7f90d30119fa4e1bb1c9438d349b5f286",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 40,
+      "resource_name": "FtrCmnFabricCheckGingham00",
+      "path": "derived/studio/3.0.3/remake-common/textures/040/bntx_00_texture_000.png",
+      "sha256": "6a74be6d28ea73ef071fd0ba8bfdeb40b951b3c66904d8c416b30bac86314259",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 41,
+      "resource_name": "FtrCmnFabricCheckGingham01",
+      "path": "derived/studio/3.0.3/remake-common/textures/041/bntx_00_texture_000.png",
+      "sha256": "aab20ecfe4f88bbf5596d5f7f25906115bca32960f92ffa6d60604179c737f02",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 42,
+      "resource_name": "FtrCmnFabricCheckGingham02",
+      "path": "derived/studio/3.0.3/remake-common/textures/042/bntx_00_texture_000.png",
+      "sha256": "e5bd64f77bf089efcbae6d108a8010257ac2db5bb60c6ced48bf676c4131b1d9",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 43,
+      "resource_name": "FtrCmnFabricCheckGingham03",
+      "path": "derived/studio/3.0.3/remake-common/textures/043/bntx_00_texture_000.png",
+      "sha256": "167154bbea063dcc24ee0efc84612aec2832df3004fe5015d12df8f71b197a76",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 44,
+      "resource_name": "FtrCmnFabricCheckBuffalo00",
+      "path": "derived/studio/3.0.3/remake-common/textures/044/bntx_00_texture_000.png",
+      "sha256": "11b278f5b5a9e0dcfe7de52c8392bfd69ce91755016bdddd43edc5b241ebe23d",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 45,
+      "resource_name": "FtrCmnFabricCheckBuffalo01",
+      "path": "derived/studio/3.0.3/remake-common/textures/045/bntx_00_texture_000.png",
+      "sha256": "b157c7df78d062135601bf39492449fd22c98b5f964c61139648cce6d458712c",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 46,
+      "resource_name": "FtrCmnFabricCheckBuffalo02",
+      "path": "derived/studio/3.0.3/remake-common/textures/046/bntx_00_texture_000.png",
+      "sha256": "1f07577e254fb26e8f6845218622eecdab3464da77160b0276034e68381abdda",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 47,
+      "resource_name": "FtrCmnFabricCheckBuffalo03",
+      "path": "derived/studio/3.0.3/remake-common/textures/047/bntx_00_texture_000.png",
+      "sha256": "b20ae9f8ac1fc40b848a1f0e4f48537241c945ce6d9ab0a25fea5b2a22ff4057",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 48,
+      "resource_name": "FtrCmnFabricCheckPunk00",
+      "path": "derived/studio/3.0.3/remake-common/textures/048/bntx_00_texture_000.png",
+      "sha256": "8ef52ad5462407c613cd035bc0ba48c87254fd0077fab807d315ff7b517530c6",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 49,
+      "resource_name": "FtrCmnFabricCheckPunk01",
+      "path": "derived/studio/3.0.3/remake-common/textures/049/bntx_00_texture_000.png",
+      "sha256": "6e25f3c302c11b5d7d218b6e73484b0efdce781fb8b93f77ddf247dbc5cb51b7",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 50,
+      "resource_name": "FtrCmnFabricCheckPunk02",
+      "path": "derived/studio/3.0.3/remake-common/textures/050/bntx_00_texture_000.png",
+      "sha256": "a4a66b5e5548cb1510e2f46d9d93fa69046dc4ac3d1f1917dee30ff479900372",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 51,
+      "resource_name": "FtrCmnFabricCheckPunk03",
+      "path": "derived/studio/3.0.3/remake-common/textures/051/bntx_00_texture_000.png",
+      "sha256": "ba1849b2bc50d578bd12cf9b6ce477dab281e5f5b31ddc707552cef522f9e44a",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 52,
+      "resource_name": "FtrCmnFabricCheckGraph00",
+      "path": "derived/studio/3.0.3/remake-common/textures/052/bntx_00_texture_000.png",
+      "sha256": "7e16ba0a0aba00e190c3f9eba4d9f151b423eb54bcb02e1bfb355e1421e8182c",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 53,
+      "resource_name": "FtrCmnFabricCheckGraph01",
+      "path": "derived/studio/3.0.3/remake-common/textures/053/bntx_00_texture_000.png",
+      "sha256": "0c29c8e9b3bf66774355966e65e3c34d500ff3dc7e6ed0bf0f1ac981f54b3458",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 54,
+      "resource_name": "FtrCmnFabricCheckGraph02",
+      "path": "derived/studio/3.0.3/remake-common/textures/054/bntx_00_texture_000.png",
+      "sha256": "37abe092c4c8a699619e34a636e2a2fc6a906ad14e058982840726668ceab842",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 55,
+      "resource_name": "FtrCmnFabricCheckGraph03",
+      "path": "derived/studio/3.0.3/remake-common/textures/055/bntx_00_texture_000.png",
+      "sha256": "ea3cdb3d50bdbb1d5c288a031291212122eff1369af8d491a768f47245c1d985",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 56,
+      "resource_name": "FtrCmnFabricCheckShirt00",
+      "path": "derived/studio/3.0.3/remake-common/textures/056/bntx_00_texture_000.png",
+      "sha256": "e3b5867318b8dddec53bac256e7ef46f2da337e38eff993de78ef5db17faadba",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 57,
+      "resource_name": "FtrCmnFabricCheckShirt01",
+      "path": "derived/studio/3.0.3/remake-common/textures/057/bntx_00_texture_000.png",
+      "sha256": "9127dfa26d3dc6e243aac9ce4b70c93ba3bddf566913d41d32bca9a828a01547",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 58,
+      "resource_name": "FtrCmnFabricCheckShirt02",
+      "path": "derived/studio/3.0.3/remake-common/textures/058/bntx_00_texture_000.png",
+      "sha256": "a233e79c2cea391399b2e12c7f2bf879cf4157c2c7e4f7d94d84842d3d0c40d1",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 59,
+      "resource_name": "FtrCmnFabricCheckShirt03",
+      "path": "derived/studio/3.0.3/remake-common/textures/059/bntx_00_texture_000.png",
+      "sha256": "c290bc7f19c6578f34e4915c2b3a47ef84b88d1a7eb46a128636f25228b3369a",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 60,
+      "resource_name": "FtrCmnFabricCheckMadras00",
+      "path": "derived/studio/3.0.3/remake-common/textures/060/bntx_00_texture_000.png",
+      "sha256": "e07620c9e2d4bc7bc53081d8641e5f946e2b7b118b8fabb17f8c6114da969982",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 61,
+      "resource_name": "FtrCmnFabricCheckMadras01",
+      "path": "derived/studio/3.0.3/remake-common/textures/061/bntx_00_texture_000.png",
+      "sha256": "a22c2e62f16bc517353b8295f3056b81bf99a5f6d069031f429b22eb6c11c319",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 62,
+      "resource_name": "FtrCmnFabricCheckMadras02",
+      "path": "derived/studio/3.0.3/remake-common/textures/062/bntx_00_texture_000.png",
+      "sha256": "5c5e92190423e2446c23cc78f597b4c1681f3a49e0f4e16c99d14a091848c5da",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 63,
+      "resource_name": "FtrCmnFabricCheckMadras03",
+      "path": "derived/studio/3.0.3/remake-common/textures/063/bntx_00_texture_000.png",
+      "sha256": "85bc28a7972b93c9eecb6c10818df50c21579dc9fb62f4686e58238813af8cb6",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 64,
+      "resource_name": "FtrCmnFabricCheckDiagonal00",
+      "path": "derived/studio/3.0.3/remake-common/textures/064/bntx_00_texture_000.png",
+      "sha256": "96361373900f8e68086e50c03fafe9c19365d79013069f21f78e08f5b642a8a2",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 65,
+      "resource_name": "FtrCmnFabricCheckDiagonal01",
+      "path": "derived/studio/3.0.3/remake-common/textures/065/bntx_00_texture_000.png",
+      "sha256": "660371d4085e9bf871611331615f812932610d5931e74043c14f8eddb3555f80",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 66,
+      "resource_name": "FtrCmnFabricCheckTartan00",
+      "path": "derived/studio/3.0.3/remake-common/textures/066/bntx_00_texture_000.png",
+      "sha256": "da088d8b0a5a7cccfe4b214d5dc10c83468f55b1d1979b17a81c0ecfc27e3f97",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 67,
+      "resource_name": "FtrCmnFabricCheckTartan01",
+      "path": "derived/studio/3.0.3/remake-common/textures/067/bntx_00_texture_000.png",
+      "sha256": "ea1a3a5255443885ed0864915afa2175ff94cff28783a4c6467e7448f3d0180d",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 68,
+      "resource_name": "FtrCmnFabricDamond00",
+      "path": "derived/studio/3.0.3/remake-common/textures/068/bntx_00_texture_000.png",
+      "sha256": "6a10e0c170194e2d4b3d2e4467e530b4720f42ec07830192ae416c2cfd95f49d",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 69,
+      "resource_name": "FtrCmnFabricDamond01",
+      "path": "derived/studio/3.0.3/remake-common/textures/069/bntx_00_texture_000.png",
+      "sha256": "1f0a815bdf297be628cb165629b093ab5f0c93908b0e2230989260c138aeb028",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 70,
+      "resource_name": "FtrCmnFabricArgyle00",
+      "path": "derived/studio/3.0.3/remake-common/textures/070/bntx_00_texture_000.png",
+      "sha256": "62830f12f8efac4f73ea00a6d8acbdfb73eddf86bb525f61dcfa5d10bb42ebef",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 71,
+      "resource_name": "FtrCmnFabricArgyle01",
+      "path": "derived/studio/3.0.3/remake-common/textures/071/bntx_00_texture_000.png",
+      "sha256": "a63cee7bbb146ddfca7215849e3693301f49f93ea079a361533ef7ed3d528be5",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 72,
+      "resource_name": "FtrCmnFabricCheckHouse00",
+      "path": "derived/studio/3.0.3/remake-common/textures/072/bntx_00_texture_000.png",
+      "sha256": "6d61b650b3ada0a47f8135b509d98228d5e8aa079c8501f0fbe3e0c32c57e2c5",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 73,
+      "resource_name": "FtrCmnFabricCheckHouse01",
+      "path": "derived/studio/3.0.3/remake-common/textures/073/bntx_00_texture_000.png",
+      "sha256": "6fb316370023b4fb710043966b68fb99400be878b34d7e8980433455690357fd",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 74,
+      "resource_name": "FtrCmnFabricCheckGunclub00",
+      "path": "derived/studio/3.0.3/remake-common/textures/074/bntx_00_texture_000.png",
+      "sha256": "0f089a701b3be8806f07551767deb4c706f5bf60bfe4621a70355df505b2559a",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 75,
+      "resource_name": "FtrCmnFabricCheckGunclub01",
+      "path": "derived/studio/3.0.3/remake-common/textures/075/bntx_00_texture_000.png",
+      "sha256": "e315f2195fadbb0e74840510f2135b99b51ac962ae4e9175e0a090a7eabb4220",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 76,
+      "resource_name": "FtrCmnFabricCheckChidori00",
+      "path": "derived/studio/3.0.3/remake-common/textures/076/bntx_00_texture_000.png",
+      "sha256": "e03a72d937e86c0b45fbd7f382b2a879be6e46cefaf0324d69e81a9251be37a0",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 77,
+      "resource_name": "FtrCmnFabricCheckChidori01",
+      "path": "derived/studio/3.0.3/remake-common/textures/077/bntx_00_texture_000.png",
+      "sha256": "271cb81f9024f4d0aa5a788cde486c4382b6882dcb2f3c3e8ca044df63a06445",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 78,
+      "resource_name": "FtrCmnFabricCheckChidori02",
+      "path": "derived/studio/3.0.3/remake-common/textures/078/bntx_00_texture_000.png",
+      "sha256": "7e982b6cec640c97b92797b563e5fa71a43ee75053e7cd1e1823826bab43648a",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 79,
+      "resource_name": "FtrCmnFabricCheckChidori03",
+      "path": "derived/studio/3.0.3/remake-common/textures/079/bntx_00_texture_000.png",
+      "sha256": "b4eebe594e2d0453cb4af24d0bdaa3e00a224dbc1d81c3815b7eb6aa486e12ca",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 80,
+      "resource_name": "FtrCmnFabricYa00",
+      "path": "derived/studio/3.0.3/remake-common/textures/080/bntx_00_texture_000.png",
+      "sha256": "169c658953cb50592e535ca8fb97b92cdd30540b8d197ae6ab52c8fb1e6c53e1",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 81,
+      "resource_name": "FtrCmnFabricYa01",
+      "path": "derived/studio/3.0.3/remake-common/textures/081/bntx_00_texture_000.png",
+      "sha256": "511e1495e16be1751ace40741f78b89fff36a02fbaf2b70bd0e51870ab6651c3",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 82,
+      "resource_name": "FtrCmnFabricKarakusa00",
+      "path": "derived/studio/3.0.3/remake-common/textures/082/bntx_00_texture_000.png",
+      "sha256": "0209dfa536f9a44646549ffef543b8d14bc4a3e8a9c60d34087d1dd0b8014495",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 83,
+      "resource_name": "FtrCmnFabricKarakusa01",
+      "path": "derived/studio/3.0.3/remake-common/textures/083/bntx_00_texture_000.png",
+      "sha256": "9934ca74633402770697739ef84beef217ea2c57c8237df55aae12df67d018c6",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 84,
+      "resource_name": "FtrCmnFabricKoume00",
+      "path": "derived/studio/3.0.3/remake-common/textures/084/bntx_00_texture_000.png",
+      "sha256": "d17e0cce5d70d5769039998d6ec7d0d8f79f8685435e7a715d9cf765b2166d92",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 85,
+      "resource_name": "FtrCmnFabricKoume01",
+      "path": "derived/studio/3.0.3/remake-common/textures/085/bntx_00_texture_000.png",
+      "sha256": "2882e3ce47bcb14c0b824fca1d6753ffade2fe81bd0dcfc3b87480c15faea8de",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 86,
+      "resource_name": "FtrCmnFabricUme00",
+      "path": "derived/studio/3.0.3/remake-common/textures/086/bntx_00_texture_000.png",
+      "sha256": "3f8a6891f861243148e28365f904b1f9f6f2e7544d22b921d647deba0c203e15",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 87,
+      "resource_name": "FtrCmnFabricUme01",
+      "path": "derived/studio/3.0.3/remake-common/textures/087/bntx_00_texture_000.png",
+      "sha256": "2c21015d20ac44cd4473d7c3784853af3da2efbf162d1e797831a2541648da1d",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 88,
+      "resource_name": "FtrCmnFabricChina00",
+      "path": "derived/studio/3.0.3/remake-common/textures/088/bntx_00_texture_000.png",
+      "sha256": "771840d59cb216bc47a5a381390fa5dce84f04db2c59aa1c3f93083d58f4ff10",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 89,
+      "resource_name": "FtrCmnFabricChina01",
+      "path": "derived/studio/3.0.3/remake-common/textures/089/bntx_00_texture_000.png",
+      "sha256": "c9dd779dc121017968cf700436f35296ecdb128104a11e1c97c00ac8a8b320a7",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 90,
+      "resource_name": "FtrCmnFabricTonbo00",
+      "path": "derived/studio/3.0.3/remake-common/textures/090/bntx_00_texture_000.png",
+      "sha256": "5c13fe0ce35630d9faf1474ce0e6989e6740fa6e277dbc9e694b73abd30efd99",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 91,
+      "resource_name": "FtrCmnFabricTonbo01",
+      "path": "derived/studio/3.0.3/remake-common/textures/091/bntx_00_texture_000.png",
+      "sha256": "006b7c54dd19a02bd766ebf5c9e25131c44609df8345346dc27cf3f3d478ea7c",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 92,
+      "resource_name": "FtrCmnFabricKamawanu00",
+      "path": "derived/studio/3.0.3/remake-common/textures/092/bntx_00_texture_000.png",
+      "sha256": "d1e09bf5ecd88a47843c680d0081a320fdffeb43f030c0d904e1678a8d81add5",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 93,
+      "resource_name": "FtrCmnFabricKamawanu01",
+      "path": "derived/studio/3.0.3/remake-common/textures/093/bntx_00_texture_000.png",
+      "sha256": "b4c82e45d13fe9c82859add3839c94e1d4507bf153ead002e191bf046d80a627",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 94,
+      "resource_name": "FtrCmnFabricIgeta00",
+      "path": "derived/studio/3.0.3/remake-common/textures/094/bntx_00_texture_000.png",
+      "sha256": "0e72dba214f74f5dac8e831e9b30571f70b583c889554e8ae4b2735e45efb2b3",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 95,
+      "resource_name": "FtrCmnFabricIgeta01",
+      "path": "derived/studio/3.0.3/remake-common/textures/095/bntx_00_texture_000.png",
+      "sha256": "c0a281c540bb01230c4a7ce18f7e5220de182f5ff177d1303ee08199ead0d906",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 96,
+      "resource_name": "FtrCmnFabricSashiko00",
+      "path": "derived/studio/3.0.3/remake-common/textures/096/bntx_00_texture_000.png",
+      "sha256": "d27920f9b108638e703623d8db6e2d00442f7e08c37d26bae76a887119293923",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 97,
+      "resource_name": "FtrCmnFabricSashiko01",
+      "path": "derived/studio/3.0.3/remake-common/textures/097/bntx_00_texture_000.png",
+      "sha256": "8a9f6e4c840b615adb52bc4d14b2b2e881b9d8cc91f8d9117b313c64c1aed0e5",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 98,
+      "resource_name": "FtrCmnFabricZyuzi00",
+      "path": "derived/studio/3.0.3/remake-common/textures/098/bntx_00_texture_000.png",
+      "sha256": "83b8c1455c57978eb6de9bf9c556276c26b9ea2cdbe3b6233445ec1fe5aa2447",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 99,
+      "resource_name": "FtrCmnFabricZyuzi01",
+      "path": "derived/studio/3.0.3/remake-common/textures/099/bntx_00_texture_000.png",
+      "sha256": "63d05e2a73be77bb562ca07bed59d08f739e3e54d81cd76f2835a5abbef7485c",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 100,
+      "resource_name": "FtrCmnFabricChimayo00",
+      "path": "derived/studio/3.0.3/remake-common/textures/100/bntx_00_texture_000.png",
+      "sha256": "6f4b6c8ea64a6894c2ab27e472e6d5599b7133dcdb0af306298b461f06a027de",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 101,
+      "resource_name": "FtrCmnFabricChimayo01",
+      "path": "derived/studio/3.0.3/remake-common/textures/101/bntx_00_texture_000.png",
+      "sha256": "3e8c2dc9548e104288b7d1bce6a8e1c67ce7420672c7df2fed86962967994a9a",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 102,
+      "resource_name": "FtrCmnFabricGinkgo00",
+      "path": "derived/studio/3.0.3/remake-common/textures/102/bntx_00_texture_000.png",
+      "sha256": "85f31dd56d622acb06fdaf2e9ff796140c66df3f9345212a6d73dc66f97e16ee",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 103,
+      "resource_name": "FtrCmnFabricGinkgo01",
+      "path": "derived/studio/3.0.3/remake-common/textures/103/bntx_00_texture_000.png",
+      "sha256": "ef35ce689ccdf73d356794a7bb21876177a3fb5df602d6ee68365173e4636854",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 104,
+      "resource_name": "FtrCmnFabricSnow00",
+      "path": "derived/studio/3.0.3/remake-common/textures/104/bntx_00_texture_000.png",
+      "sha256": "9cb5f58adb0d789cbff045f3925be552472b1059045329f9225be89e4d173b0a",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 105,
+      "resource_name": "FtrCmnFabricSnow01",
+      "path": "derived/studio/3.0.3/remake-common/textures/105/bntx_00_texture_000.png",
+      "sha256": "dc2e4538e6bb8a1fb357b58026d8a08f8bf49b81f625bf51f45cbd9c318a2114",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 106,
+      "resource_name": "FtrCmnFabricNordic00",
+      "path": "derived/studio/3.0.3/remake-common/textures/106/bntx_00_texture_000.png",
+      "sha256": "00b6080e965e03f530d01956cd907424a3f5b92ddef7b66692714bd7ead8cca8",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 107,
+      "resource_name": "FtrCmnFabricNordic01",
+      "path": "derived/studio/3.0.3/remake-common/textures/107/bntx_00_texture_000.png",
+      "sha256": "ca51790e1e979db0e000df2c482b7b027bbbe980b710642f65f976f662ea7f77",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 108,
+      "resource_name": "FtrCmnFabricSwirl00",
+      "path": "derived/studio/3.0.3/remake-common/textures/108/bntx_00_texture_000.png",
+      "sha256": "907d9df14bc0d563d1087480a25d41c56b139aa57c0e7b05e0d04b79d8824992",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 109,
+      "resource_name": "FtrCmnFabricSwirl01",
+      "path": "derived/studio/3.0.3/remake-common/textures/109/bntx_00_texture_000.png",
+      "sha256": "b3c4569e04dda08c768a0fab95807bfd52e34b35c0fe61637f878c33db618472",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 110,
+      "resource_name": "FtrCmnFabricWater00",
+      "path": "derived/studio/3.0.3/remake-common/textures/110/bntx_00_texture_000.png",
+      "sha256": "11b3275e57d6152c24f7496f20637a8f1ccc74c3c3702b9edcbeffac259ec3b9",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 111,
+      "resource_name": "FtrCmnFabricWater01",
+      "path": "derived/studio/3.0.3/remake-common/textures/111/bntx_00_texture_000.png",
+      "sha256": "d496e333124e42b7d635aabf6be7ee58b5a6a1729af0be011d89bb3458e69c63",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 112,
+      "resource_name": "FtrCmnFabricGeometry00",
+      "path": "derived/studio/3.0.3/remake-common/textures/112/bntx_00_texture_000.png",
+      "sha256": "93f9223be7f25cbd43778348b68191a685be202ecb04c9dd519f8dec216fa8b8",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 113,
+      "resource_name": "FtrCmnFabricGeometry01",
+      "path": "derived/studio/3.0.3/remake-common/textures/113/bntx_00_texture_000.png",
+      "sha256": "3dc02ec05d814f9c7d7ef091e4a043fc056b5bc35cda817566312f9122ac1558",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 114,
+      "resource_name": "FtrCmnFabricSquare00",
+      "path": "derived/studio/3.0.3/remake-common/textures/114/bntx_00_texture_000.png",
+      "sha256": "3f7bff9fd589eb97b7ba2a5599beaf5cbf15b4d9fea91d3d21072e6e714da3bc",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 115,
+      "resource_name": "FtrCmnFabricSquare01",
+      "path": "derived/studio/3.0.3/remake-common/textures/115/bntx_00_texture_000.png",
+      "sha256": "1bebcfda7af665e5a1fc7b3db03a666d704392dc01c4e47161498915dc522d32",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 116,
+      "resource_name": "FtrCmnFabricPaisley00",
+      "path": "derived/studio/3.0.3/remake-common/textures/116/bntx_00_texture_000.png",
+      "sha256": "8d6fc86c3b6f80c5578e3341abfd6336057e310eb2d3e0ea424abbc6e40f524f",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 117,
+      "resource_name": "FtrCmnFabricPaisley01",
+      "path": "derived/studio/3.0.3/remake-common/textures/117/bntx_00_texture_000.png",
+      "sha256": "b4d91527690dd3d0071c14049a2c396702de95504feeecebc2a1f1aca8d8610a",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 118,
+      "resource_name": "FtrCmnFabricTropical00",
+      "path": "derived/studio/3.0.3/remake-common/textures/118/bntx_00_texture_000.png",
+      "sha256": "1ae4a54b85629c0528080e419e6552b57ab00f1b4d6e437e2c195656a6f06877",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 119,
+      "resource_name": "FtrCmnFabricTropical01",
+      "path": "derived/studio/3.0.3/remake-common/textures/119/bntx_00_texture_000.png",
+      "sha256": "ba7694c79deb1a3ce26fc02184099bf27bc5d4ab9754eee30dea183343af2e5f",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 120,
+      "resource_name": "FtrCmnFabricLegendFlower00",
+      "path": "derived/studio/3.0.3/remake-common/textures/120/bntx_00_texture_000.png",
+      "sha256": "04881135428ad7c79b5560f694964f789343b1dae59b9635673c106cf54b4490",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 121,
+      "resource_name": "FtrCmnFabricLegendFlower01",
+      "path": "derived/studio/3.0.3/remake-common/textures/121/bntx_00_texture_000.png",
+      "sha256": "17cd4ca94676d8d27d5fa5b72504fe698d51951dfc62088e921ca44456837416",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 122,
+      "resource_name": "FtrCmnFabricJasmine00",
+      "path": "derived/studio/3.0.3/remake-common/textures/122/bntx_00_texture_000.png",
+      "sha256": "66bc89e88960d8f6d623ae44fa5ec2b1e5e3aa624e84f64ebd33973c4164e941",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 123,
+      "resource_name": "FtrCmnFabricJasmine01",
+      "path": "derived/studio/3.0.3/remake-common/textures/123/bntx_00_texture_000.png",
+      "sha256": "f6479bee42b3a59496a964f1b471a851e61eb402c330fb885f2012b6ff77042e",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 124,
+      "resource_name": "FtrCmnFabricRetroFlower00",
+      "path": "derived/studio/3.0.3/remake-common/textures/124/bntx_00_texture_000.png",
+      "sha256": "b3b8351a042a4ef0e5331ce48b637500fd2ccfd0d002cf71d0ea32962f421f37",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 125,
+      "resource_name": "FtrCmnFabricRetroFlower01",
+      "path": "derived/studio/3.0.3/remake-common/textures/125/bntx_00_texture_000.png",
+      "sha256": "c9751b77c759fcc55c773d1597fb64995b394dff763cb675dbf026f8fee3de54",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 126,
+      "resource_name": "FtrCmnFabricColorfulFlower00",
+      "path": "derived/studio/3.0.3/remake-common/textures/126/bntx_00_texture_000.png",
+      "sha256": "0d6d8e39eb422fd1ac423418ca883d7be3fcea1e5f0bee898dbdaac53b860b34",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 127,
+      "resource_name": "FtrCmnFabricColorfulFlower01",
+      "path": "derived/studio/3.0.3/remake-common/textures/127/bntx_00_texture_000.png",
+      "sha256": "a197ee678ead5e00e8de37f64dac1613ba2ad31eee55e862f000c4fbea63ce55",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 128,
+      "resource_name": "FtrCmnFabricMonogram00",
+      "path": "derived/studio/3.0.3/remake-common/textures/128/bntx_00_texture_000.png",
+      "sha256": "44bd32a6d1d8c0382b8b2202f7e1190e472285f5fb756b9f440c3ea0e7ddcab8",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 129,
+      "resource_name": "FtrCmnFabricMonogram01",
+      "path": "derived/studio/3.0.3/remake-common/textures/129/bntx_00_texture_000.png",
+      "sha256": "33ce78c61b9f5b57d4f592b83b0dbf51f882e137db89af94530c439a3a9944b8",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 130,
+      "resource_name": "FtrCmnFabricPsyche00",
+      "path": "derived/studio/3.0.3/remake-common/textures/130/bntx_00_texture_000.png",
+      "sha256": "c0b981e8b1404a70211fce8d9b85dd6c14aa7e45f8ac0ede3743da071557ab18",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 131,
+      "resource_name": "FtrCmnFabricPsyche01",
+      "path": "derived/studio/3.0.3/remake-common/textures/131/bntx_00_texture_000.png",
+      "sha256": "06e57414e03bc133014a9f859b05f339b1f6f1fe596d1c93117848a6c0fa3aa5",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 132,
+      "resource_name": "FtrCmnFabricApple00",
+      "path": "derived/studio/3.0.3/remake-common/textures/132/bntx_00_texture_000.png",
+      "sha256": "3e34903113f7ab3b32e6fce43677ae31174fdc8c3f95e5744438b5c9b60857d1",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 133,
+      "resource_name": "FtrCmnFabricApple01",
+      "path": "derived/studio/3.0.3/remake-common/textures/133/bntx_00_texture_000.png",
+      "sha256": "f1c24d5241bf01c4f4b95e95a4921c96bfc4bf0e1a52b5a47adbb30d4e0ae5ce",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 134,
+      "resource_name": "FtrCmnFabricHimawari00",
+      "path": "derived/studio/3.0.3/remake-common/textures/134/bntx_00_texture_000.png",
+      "sha256": "4990c8ca1003404f5c08498188ce2b17df04eeb7045715c6731db3380f051612",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 135,
+      "resource_name": "FtrCmnFabricHimawari01",
+      "path": "derived/studio/3.0.3/remake-common/textures/135/bntx_00_texture_000.png",
+      "sha256": "36b51a9e42a2f6c21d22cbea6847cc07613a0505ffb1c891ca26c2ed429553e3",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 136,
+      "resource_name": "FtrCmnFabricHiyoko00",
+      "path": "derived/studio/3.0.3/remake-common/textures/136/bntx_00_texture_000.png",
+      "sha256": "89343b846e3ad6614210b6400b63b759f8df8cca5f32a3542dc2b8bbe5a0abc6",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 137,
+      "resource_name": "FtrCmnFabricHiyoko01",
+      "path": "derived/studio/3.0.3/remake-common/textures/137/bntx_00_texture_000.png",
+      "sha256": "75d6fcffce76e00c5d62e1f2d0faf505540b72a62d810e7d64578f33522e12ea",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 138,
+      "resource_name": "FtrCmnFabricRetro00",
+      "path": "derived/studio/3.0.3/remake-common/textures/138/bntx_00_texture_000.png",
+      "sha256": "587819bf5527dd37f09f71b086bcccfac884e273fe3feb83d662ce9d80d7fbfb",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 139,
+      "resource_name": "FtrCmnFabricRetro01",
+      "path": "derived/studio/3.0.3/remake-common/textures/139/bntx_00_texture_000.png",
+      "sha256": "76804c60b1d15a69e94a971c9958376950fe7be255ef4af80320d21c74f84c7e",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 140,
+      "resource_name": "FtrCmnFabricFlower00",
+      "path": "derived/studio/3.0.3/remake-common/textures/140/bntx_00_texture_000.png",
+      "sha256": "778a8979594d311a88e6d081378dbd51247e8c5871c141b28e3d025cefe03ab6",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 141,
+      "resource_name": "FtrCmnFabricFlower01",
+      "path": "derived/studio/3.0.3/remake-common/textures/141/bntx_00_texture_000.png",
+      "sha256": "65aaec5523de561290a67a2bb552e1fe763a6eeaa55585aa6c7db7fc6409fe78",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 142,
+      "resource_name": "FtrCmnFabricAmeba00",
+      "path": "derived/studio/3.0.3/remake-common/textures/142/bntx_00_texture_000.png",
+      "sha256": "5fc6acec1bd8852ee288a0c26be030eff6a84939c035102fbe03b965937d5864",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 143,
+      "resource_name": "FtrCmnFabricAmeba01",
+      "path": "derived/studio/3.0.3/remake-common/textures/143/bntx_00_texture_000.png",
+      "sha256": "0eed7f5553f95b3c5c50f66d4eb3b982a9cc3e880329462feb475eee82a62905",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 144,
+      "resource_name": "FtrCmnFabricSuzuran00",
+      "path": "derived/studio/3.0.3/remake-common/textures/144/bntx_00_texture_000.png",
+      "sha256": "05bea6813d8b13ab5a759033477bf2cc4473bdeed2cf1e9b14874fb2e679006b",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 145,
+      "resource_name": "FtrCmnFabricSuzuran01",
+      "path": "derived/studio/3.0.3/remake-common/textures/145/bntx_00_texture_000.png",
+      "sha256": "8b30fab85a1775af5dc18c2017ae4c26ba5576231f3ed1349f8c1db6a7f1f614",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 146,
+      "resource_name": "FtrCmnFabricUroko00",
+      "path": "derived/studio/3.0.3/remake-common/textures/146/bntx_00_texture_000.png",
+      "sha256": "4c29f5a5e6ebb5b0600a8f930c0d66820b855617d21e22d90fdd225b24954cea",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 147,
+      "resource_name": "FtrCmnFabricUroko01",
+      "path": "derived/studio/3.0.3/remake-common/textures/147/bntx_00_texture_000.png",
+      "sha256": "ba93c538e4ff92088647a98dc4ce6d756802b9e7d4ecd6d61906f4f28786879b",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 148,
+      "resource_name": "FtrCmnFabricClover00",
+      "path": "derived/studio/3.0.3/remake-common/textures/148/bntx_00_texture_000.png",
+      "sha256": "b49b6a821d294c88eb93916e92dcab1e0ca68ea67c858a37cc33776c1d61aea9",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 149,
+      "resource_name": "FtrCmnFabricClover01",
+      "path": "derived/studio/3.0.3/remake-common/textures/149/bntx_00_texture_000.png",
+      "sha256": "f851a476e58223ae14f812dc3b7f2fddf42d3162325ed4a98958d3fe62aeb0f0",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 150,
+      "resource_name": "FtrCmnFabricHouse00",
+      "path": "derived/studio/3.0.3/remake-common/textures/150/bntx_00_texture_000.png",
+      "sha256": "268274e0d7ca851dc891edfebab2d20715aa0d5576c6b77e6a9d80993c4e473f",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 151,
+      "resource_name": "FtrCmnFabricHouse01",
+      "path": "derived/studio/3.0.3/remake-common/textures/151/bntx_00_texture_000.png",
+      "sha256": "cf8ba7f2f7cc7618694ffb25f98b5f1aa69b75d6a75d30a92c60a97eecd63aa0",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 152,
+      "resource_name": "FtrCmnFabricRose00",
+      "path": "derived/studio/3.0.3/remake-common/textures/152/bntx_00_texture_000.png",
+      "sha256": "a84a5a1cf41c0f9057d9d2c51740fbd2400079f78b6f9fb435a847934c84066c",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 153,
+      "resource_name": "FtrCmnFabricRose01",
+      "path": "derived/studio/3.0.3/remake-common/textures/153/bntx_00_texture_000.png",
+      "sha256": "1cb5d2db7cf45f8bf6caf92e4671f5b1290fed8bc65c10b251526d5780f3ca1f",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 154,
+      "resource_name": "FtrCmnFabricBird00",
+      "path": "derived/studio/3.0.3/remake-common/textures/154/bntx_00_texture_000.png",
+      "sha256": "87bc81c9d5b853412ea784758553c4f0e4b63fe2856c7881470dd97a4dedd943",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 155,
+      "resource_name": "FtrCmnFabricBird01",
+      "path": "derived/studio/3.0.3/remake-common/textures/155/bntx_00_texture_000.png",
+      "sha256": "f91db32ba883fce1f9380aa6a345f4f64e7ec6448bf12736de5aafc9164369a3",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 156,
+      "resource_name": "FtrCmnFabricWood00",
+      "path": "derived/studio/3.0.3/remake-common/textures/156/bntx_00_texture_000.png",
+      "sha256": "073e0e49b91e2ce4084df49c176753c534292e8c904bf542cf756f47153910a8",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 157,
+      "resource_name": "FtrCmnFabricWood01",
+      "path": "derived/studio/3.0.3/remake-common/textures/157/bntx_00_texture_000.png",
+      "sha256": "dc261cbc9dbbafc39c5f9707f6f12e7520d741bf12fc470543e5bab40c70d9a0",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 158,
+      "resource_name": "FtrCmnFabricYacht00",
+      "path": "derived/studio/3.0.3/remake-common/textures/158/bntx_00_texture_000.png",
+      "sha256": "3b49e87e1408bd64d85defeeee1f50e33d2cc745c3fed400a2f899b1fb60a619",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 159,
+      "resource_name": "FtrCmnFabricYacht01",
+      "path": "derived/studio/3.0.3/remake-common/textures/159/bntx_00_texture_000.png",
+      "sha256": "3c0b6fce0a12ead01627e9a2b1d5317a05ad89b50fcaf3a323ead5063d14c900",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 160,
+      "resource_name": "FtrCmnFabricPizza00",
+      "path": "derived/studio/3.0.3/remake-common/textures/160/bntx_00_texture_000.png",
+      "sha256": "7bc2e86b8dff1c5b21f926c31c93acc7a6e37a7660d94f3129c950110ca567fc",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 161,
+      "resource_name": "FtrCmnFabricPizza01",
+      "path": "derived/studio/3.0.3/remake-common/textures/161/bntx_00_texture_000.png",
+      "sha256": "16d256e55c76af74d4276ea5d74744d6f13b8dd8b64cca6d13caffabd0094792",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 162,
+      "resource_name": "FtrCmnFabricSkull00",
+      "path": "derived/studio/3.0.3/remake-common/textures/162/bntx_00_texture_000.png",
+      "sha256": "613325e203c821cc792eafc3e8fcb89683d49597946c6696a79be98b4002d5eb",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 163,
+      "resource_name": "FtrCmnFabricSkull01",
+      "path": "derived/studio/3.0.3/remake-common/textures/163/bntx_00_texture_000.png",
+      "sha256": "cb289198fa3a24393c63a2b48f0081c230537b7f894b165c56b4b8c0f4553262",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 164,
+      "resource_name": "FtrCmnFabricDonut00",
+      "path": "derived/studio/3.0.3/remake-common/textures/164/bntx_00_texture_000.png",
+      "sha256": "0c6a74625fcf647b6c4d79568719445fab2c70f3b583a86e6e1b46c0b25550e8",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 165,
+      "resource_name": "FtrCmnFabricDonut01",
+      "path": "derived/studio/3.0.3/remake-common/textures/165/bntx_00_texture_000.png",
+      "sha256": "b1b9d4600af73711a6f0c111dfcac1d0c4efb28773ea9875ebe50dabb7882ebc",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 166,
+      "resource_name": "FtrCmnFabricSpace00",
+      "path": "derived/studio/3.0.3/remake-common/textures/166/bntx_00_texture_000.png",
+      "sha256": "e5b4baddf0d669f6e6b15dfcc606504347d2663d4c044ba51d1d8c145b4fc5fe",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 167,
+      "resource_name": "FtrCmnFabricSpace01",
+      "path": "derived/studio/3.0.3/remake-common/textures/167/bntx_00_texture_000.png",
+      "sha256": "f81681f25ba1b8678911be6f061475278fb96c9042f07872601a22b13ba597ce",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 168,
+      "resource_name": "FtrCmnFabricSushi00",
+      "path": "derived/studio/3.0.3/remake-common/textures/168/bntx_00_texture_000.png",
+      "sha256": "a32f2c12f609a45cae9cc6f83076f6a8facb8da317bd1e40fbfba530a08e838f",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 169,
+      "resource_name": "FtrCmnFabricSushi01",
+      "path": "derived/studio/3.0.3/remake-common/textures/169/bntx_00_texture_000.png",
+      "sha256": "4ff3f93a6ad819ffc11c1d39f128bd84acdd805bcf7c492c92358411226d60b5",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 170,
+      "resource_name": "FtrCmnFabricStar00",
+      "path": "derived/studio/3.0.3/remake-common/textures/170/bntx_00_texture_000.png",
+      "sha256": "543615701c583ce9795345070fb7d39c837d38fc19c789784c93e1fd5f132e43",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 171,
+      "resource_name": "FtrCmnFabricStar01",
+      "path": "derived/studio/3.0.3/remake-common/textures/171/bntx_00_texture_000.png",
+      "sha256": "c354c9e49bb8d9c88ab0ad1caf7eca85e2f2690c0bce89721f036a80c4c0bf01",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 172,
+      "resource_name": "FtrCmnFabricLightning00",
+      "path": "derived/studio/3.0.3/remake-common/textures/172/bntx_00_texture_000.png",
+      "sha256": "57b767714d0cd83e01f5dcb19493877965ccffc7d957ba6f67082b5f07fc9bf1",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 173,
+      "resource_name": "FtrCmnFabricLightning01",
+      "path": "derived/studio/3.0.3/remake-common/textures/173/bntx_00_texture_000.png",
+      "sha256": "b55d4361d408367e360d9c005ef3b1b586c5c0310c2b877e5b479b4ee54bd121",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 174,
+      "resource_name": "FtrCmnFabricHibiscus00",
+      "path": "derived/studio/3.0.3/remake-common/textures/174/bntx_00_texture_000.png",
+      "sha256": "5cfe3a36781f1b08a531b844c80bf3e9baad5a72c1a8335fc76e6137344d5bf6",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 175,
+      "resource_name": "FtrCmnFabricHibiscus01",
+      "path": "derived/studio/3.0.3/remake-common/textures/175/bntx_00_texture_000.png",
+      "sha256": "ce200e6c0e0d1535245244c3125abccb9a0952353ddf46521c951633d7006305",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 176,
+      "resource_name": "FtrCmnFabricMarine00",
+      "path": "derived/studio/3.0.3/remake-common/textures/176/bntx_00_texture_000.png",
+      "sha256": "20f1c1555c9ef93b0cc9fdbcc71530c2ddaa5b6568e9b4a7813a47da8234d133",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 177,
+      "resource_name": "FtrCmnFabricMarine01",
+      "path": "derived/studio/3.0.3/remake-common/textures/177/bntx_00_texture_000.png",
+      "sha256": "92a2aae27611120f728f25243840d79dba4fd5dd5ca0d4b649e3c4443100f438",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 178,
+      "resource_name": "FtrCmnFabricPuzzle00",
+      "path": "derived/studio/3.0.3/remake-common/textures/178/bntx_00_texture_000.png",
+      "sha256": "6c5e2b2c9298cb606794b2d6feb4c95c9b22ba1de2893331bc29d32a3480afed",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 179,
+      "resource_name": "FtrCmnFabricPuzzle01",
+      "path": "derived/studio/3.0.3/remake-common/textures/179/bntx_00_texture_000.png",
+      "sha256": "6faaf9c7592561cac9c96710b2e87a3975141517205517c83a9c25c394d6d91c",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 180,
+      "resource_name": "FtrCmnFabricTile00",
+      "path": "derived/studio/3.0.3/remake-common/textures/180/bntx_00_texture_000.png",
+      "sha256": "abdecd1f10583f6b6cfe0a8241fcb712c88422a5c55c4c32ae1684e253fbc943",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 181,
+      "resource_name": "FtrCmnFabricTile01",
+      "path": "derived/studio/3.0.3/remake-common/textures/181/bntx_00_texture_000.png",
+      "sha256": "971ac41c201197bc25b737cb2717adc35d708c753decac53354cfb6e44a89d8e",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 182,
+      "resource_name": "FtrCmnFabricDazzle00",
+      "path": "derived/studio/3.0.3/remake-common/textures/182/bntx_00_texture_000.png",
+      "sha256": "5fe3e3aff823be8594b11678cd5700a743534404064805234a37a98580880be3",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 183,
+      "resource_name": "FtrCmnFabricDazzle01",
+      "path": "derived/studio/3.0.3/remake-common/textures/183/bntx_00_texture_000.png",
+      "sha256": "77fb99270dfb8fc4d173c4316392fd50ad975c2f604b0fbc5d21db980c56977d",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 184,
+      "resource_name": "FtrCmnFabricGiraffe00",
+      "path": "derived/studio/3.0.3/remake-common/textures/184/bntx_00_texture_000.png",
+      "sha256": "36a64bd28a5a964ac5df1a1b8043bd427bc0d784bca8319494ee7b0fe53f6743",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 185,
+      "resource_name": "FtrCmnFabricGiraffe01",
+      "path": "derived/studio/3.0.3/remake-common/textures/185/bntx_00_texture_000.png",
+      "sha256": "0283fbee4615ecb9d946ec4c44240d0bb2ad2b6429c297baa1083c9a2881e2ed",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 186,
+      "resource_name": "FtrCmnFabricLeopard00",
+      "path": "derived/studio/3.0.3/remake-common/textures/186/bntx_00_texture_000.png",
+      "sha256": "2b1dd02e5f7d471f78ef707ffea4aed00303e66ddac15cc5ed6efbb824ca9e1a",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 187,
+      "resource_name": "FtrCmnFabricLeopard01",
+      "path": "derived/studio/3.0.3/remake-common/textures/187/bntx_00_texture_000.png",
+      "sha256": "018a0fe39b50093884cf00712fa0d32e42603470d18315d22abc7333a787a0d2",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 188,
+      "resource_name": "FtrCmnFabricZebra00",
+      "path": "derived/studio/3.0.3/remake-common/textures/188/bntx_00_texture_000.png",
+      "sha256": "24b0154920d8497d70bc1a58110b4bf94e32b36f9b53331e2c1d431121b59b97",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 189,
+      "resource_name": "FtrCmnFabricZebra01",
+      "path": "derived/studio/3.0.3/remake-common/textures/189/bntx_00_texture_000.png",
+      "sha256": "0f01ecae01f282eae059c98ccd3797e450b399217ff4ba2b4d586cd9dc0dc00c",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 190,
+      "resource_name": "FtrCmnFabricDalmatian00",
+      "path": "derived/studio/3.0.3/remake-common/textures/190/bntx_00_texture_000.png",
+      "sha256": "160c1f9b12f4ad86f57202c41ad679972ee4a1643312c2273bbfa97b02d0eaa3",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 191,
+      "resource_name": "FtrCmnFabricDalmatian01",
+      "path": "derived/studio/3.0.3/remake-common/textures/191/bntx_00_texture_000.png",
+      "sha256": "27fdcf64ec8f4bdd3046fd1b1237334fe1c177ae22833b7a7ee227a9c1ec15c3",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 192,
+      "resource_name": "FtrCmnFabricPython00",
+      "path": "derived/studio/3.0.3/remake-common/textures/192/bntx_00_texture_000.png",
+      "sha256": "2128af952b0f983d2ea948b4931b8edc9853efe721753b76963edb71ed7a3e19",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 193,
+      "resource_name": "FtrCmnFabricPython01",
+      "path": "derived/studio/3.0.3/remake-common/textures/193/bntx_00_texture_000.png",
+      "sha256": "30f530c44cd467220faef7a1abadeb9cc347ce5e221e7e3e654904cc180a70f5",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 194,
+      "resource_name": "FtrCmnFabricCamo00",
+      "path": "derived/studio/3.0.3/remake-common/textures/194/bntx_00_texture_000.png",
+      "sha256": "35ed9936d998a70ad419d2b0ffcb2569f113dc54d0bc096c39c1019548a9aa33",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 195,
+      "resource_name": "FtrCmnFabricCamo01",
+      "path": "derived/studio/3.0.3/remake-common/textures/195/bntx_00_texture_000.png",
+      "sha256": "9bb8b07e154f609166d876b34c50000a712dfdf5c017bb3ae424aa8c8f5e0bce",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 196,
+      "resource_name": "FtrCmnFabricGanshizin00",
+      "path": "derived/studio/3.0.3/remake-common/textures/196/bntx_00_texture_000.png",
+      "sha256": "93a6d0320bd7d436cf022a80de6c44cbbf1155da95e57beec1f350883fb15fe8",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 197,
+      "resource_name": "FtrCmnFabricGanshizin01",
+      "path": "derived/studio/3.0.3/remake-common/textures/197/bntx_00_texture_000.png",
+      "sha256": "f2c213d6d045b48f69f7db929c69acdc7fa6b23c369d1b422f52634f8844e5f0",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 198,
+      "resource_name": "FtrCmnFabricDancer00",
+      "path": "derived/studio/3.0.3/remake-common/textures/198/bntx_00_texture_000.png",
+      "sha256": "474257b9dd23a371b6431c040ee17b07759b2de64c21c45bd7518718abdc9e8f",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 199,
+      "resource_name": "FtrCmnFabricDancer01",
+      "path": "derived/studio/3.0.3/remake-common/textures/199/bntx_00_texture_000.png",
+      "sha256": "2c9941bc6e85a10d7e3eca090f380176a6de9c392c16628f3264eaf2d38113c3",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 200,
+      "resource_name": "FtrCmnFabricTerrazzo00",
+      "path": "derived/studio/3.0.3/remake-common/textures/200/bntx_00_texture_000.png",
+      "sha256": "f84e8c4f8bbf2a80df97904fd0949cd7145a8170558d504b6e122dcba85977eb",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 201,
+      "resource_name": "FtrCmnFabricTerrazzo01",
+      "path": "derived/studio/3.0.3/remake-common/textures/201/bntx_00_texture_000.png",
+      "sha256": "9136db8c0d8d8f283679167c7fbd1a21dbfb75ed85ae5ff45b8d18c2ad6db5d5",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 202,
+      "resource_name": "FtrCmnFabricStained00",
+      "path": "derived/studio/3.0.3/remake-common/textures/202/bntx_00_texture_000.png",
+      "sha256": "cda9922ccc854fafd3e7a72c7908e6b163bea22ffd93f6a18c938470313e89d1",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 203,
+      "resource_name": "FtrCmnFabricStained01",
+      "path": "derived/studio/3.0.3/remake-common/textures/203/bntx_00_texture_000.png",
+      "sha256": "7ee43a952e30f07ca933cc2da5e817c3ca8a358225347541669e39d202b54e1c",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 204,
+      "resource_name": "FtrCmnFabricAbstractMono00",
+      "path": "derived/studio/3.0.3/remake-common/textures/204/bntx_00_texture_000.png",
+      "sha256": "6969a2c8762d87406ad336737b97fee28b6a2485904988f9b35d80a6680f994f",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 205,
+      "resource_name": "FtrCmnFabricAbstractMono01",
+      "path": "derived/studio/3.0.3/remake-common/textures/205/bntx_00_texture_000.png",
+      "sha256": "7f43bf50ba9c6a61a61c4ef3e5382c1f063174cb6a14258158c9a33ea17872b9",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 206,
+      "resource_name": "FtrCmnFabricAbstractCircle00",
+      "path": "derived/studio/3.0.3/remake-common/textures/206/bntx_00_texture_000.png",
+      "sha256": "0deccbc47d1b5cc47632325647dd3982d3d584aa809d9297cd3d341b03154a64",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 207,
+      "resource_name": "FtrCmnFabricAbstractCircle01",
+      "path": "derived/studio/3.0.3/remake-common/textures/207/bntx_00_texture_000.png",
+      "sha256": "f7f85c97676e77fb7ce9827e4c1fa6ea2433c503846e86d5d53d81dbd879d0ab",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 208,
+      "resource_name": "FtrCmnFabricGabbe00",
+      "path": "derived/studio/3.0.3/remake-common/textures/208/bntx_00_texture_000.png",
+      "sha256": "52b189259de277c37c5bf45e35f621f3d6a7e74291314e296d2f63e432815ee1",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 209,
+      "resource_name": "FtrCmnFabricGabbe01",
+      "path": "derived/studio/3.0.3/remake-common/textures/209/bntx_00_texture_000.png",
+      "sha256": "6a85bf56c42d22a6a40f6e642c9464169a2f121ebcaa02ebdb3165644bfc3579",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 210,
+      "resource_name": "FtrCmnFabricEthnic00",
+      "path": "derived/studio/3.0.3/remake-common/textures/210/bntx_00_texture_000.png",
+      "sha256": "1fd69eda4debeb3aeeea9088d3a2244dfc8c8e945f06394fbf24baac2c166f47",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 211,
+      "resource_name": "FtrCmnFabricEthnic01",
+      "path": "derived/studio/3.0.3/remake-common/textures/211/bntx_00_texture_000.png",
+      "sha256": "960a4b7eff542155a73a6476211bc4cfc800aec5c374b47a1bd92508225a7c54",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 212,
+      "resource_name": "FtrCmnFabricRetrofloral00",
+      "path": "derived/studio/3.0.3/remake-common/textures/212/bntx_00_texture_000.png",
+      "sha256": "1202db4b45b6f9155df8b747f5444f829ed2434312c60bae6373c930c9363a0a",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 213,
+      "resource_name": "FtrCmnFabricRetrofloral01",
+      "path": "derived/studio/3.0.3/remake-common/textures/213/bntx_00_texture_000.png",
+      "sha256": "ef855c18231f8b91481e98c5665cbf1e310ef74cf3d770442c74fe2c828a4137",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 214,
+      "resource_name": "FtrCmnFabricAbstractGradation00",
+      "path": "derived/studio/3.0.3/remake-common/textures/214/bntx_00_texture_000.png",
+      "sha256": "bf456c60cc4eaa56db914572c071f7696d3bae057524725a5934b5d7bdb1afb3",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 215,
+      "resource_name": "FtrCmnFabricAbstractGradation01",
+      "path": "derived/studio/3.0.3/remake-common/textures/215/bntx_00_texture_000.png",
+      "sha256": "6b23b13f05463aa674e09187319df4ed2789a66c99effee7db589971f0e7674c",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 216,
+      "resource_name": "FtrCmnFabricClef00",
+      "path": "derived/studio/3.0.3/remake-common/textures/216/bntx_00_texture_000.png",
+      "sha256": "d50c6921c5b020c4912ca2ba841336c1d459475bbecf7fb0a1a1ddc3af14ab56",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 217,
+      "resource_name": "FtrCmnFabricClef01",
+      "path": "derived/studio/3.0.3/remake-common/textures/217/bntx_00_texture_000.png",
+      "sha256": "190ed34239eb9ae4247e8f047dfe3a718f09fe9fed757638edfb397b1ae163fb",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 218,
+      "resource_name": "FtrCmnFabricNewspaper00",
+      "path": "derived/studio/3.0.3/remake-common/textures/218/bntx_00_texture_000.png",
+      "sha256": "5e616050961bc56e71ccfba0caf8426b0974ad2b8a54fc08cf5dfa83b9061cb8",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    },
+    {
+      "pattern_id": 219,
+      "resource_name": "FtrCmnFabricNewspaper01",
+      "path": "derived/studio/3.0.3/remake-common/textures/219/bntx_00_texture_000.png",
+      "sha256": "7d3f18b664030925ca85c5696d0864f70281645547a3480ea14a85e084cd6bcd",
+      "width": 128,
+      "height": 128,
+      "native_name": "mReFabric_Alb"
+    }
+  ]
+}
