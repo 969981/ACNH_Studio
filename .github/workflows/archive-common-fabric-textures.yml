@@ -1,0 +1,74 @@
+name: Archive verified common fabric PNGs
+on:
+  push:
+    branches: [feat/item-instance-core-v1]
+    paths: ['.github/workflows/archive-common-fabric-textures.yml']
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: studio-common-remake-303
+  cancel-in-progress: false
+jobs:
+  archive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: crates/catalog-core/data
+          filter: blob:none
+      - uses: actions/download-artifact@v4
+        with:
+          name: common-fabric-original-texture-audit
+          run-id: 46604920789
+          github-token: ${{ github.token }}
+          path: verified-fabric
+      - name: Verify all PNG bytes and pattern identities before permanent archive
+        run: |
+          python - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          root=Path("verified-fabric")
+          report=json.loads((root/"common-fabric-texture-audit.json").read_text())
+          catalog=json.loads(Path("crates/catalog-core/data/common_remake.json").read_text())
+          assert report["source_commit"]=="08e203a20befe5536ffc723b33e38b342b5f5b58"
+          assert report["decoder"]["archive_sha256"]=="89de9cfebd199cdf2581cc363b5535fbf47b9e6762faae9221f77280516d2be8"
+          assert report["decoded"]==report["single_texture_preview"]==report["png_count"]==220
+          assert report["runtime_verified"] is False and report["material_render_verified"] is False
+          expected=set()
+          for p,r in zip(catalog["patterns"],report["rows"],strict=True):
+              assert p["pattern_id"]==r["pattern_id"] and p["resource_name"]==r["resource_name"]
+              assert r["status"]=="decoded" and r["preview"]["native_name"]
+              relative=Path(r["preview"]["path"])
+              assert not relative.is_absolute() and ".." not in relative.parts
+              target=root/relative
+              assert target.resolve().is_relative_to(root.resolve()) and not target.is_symlink()
+              b=target.read_bytes()
+              assert b.startswith(b"\x89PNG\r\n\x1a\n") and hashlib.sha256(b).hexdigest()==r["preview"]["sha256"]
+              expected.add(relative.as_posix())
+          assert len(expected)==220 and expected=={p.relative_to(root).as_posix() for p in root.rglob("*.png")}
+          print("Permanent archive gate: 220/220 exact decoded PNG hashes")
+          PY
+      - name: Commit verified output to resource branch without touching other resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch --depth=1 --filter=blob:none origin refs/heads/resource/remake-3.0.3
+          base=$(git rev-parse FETCH_HEAD)
+          git worktree add --detach --no-checkout "$RUNNER_TEMP/remake-archive" "$base"
+          git -C "$RUNNER_TEMP/remake-archive" -c core.sparseCheckout=false read-tree HEAD
+          dest=derived/studio/3.0.3/remake-common/textures
+          mkdir -p "$RUNNER_TEMP/remake-archive/$dest"
+          cp -a verified-fabric/. "$RUNNER_TEMP/remake-archive/$dest/"
+          git -C "$RUNNER_TEMP/remake-archive" -c core.sparseCheckout=false add -- "$dest"
+          if git -C "$RUNNER_TEMP/remake-archive" diff --cached --quiet; then
+            echo "Archive already identical"
+          else
+            git -C "$RUNNER_TEMP/remake-archive" commit -m 'Archive 220 verified original common fabric texture PNGs'
+            git -C "$RUNNER_TEMP/remake-archive" push origin HEAD:refs/heads/resource/remake-3.0.3
+          fi
+          echo "ARCHIVE_COMMIT=$(git -C "$RUNNER_TEMP/remake-archive" rev-parse HEAD)"
