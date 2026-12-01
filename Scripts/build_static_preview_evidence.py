@@ -22,7 +22,7 @@ def digest(v):
 
 def safe_path(v):
     return (isinstance(v, str) and bool(v) and not v.startswith("/")
-            and not any(x in v for x in ("\\", ":", "\\x00"))
+            and not any(x in v for x in ("\\", ":", chr(0)))
             and all(p not in ("", ".", "..") for p in v.split("/")))
 
 def valid_image(im):
