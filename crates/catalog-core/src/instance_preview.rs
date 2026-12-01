@@ -58,6 +58,15 @@ fn result(before:ItemRecord,after:ItemRecord,context:InstanceContext,allowed_mas
         runtime_verified:false,write_allowed:false})
 }
 impl InstanceCatalog {
+    /// Separate body-only offline preview, not part of the previously frozen three-language protocol.
+    pub fn preview_body(&self,record_hex:&str,index:u8,context:InstanceContext)->Result<PreviewResult>{
+        let before=parse_hex(record_hex)?;
+        let after=self.with_body(before,index,context==InstanceContext::Inventory)?;
+        result(before,after,context,7)
+    }
+    pub fn diagnose_remake_hex(&self,record_hex:&str,context:InstanceContext,state:crate::remake_selectors::SpecialDesignState)->Result<crate::remake_selectors::SelectorDiagnostic>{
+        self.diagnose_remake(parse_hex(record_hex)?,context==InstanceContext::Inventory,state)
+    }
     /// Read-only field projection for an explicit caller context; no live-game claims.
     pub fn inspect_record(&self, record_hex:&str, context:InstanceContext)->Result<serde_json::Value>{
         let r=parse_hex(record_hex)?;
