@@ -6,6 +6,25 @@ using System.Text.Json;
 static void Check(bool ok,string message) { if (!ok) throw new InvalidDataException(message); }
 static bool Allowed(Action f) { try { f(); return true; } catch (CodecException) { return false; } }
 static ItemRecord Rec(ushort id,uint word=0) => new(id,0xa5,0x5a,word);
+if (args.Length==3 && args[2]=="--preview-batch")
+{
+    var catalog=InstanceCatalog.Open(args[0],args[1]);
+    string? line;
+    while((line=Console.ReadLine())!=null)
+    {
+        try
+        {
+            using var doc=JsonDocument.Parse(line);
+            var result=catalog.Execute(doc.RootElement);
+            Console.WriteLine(JsonSerializer.Serialize(new {ok=true,result},InstancePreview.JsonOptions));
+        }
+        catch(Exception e) when (e is CodecException or JsonException or InvalidOperationException or FormatException or KeyNotFoundException or OverflowException)
+        {
+            Console.WriteLine(JsonSerializer.Serialize(new {ok=false,error=e.Message}));
+        }
+    }
+    return;
+}
 if (args.Length!=2) throw new ArgumentException("Provide candidate database and manifest");
 var c=InstanceCatalog.Open(args[0],args[1]);
 Check(c.InventoryCount==11178,"inventory count");
