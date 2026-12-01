@@ -46,9 +46,15 @@ fn load_variant_png(resource_root:String,item_id:u16,variant_key:String,path:Str
     let loaded=guard.as_ref().ok_or("Load a verified candidate first")?;
     loaded.catalog.variant_png(std::path::Path::new(&resource_root),item_id,&variant_key,&path).map_err(|e|e.to_string())
 }
+#[tauri::command]
+fn ordinary_variant(item_id:u16,body:u8,fabric:u8,state:State<'_,Shared>)->Result<acnh_catalog_core::variant_instance::OrdinaryVariant,String>{
+    let guard=state.lock().map_err(|e|e.to_string())?;
+    let loaded=guard.as_ref().ok_or("Load a verified candidate first")?;
+    loaded.catalog.ordinary_variant(item_id,body,fabric).map_err(|e|e.to_string())
+}
 fn main(){
     tauri::Builder::default()
         .manage(Arc::new(Mutex::new(None::<Loaded>)))
-        .invoke_handler(tauri::generate_handler![load_candidate,inspect_instance,preview_instance,search_items,item_detail,load_variant_png])
+        .invoke_handler(tauri::generate_handler![load_candidate,inspect_instance,preview_instance,search_items,item_detail,load_variant_png,ordinary_variant])
         .run(tauri::generate_context!()).expect("failed to run offline instance editor");
 }
