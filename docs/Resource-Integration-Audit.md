@@ -41,3 +41,11 @@
 输出 npc.sqlite3、npc.manifest.json；包含 npc_identity、npc_source、npc_locale、npc_source_locale、image_asset、provenance 以及 npc_with_images 视图。输入文件的 SHA256 和提交固定在输出清单中；图片链接中的 SHA256 为历史证据，不代表本次重新解码或重新哈希实际图片字节。数据库完整性与外键由 SQLite 校验；publication_ready 保持 false。
 
 [独立 CI](../.github/workflows/npc-integration.yml) 从 GitHub 分支重新构建并上传数据库及清单；实际运行结果以 CI 为准。
+
+## ItemIntegrationCore V1
+
+[构建器](../Scripts/build_item_integration.py) 从固定 metadata、itemparam-named、rebuilt、converted 与 main 快照读取数据，校验已归档数据库解压后 SHA256、SQLite 完整性及原始行字节一致性。原版 ItemParam 实名和未知字段并存。独立保留原始参数表、14 地区名称状态、配方产物与材料证据。
+
+新增 native_item_fields、native_field_dictionary、catalog_item、recipe、recipe_material、image_path_candidate、item_image_candidate、integration_provenance 与 item_integrated 视图。图片仅为大小写敏感的文件 stem 等于 ResName 的候选，尚非原生纹理绑定；尺寸与改造引用不等于运行时几何验证。无匹配配方 ID 保留声明值和 NULL 外键。
+
+[独立 CI](../.github/workflows/item-integration.yml) 生成 item.sqlite3 和 manifest，保留固定提交、输入哈希、覆盖数量和未解析记录。后续单独验证原版 PNG 证据、变体和几何，不允许将 publication_ready 或 runtime_verified 直接设为 true。
