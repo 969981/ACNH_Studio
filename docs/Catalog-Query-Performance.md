@@ -12,3 +12,7 @@ python Scripts/benchmark_catalog_queries.py --repeat 7 --output benchmark/catalo
 ```
 
 Timing includes a per-request SQLite connection, excludes startup hash/decompression and WebView/IPC. Compare only within each CI host, not Windows versus Linux as hardware-normalized results.
+
+## V1 results and V2 page-first experiment
+
+[Run 46581955343](https://github.com/969981/ACNH_Studio/actions/runs/46581955343) passed 960 exact response comparisons on both platforms. Nine indexes increased database size by 13,172,736 bytes. Windows first page slowed 27.302→36.935 ms, Chinese search 64.879→78.646 ms; Linux first page 14.577→17.857 ms, Chinese search 35.489→40.327 ms. NPC page improved 2.792→1.197 ms Windows and 1.905→0.809 ms Linux. Do not adopt the nine-index bundle. The new experiment checks total one-to-one joins and equivalent projected values, counts/filter/pages before capability joins, compares 27 cases and all 56 unfiltered pages (11,178 items) against the production API. No production change; both timing and equality must be checked by CI.
