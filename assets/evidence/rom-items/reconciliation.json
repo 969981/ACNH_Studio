@@ -1,0 +1,18 @@
+{
+  "schema": "acnh303_original_rom_item_batch_reconciliation_v1",
+  "original_rom_batch_count": 53,
+  "source_count": 26277,
+  "sources_attempted": 26277,
+  "sources_not_yet_attempted": 0,
+  "verified_original_pngs": 26277,
+  "verified_distinct_png_paths": 26277,
+  "statuses": {
+    "existing_cdn_preserved_native_separately": 775,
+    "existing_identical_png": 2,
+    "new_original_rom_icon": 25500
+  },
+  "unresolved_processed_sources": [],
+  "unmatched_names_pending_original_source_verification": 1254,
+  "all_attempted_sources_exported": true,
+  "pixel_equivalence_to_in_game_ui_verified": false
+}

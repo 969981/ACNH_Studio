@@ -1,0 +1,2504 @@
+[
+  {
+    "res_name": "NpcNmlAnt00",
+    "unique_id": 1,
+    "name": "Сирано",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlAnt01",
+    "unique_id": 2,
+    "name": "Антонио",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlAnt02",
+    "unique_id": 3,
+    "name": "Панго",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlAnt03",
+    "unique_id": 4,
+    "name": "Анабель",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlAnt06",
+    "unique_id": 5,
+    "name": "Снути",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlAnt08",
+    "unique_id": 6,
+    "name": "Аннализ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlAnt09",
+    "unique_id": 7,
+    "name": "Олаф",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBea00",
+    "unique_id": 8,
+    "name": "Тедди",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBea01",
+    "unique_id": 9,
+    "name": "Пинки",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBea02",
+    "unique_id": 10,
+    "name": "Керт",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBea03",
+    "unique_id": 11,
+    "name": "Чау",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBea05",
+    "unique_id": 12,
+    "name": "Нэйт",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBea06",
+    "unique_id": 13,
+    "name": "Граучо",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBea07",
+    "unique_id": 14,
+    "name": "Туту",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBea08",
+    "unique_id": 15,
+    "name": "Урсал",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBea09",
+    "unique_id": 16,
+    "name": "Гризли",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBea10",
+    "unique_id": 17,
+    "name": "Паул",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBea11",
+    "unique_id": 18,
+    "name": "Айк",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBea12",
+    "unique_id": 19,
+    "name": "Шарлиз",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBea13",
+    "unique_id": 20,
+    "name": "Беардо",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBea14",
+    "unique_id": 21,
+    "name": "Клаус",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBrd00",
+    "unique_id": 22,
+    "name": "Дже",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBrd01",
+    "unique_id": 23,
+    "name": "Робин",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBrd02",
+    "unique_id": 24,
+    "name": "Анчоуи",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBrd03",
+    "unique_id": 25,
+    "name": "Твигги",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBrd04",
+    "unique_id": 26,
+    "name": "Джиттерс",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBrd05",
+    "unique_id": 27,
+    "name": "Пайпер",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBrd06",
+    "unique_id": 28,
+    "name": "Адмирал",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBrd08",
+    "unique_id": 29,
+    "name": "Мидж",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBrd11",
+    "unique_id": 30,
+    "name": "Джейкоб",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBrd15",
+    "unique_id": 31,
+    "name": "Луч",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBrd16",
+    "unique_id": 32,
+    "name": "Жак",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBrd17",
+    "unique_id": 33,
+    "name": "Пек",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBrd18",
+    "unique_id": 34,
+    "name": "Спарро",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBul00",
+    "unique_id": 35,
+    "name": "Ангус",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBul01",
+    "unique_id": 36,
+    "name": "Родео",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBul03",
+    "unique_id": 37,
+    "name": "Стью",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBul05",
+    "unique_id": 38,
+    "name": "Ти-Боун",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBul07",
+    "unique_id": 39,
+    "name": "Коуч",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBul08",
+    "unique_id": 40,
+    "name": "Вик",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat00",
+    "unique_id": 41,
+    "name": "Боб",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat01",
+    "unique_id": 42,
+    "name": "Митци",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat02",
+    "unique_id": 43,
+    "name": "Рози",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat03",
+    "unique_id": 44,
+    "name": "Оливи",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat04",
+    "unique_id": 45,
+    "name": "Кики",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat05",
+    "unique_id": 46,
+    "name": "Тэнджи",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat06",
+    "unique_id": 47,
+    "name": "Панчи",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat07",
+    "unique_id": 48,
+    "name": "Перл",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat08",
+    "unique_id": 49,
+    "name": "Моэ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat09",
+    "unique_id": 50,
+    "name": "Кабуки",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat10",
+    "unique_id": 51,
+    "name": "Кид Кэт",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat11",
+    "unique_id": 52,
+    "name": "Моник",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat12",
+    "unique_id": 53,
+    "name": "Тэбби",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat13",
+    "unique_id": 54,
+    "name": "Стинки",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat14",
+    "unique_id": 55,
+    "name": "Китти",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat15",
+    "unique_id": 56,
+    "name": "Том",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat16",
+    "unique_id": 57,
+    "name": "Мерри",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat17",
+    "unique_id": 58,
+    "name": "Фелисити",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat18",
+    "unique_id": 59,
+    "name": "Лолли",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat19",
+    "unique_id": 60,
+    "name": "Анк",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat20",
+    "unique_id": 61,
+    "name": "Руди",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat21",
+    "unique_id": 62,
+    "name": "Кэт",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCbr00",
+    "unique_id": 63,
+    "name": "Блюбеар",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCbr01",
+    "unique_id": 64,
+    "name": "Мейпл",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCbr02",
+    "unique_id": 65,
+    "name": "Пончо",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCbr03",
+    "unique_id": 66,
+    "name": "Падж",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCbr04",
+    "unique_id": 67,
+    "name": "Коди",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCbr05",
+    "unique_id": 68,
+    "name": "Стичес",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCbr06",
+    "unique_id": 69,
+    "name": "Владимир",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCbr07",
+    "unique_id": 70,
+    "name": "Мерфи",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCbr09",
+    "unique_id": 71,
+    "name": "Олив",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCbr10",
+    "unique_id": 72,
+    "name": "Шери",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCbr13",
+    "unique_id": 73,
+    "name": "Джун",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCbr14",
+    "unique_id": 74,
+    "name": "Пеко",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCbr15",
+    "unique_id": 75,
+    "name": "Честер",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCbr16",
+    "unique_id": 76,
+    "name": "Барольд",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCbr17",
+    "unique_id": 77,
+    "name": "Тамми",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlChn00",
+    "unique_id": 78,
+    "name": "Гус",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlChn01",
+    "unique_id": 79,
+    "name": "Бенедикт",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlChn02",
+    "unique_id": 80,
+    "name": "Эгберт",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlChn05",
+    "unique_id": 81,
+    "name": "Ав",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlChn09",
+    "unique_id": 82,
+    "name": "Бекки",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlChn10",
+    "unique_id": 83,
+    "name": "Плаки",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlChn11",
+    "unique_id": 84,
+    "name": "Нокс",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlChn12",
+    "unique_id": 85,
+    "name": "Броффин",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlChn13",
+    "unique_id": 86,
+    "name": "Кен",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCow00",
+    "unique_id": 87,
+    "name": "Пэтти",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCow01",
+    "unique_id": 88,
+    "name": "Типпер",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCow06",
+    "unique_id": 89,
+    "name": "Норм",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCow07",
+    "unique_id": 90,
+    "name": "Наоми",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCrd00",
+    "unique_id": 91,
+    "name": "Альфонсо",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCrd01",
+    "unique_id": 92,
+    "name": "Элли",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCrd02",
+    "unique_id": 93,
+    "name": "Бутс",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCrd04",
+    "unique_id": 94,
+    "name": "Дел",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCrd06",
+    "unique_id": 95,
+    "name": "Сла",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCrd07",
+    "unique_id": 96,
+    "name": "Гейл",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCrd08",
+    "unique_id": 97,
+    "name": "Драго",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDer00",
+    "unique_id": 98,
+    "name": "Фаун",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDer01",
+    "unique_id": 99,
+    "name": "Бам",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDer02",
+    "unique_id": 100,
+    "name": "Зелл",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDer03",
+    "unique_id": 101,
+    "name": "Брюс",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDer04",
+    "unique_id": 102,
+    "name": "Дейрдре",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDer05",
+    "unique_id": 103,
+    "name": "Лопес",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDer06",
+    "unique_id": 104,
+    "name": "Фукси",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDer07",
+    "unique_id": 105,
+    "name": "Бью",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDer08",
+    "unique_id": 106,
+    "name": "Диан",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDer09",
+    "unique_id": 107,
+    "name": "Эрик",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDog00",
+    "unique_id": 108,
+    "name": "Голди",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDog01",
+    "unique_id": 109,
+    "name": "Бутч",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDog02",
+    "unique_id": 110,
+    "name": "Лаки",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDog03",
+    "unique_id": 111,
+    "name": "Бискит",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDog04",
+    "unique_id": 112,
+    "name": "Боунс",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDog05",
+    "unique_id": 113,
+    "name": "Порци",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDog06",
+    "unique_id": 114,
+    "name": "Уокер",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDog07",
+    "unique_id": 115,
+    "name": "Дейзи",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDog08",
+    "unique_id": 116,
+    "name": "Куки",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDog09",
+    "unique_id": 117,
+    "name": "Мэдди",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDog10",
+    "unique_id": 118,
+    "name": "Бе",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDog14",
+    "unique_id": 119,
+    "name": "Мак",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDog15",
+    "unique_id": 120,
+    "name": "Марсел",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDog16",
+    "unique_id": 121,
+    "name": "Бернардо",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDog17",
+    "unique_id": 122,
+    "name": "Черри",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDog18",
+    "unique_id": 123,
+    "name": "Шеп",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDuk00",
+    "unique_id": 124,
+    "name": "Билл",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDuk01",
+    "unique_id": 125,
+    "name": "Джоуи",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDuk02",
+    "unique_id": 126,
+    "name": "Пэйт",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDuk03",
+    "unique_id": 127,
+    "name": "Маэль",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDuk04",
+    "unique_id": 128,
+    "name": "Дин",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDuk05",
+    "unique_id": 129,
+    "name": "Помпом",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDuk06",
+    "unique_id": 130,
+    "name": "Мэллари",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDuk07",
+    "unique_id": 131,
+    "name": "Фреклс",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDuk08",
+    "unique_id": 132,
+    "name": "Дервин",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDuk09",
+    "unique_id": 133,
+    "name": "Дрейк",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDuk10",
+    "unique_id": 134,
+    "name": "Скут",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDuk11",
+    "unique_id": 135,
+    "name": "Вебер",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDuk12",
+    "unique_id": 136,
+    "name": "Миранд",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDuk13",
+    "unique_id": 137,
+    "name": "Кетчуп",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDuk15",
+    "unique_id": 138,
+    "name": "Глори",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDuk16",
+    "unique_id": 139,
+    "name": "Молли",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDuk17",
+    "unique_id": 140,
+    "name": "Квилсон",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlElp00",
+    "unique_id": 141,
+    "name": "Опал",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlElp01",
+    "unique_id": 142,
+    "name": "Диззи",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlElp02",
+    "unique_id": 143,
+    "name": "Биг-Топ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlElp03",
+    "unique_id": 144,
+    "name": "Элоиз",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlElp04",
+    "unique_id": 145,
+    "name": "Марджи",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlElp05",
+    "unique_id": 146,
+    "name": "Паоло",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlElp06",
+    "unique_id": 147,
+    "name": "Аксел",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlElp07",
+    "unique_id": 148,
+    "name": "Элл",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlElp09",
+    "unique_id": 149,
+    "name": "Такер",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlElp10",
+    "unique_id": 150,
+    "name": "Ти",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg00",
+    "unique_id": 151,
+    "name": "Лили",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg01",
+    "unique_id": 152,
+    "name": "Риббот",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg02",
+    "unique_id": 153,
+    "name": "Фроберт",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg03",
+    "unique_id": 154,
+    "name": "Камофрог",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg04",
+    "unique_id": 155,
+    "name": "Дрифт",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg05",
+    "unique_id": 156,
+    "name": "Варт-мл.",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg06",
+    "unique_id": 157,
+    "name": "Ренат",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg07",
+    "unique_id": 158,
+    "name": "Джереми",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg09",
+    "unique_id": 159,
+    "name": "Тэд",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg10",
+    "unique_id": 160,
+    "name": "Кусто",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg11",
+    "unique_id": 161,
+    "name": "Хак",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg12",
+    "unique_id": 162,
+    "name": "Принс",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg13",
+    "unique_id": 163,
+    "name": "Джембет",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg15",
+    "unique_id": 164,
+    "name": "Рэддл",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg16",
+    "unique_id": 165,
+    "name": "Джиджи",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg17",
+    "unique_id": 166,
+    "name": "Крок",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg18",
+    "unique_id": 167,
+    "name": "Див",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg19",
+    "unique_id": 168,
+    "name": "Генри",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGoa00",
+    "unique_id": 169,
+    "name": "Шевр",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGoa01",
+    "unique_id": 170,
+    "name": "Нань",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGoa02",
+    "unique_id": 171,
+    "name": "Билли",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGoa04",
+    "unique_id": 172,
+    "name": "Графф",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGoa06",
+    "unique_id": 173,
+    "name": "Велм",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGoa07",
+    "unique_id": 174,
+    "name": "Кидд",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGoa08",
+    "unique_id": 175,
+    "name": "Пашмин",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGor00",
+    "unique_id": 176,
+    "name": "Цезар",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGor01",
+    "unique_id": 177,
+    "name": "Пиви",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGor02",
+    "unique_id": 178,
+    "name": "Бун",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGor04",
+    "unique_id": 179,
+    "name": "Луи",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGor05",
+    "unique_id": 180,
+    "name": "Бойд",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGor07",
+    "unique_id": 181,
+    "name": "Конг",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGor08",
+    "unique_id": 182,
+    "name": "Эл",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGor09",
+    "unique_id": 183,
+    "name": "Рокет",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGor10",
+    "unique_id": 184,
+    "name": "Ганс",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHam00",
+    "unique_id": 185,
+    "name": "Гамлет",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHam01",
+    "unique_id": 186,
+    "name": "Эпл",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHam02",
+    "unique_id": 187,
+    "name": "Грэм",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHam03",
+    "unique_id": 188,
+    "name": "Родни",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHam04",
+    "unique_id": 189,
+    "name": "Солей",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHam05",
+    "unique_id": 190,
+    "name": "Клэ",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHam06",
+    "unique_id": 191,
+    "name": "Фларри",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHam07",
+    "unique_id": 192,
+    "name": "Хэмфри",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHip00",
+    "unique_id": 193,
+    "name": "Рокко",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHip02",
+    "unique_id": 194,
+    "name": "Баблс",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHip03",
+    "unique_id": 195,
+    "name": "Берт",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHip04",
+    "unique_id": 196,
+    "name": "Бифф",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHip05",
+    "unique_id": 197,
+    "name": "Битти",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHip08",
+    "unique_id": 198,
+    "name": "Гарри",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHip09",
+    "unique_id": 199,
+    "name": "Гиппо",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHrs00",
+    "unique_id": 200,
+    "name": "Бак",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHrs01",
+    "unique_id": 201,
+    "name": "Виктори",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHrs02",
+    "unique_id": 202,
+    "name": "Саванн",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHrs03",
+    "unique_id": 203,
+    "name": "Элмер",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHrs04",
+    "unique_id": 204,
+    "name": "Роско",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHrs05",
+    "unique_id": 205,
+    "name": "Винни",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHrs06",
+    "unique_id": 206,
+    "name": "Эд",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHrs07",
+    "unique_id": 207,
+    "name": "Клео",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHrs08",
+    "unique_id": 208,
+    "name": "Пичес",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHrs09",
+    "unique_id": 209,
+    "name": "Лиз",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHrs10",
+    "unique_id": 210,
+    "name": "Клайд",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHrs11",
+    "unique_id": 211,
+    "name": "Колтон",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHrs12",
+    "unique_id": 212,
+    "name": "Папи",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHrs13",
+    "unique_id": 213,
+    "name": "Джулиан",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKal00",
+    "unique_id": 214,
+    "name": "Юк",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKal01",
+    "unique_id": 215,
+    "name": "Алис",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKal02",
+    "unique_id": 216,
+    "name": "Мельб",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKal03",
+    "unique_id": 217,
+    "name": "Сидни",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKal04",
+    "unique_id": 218,
+    "name": "Гонзо",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKal05",
+    "unique_id": 219,
+    "name": "Оззи",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKal08",
+    "unique_id": 220,
+    "name": "Канберр",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKal09",
+    "unique_id": 221,
+    "name": "Лайман",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKal10",
+    "unique_id": 222,
+    "name": "Юджин",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKgr00",
+    "unique_id": 223,
+    "name": "Китт",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKgr01",
+    "unique_id": 224,
+    "name": "Матильд",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKgr02",
+    "unique_id": 225,
+    "name": "Кэрри",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKgr05",
+    "unique_id": 226,
+    "name": "Астрид",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKgr06",
+    "unique_id": 227,
+    "name": "Сильви",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKgr08",
+    "unique_id": 228,
+    "name": "Уолт",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKgr09",
+    "unique_id": 229,
+    "name": "Руни",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKgr10",
+    "unique_id": 230,
+    "name": "Марси",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlLon00",
+    "unique_id": 231,
+    "name": "Бад",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlLon01",
+    "unique_id": 232,
+    "name": "Элвис",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlLon02",
+    "unique_id": 233,
+    "name": "Рекс",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlLon04",
+    "unique_id": 234,
+    "name": "Леопольд",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlLon06",
+    "unique_id": 235,
+    "name": "Мотт",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlLon07",
+    "unique_id": 236,
+    "name": "Рори",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlLon08",
+    "unique_id": 237,
+    "name": "Лайонел",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMnk01",
+    "unique_id": 238,
+    "name": "Нан",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMnk02",
+    "unique_id": 239,
+    "name": "Саймон",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMnk03",
+    "unique_id": 240,
+    "name": "Тэмми",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMnk04",
+    "unique_id": 241,
+    "name": "Монти",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMnk05",
+    "unique_id": 242,
+    "name": "Элиз",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMnk06",
+    "unique_id": 243,
+    "name": "Флип",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMnk07",
+    "unique_id": 244,
+    "name": "Шари",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMnk08",
+    "unique_id": 245,
+    "name": "Дели",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMus00",
+    "unique_id": 246,
+    "name": "Дор",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMus01",
+    "unique_id": 247,
+    "name": "Лимберг",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMus02",
+    "unique_id": 248,
+    "name": "Белл",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMus03",
+    "unique_id": 249,
+    "name": "Бри",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMus04",
+    "unique_id": 250,
+    "name": "Самсон",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMus05",
+    "unique_id": 251,
+    "name": "Род",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMus08",
+    "unique_id": 252,
+    "name": "Кэнди",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMus09",
+    "unique_id": 253,
+    "name": "Риццо",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMus10",
+    "unique_id": 254,
+    "name": "Аникотти",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMus12",
+    "unique_id": 255,
+    "name": "Брокколо",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMus14",
+    "unique_id": 256,
+    "name": "Муз",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMus15",
+    "unique_id": 257,
+    "name": "Беттин",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMus16",
+    "unique_id": 258,
+    "name": "Грет",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMus17",
+    "unique_id": 259,
+    "name": "Адел",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMus18",
+    "unique_id": 260,
+    "name": "Чаддер",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlOcp00",
+    "unique_id": 261,
+    "name": "Октавиан",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlOcp01",
+    "unique_id": 262,
+    "name": "Марин",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlOcp02",
+    "unique_id": 263,
+    "name": "Цукер",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlOst00",
+    "unique_id": 264,
+    "name": "Квини",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlOst01",
+    "unique_id": 265,
+    "name": "Глэдис",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlOst02",
+    "unique_id": 266,
+    "name": "Сэнди",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlOst03",
+    "unique_id": 267,
+    "name": "Спрокет",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlOst05",
+    "unique_id": 268,
+    "name": "Джули",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlOst06",
+    "unique_id": 269,
+    "name": "Крэнстон",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlOst07",
+    "unique_id": 270,
+    "name": "Фил",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlOst08",
+    "unique_id": 271,
+    "name": "Бланш",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlOst09",
+    "unique_id": 272,
+    "name": "Флор",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlOst10",
+    "unique_id": 273,
+    "name": "Фиби",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPbr00",
+    "unique_id": 274,
+    "name": "Аполло",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPbr01",
+    "unique_id": 275,
+    "name": "Амели",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPbr02",
+    "unique_id": 276,
+    "name": "Пирс",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPbr03",
+    "unique_id": 277,
+    "name": "Базз",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPbr05",
+    "unique_id": 278,
+    "name": "Авери",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPbr06",
+    "unique_id": 279,
+    "name": "Франк",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPbr07",
+    "unique_id": 280,
+    "name": "Стерлинг",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPbr08",
+    "unique_id": 281,
+    "name": "Китон",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPbr09",
+    "unique_id": 282,
+    "name": "Сели",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPgn00",
+    "unique_id": 283,
+    "name": "Аврор",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPgn01",
+    "unique_id": 284,
+    "name": "Роальд",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPgn02",
+    "unique_id": 285,
+    "name": "Кьюб",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPgn03",
+    "unique_id": 286,
+    "name": "Хоппер",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPgn04",
+    "unique_id": 287,
+    "name": "Фриг",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPgn05",
+    "unique_id": 288,
+    "name": "Гвен",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPgn06",
+    "unique_id": 289,
+    "name": "Пак",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPgn09",
+    "unique_id": 290,
+    "name": "Уэйд",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPgn10",
+    "unique_id": 291,
+    "name": "Бумер",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPgn11",
+    "unique_id": 292,
+    "name": "Игли",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPgn12",
+    "unique_id": 293,
+    "name": "Текс",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPgn13",
+    "unique_id": 294,
+    "name": "Фло",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPgn14",
+    "unique_id": 295,
+    "name": "Спринкл",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPig00",
+    "unique_id": 296,
+    "name": "Керли",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPig01",
+    "unique_id": 297,
+    "name": "Трафлс",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPig02",
+    "unique_id": 298,
+    "name": "Рашер",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPig03",
+    "unique_id": 299,
+    "name": "Хью",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPig04",
+    "unique_id": 300,
+    "name": "Люси",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPig05",
+    "unique_id": 301,
+    "name": "Крэкл",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPig08",
+    "unique_id": 302,
+    "name": "Кобб",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPig09",
+    "unique_id": 303,
+    "name": "Борис",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPig10",
+    "unique_id": 304,
+    "name": "Мэгги",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPig11",
+    "unique_id": 305,
+    "name": "Пегги",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPig13",
+    "unique_id": 306,
+    "name": "Гал",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPig14",
+    "unique_id": 307,
+    "name": "Чопс",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPig15",
+    "unique_id": 308,
+    "name": "Кевин",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPig16",
+    "unique_id": 309,
+    "name": "Панчетти",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPig17",
+    "unique_id": 310,
+    "name": "Агнес",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt00",
+    "unique_id": 311,
+    "name": "Банни",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt01",
+    "unique_id": 312,
+    "name": "Дотти",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt02",
+    "unique_id": 313,
+    "name": "Коко",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt03",
+    "unique_id": 314,
+    "name": "Снейк",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt04",
+    "unique_id": 315,
+    "name": "Гастон",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt05",
+    "unique_id": 316,
+    "name": "Габи",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt06",
+    "unique_id": 317,
+    "name": "Пиппи",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt07",
+    "unique_id": 318,
+    "name": "Тиффани",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt08",
+    "unique_id": 319,
+    "name": "Гэндзи",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt09",
+    "unique_id": 320,
+    "name": "Руби",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt10",
+    "unique_id": 321,
+    "name": "Док",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt11",
+    "unique_id": 322,
+    "name": "Клод",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt12",
+    "unique_id": 323,
+    "name": "Франсин",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt13",
+    "unique_id": 324,
+    "name": "Крисси",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt14",
+    "unique_id": 325,
+    "name": "Хопкинс",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt15",
+    "unique_id": 326,
+    "name": "О'Хэар",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt16",
+    "unique_id": 327,
+    "name": "Кармен",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt17",
+    "unique_id": 328,
+    "name": "Бонбон",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt18",
+    "unique_id": 329,
+    "name": "Коул",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt19",
+    "unique_id": 330,
+    "name": "Мир",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRhn00",
+    "unique_id": 331,
+    "name": "Танк",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRhn01",
+    "unique_id": 332,
+    "name": "Ронд",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRhn02",
+    "unique_id": 333,
+    "name": "Спайк",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRhn04",
+    "unique_id": 334,
+    "name": "Хорнсби",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRhn07",
+    "unique_id": 335,
+    "name": "Меренг",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRhn08",
+    "unique_id": 336,
+    "name": "Рене",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlShp00",
+    "unique_id": 337,
+    "name": "Вест",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlShp01",
+    "unique_id": 338,
+    "name": "Бабар",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlShp02",
+    "unique_id": 339,
+    "name": "Юнис",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlShp03",
+    "unique_id": 340,
+    "name": "Стелл",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlShp04",
+    "unique_id": 341,
+    "name": "Кашмир",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlShp07",
+    "unique_id": 342,
+    "name": "Уиллоу",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlShp08",
+    "unique_id": 343,
+    "name": "Керлос",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlShp09",
+    "unique_id": 344,
+    "name": "Венди",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlShp10",
+    "unique_id": 345,
+    "name": "Тимбр",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlShp11",
+    "unique_id": 346,
+    "name": "Фрит",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlShp12",
+    "unique_id": 347,
+    "name": "Маффи",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlShp13",
+    "unique_id": 348,
+    "name": "Пьетро",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu00",
+    "unique_id": 349,
+    "name": "Пинат",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu01",
+    "unique_id": 350,
+    "name": "Блер",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu02",
+    "unique_id": 351,
+    "name": "Филберт",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu03",
+    "unique_id": 352,
+    "name": "Пекан",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu04",
+    "unique_id": 353,
+    "name": "Ниблз",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu05",
+    "unique_id": 354,
+    "name": "Агент С",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu06",
+    "unique_id": 355,
+    "name": "Каролин",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu07",
+    "unique_id": 356,
+    "name": "Салли",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu08",
+    "unique_id": 357,
+    "name": "Статик",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu09",
+    "unique_id": 358,
+    "name": "Минт",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu10",
+    "unique_id": 359,
+    "name": "Рики",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu11",
+    "unique_id": 360,
+    "name": "Кэлли",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu13",
+    "unique_id": 361,
+    "name": "Таш",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu14",
+    "unique_id": 362,
+    "name": "Сильван",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu15",
+    "unique_id": 363,
+    "name": "Поппи",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu16",
+    "unique_id": 364,
+    "name": "Шелдон",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu17",
+    "unique_id": 365,
+    "name": "Маршал",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu18",
+    "unique_id": 366,
+    "name": "Хейзел",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlTig00",
+    "unique_id": 367,
+    "name": "Рольф",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlTig01",
+    "unique_id": 368,
+    "name": "Роуэн",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlTig02",
+    "unique_id": 369,
+    "name": "Тибальт",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlTig03",
+    "unique_id": 370,
+    "name": "Бэнгл",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlTig04",
+    "unique_id": 371,
+    "name": "Леонардо",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlTig05",
+    "unique_id": 372,
+    "name": "Клауди",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlTig06",
+    "unique_id": 373,
+    "name": "Бьянк",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlWol00",
+    "unique_id": 374,
+    "name": "Чиф",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlWol01",
+    "unique_id": 375,
+    "name": "Лобо",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlWol02",
+    "unique_id": 376,
+    "name": "Вольфи",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlWol03",
+    "unique_id": 377,
+    "name": "Уитни",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlWol04",
+    "unique_id": 378,
+    "name": "Доби",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlWol05",
+    "unique_id": 379,
+    "name": "Фре",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlWol06",
+    "unique_id": 380,
+    "name": "Фанг",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlWol08",
+    "unique_id": 381,
+    "name": "Вивьен",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlWol09",
+    "unique_id": 382,
+    "name": "Скай",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlWol10",
+    "unique_id": 383,
+    "name": "Кайл",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHrs16",
+    "unique_id": 388,
+    "name": "Рени",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCbr19",
+    "unique_id": 389,
+    "name": "Джуди",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlWol12",
+    "unique_id": 390,
+    "name": "Оди",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBea15",
+    "unique_id": 391,
+    "name": "Меган",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat23",
+    "unique_id": 392,
+    "name": "Реймонд",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlElp12",
+    "unique_id": 393,
+    "name": "Сид",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGoa09",
+    "unique_id": 396,
+    "name": "Шерб",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlShp15",
+    "unique_id": 397,
+    "name": "Дом",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGor11",
+    "unique_id": 398,
+    "name": "Рилл",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCbr18",
+    "unique_id": 399,
+    "name": "Марти",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlShp14",
+    "unique_id": 400,
+    "name": "Этуаль",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlElp11",
+    "unique_id": 401,
+    "name": "Чай",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDer10",
+    "unique_id": 402,
+    "name": "Челси",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt20",
+    "unique_id": 403,
+    "name": "Тоби",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlAnt05",
+    "unique_id": 404,
+    "name": "Зои",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlOst04",
+    "unique_id": 405,
+    "name": "Рио",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRhn05",
+    "unique_id": 406,
+    "name": "Азали",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKal07",
+    "unique_id": 407,
+    "name": "Фэйт",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPgn07",
+    "unique_id": 408,
+    "name": "Чебвик",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBrd09",
+    "unique_id": 409,
+    "name": "Эйс",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDog11",
+    "unique_id": 410,
+    "name": "Фретт",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCrd05",
+    "unique_id": 411,
+    "name": "Розуэлл",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu21",
+    "unique_id": 412,
+    "name": "Ионе",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDer11",
+    "unique_id": 413,
+    "name": "Сино",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMus19",
+    "unique_id": 414,
+    "name": "Петри",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPbr10",
+    "unique_id": 415,
+    "name": "Квинн",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt21",
+    "unique_id": 416,
+    "name": "Геррит",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlOcp04",
+    "unique_id": 417,
+    "name": "Цефалобот",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHam09",
+    "unique_id": 418,
+    "name": "Марло",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMnk09",
+    "unique_id": 419,
+    "name": "Тяньшэн",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDer12",
+    "unique_id": 428,
+    "name": "Минеру",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu19",
+    "unique_id": 429,
+    "name": "Сесе",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu20",
+    "unique_id": 430,
+    "name": "Виче",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBrd20",
+    "unique_id": 432,
+    "name": "Тюлин",
+    "status": "exact_label"
+  }
+]

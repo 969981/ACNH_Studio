@@ -1,0 +1,142 @@
+{
+  "schema": [
+    {
+      "column": "_row_index",
+      "description_zh": "原版行索引"
+    },
+    {
+      "column": "_row_offset_raw",
+      "description_zh": "原版行偏移"
+    },
+    {
+      "column": "hash_8FB1ED85",
+      "description_zh": "原版索引"
+    },
+    {
+      "column": "hash_54706054",
+      "description_zh": "原版唯一 ID"
+    },
+    {
+      "column": "hash_87BF00E8",
+      "description_zh": "原版标签"
+    },
+    {
+      "column": "row_sha256",
+      "description_zh": "原版行 SHA-256"
+    },
+    {
+      "column": "raw_row_hex",
+      "description_zh": "原版行字节"
+    }
+  ],
+  "rows": [
+    {
+      "_row_index": 0,
+      "_row_offset_raw": 52,
+      "hash_8FB1ED85": "0",
+      "hash_54706054": "0",
+      "hash_87BF00E8": "None",
+      "row_sha256": "72f41b6140abc11c962a00d5c5cadceed8ca33a4c0f57ced54baaf61fbba7268",
+      "raw_row_hex": "340000000000000000004e6f6e65000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "_row_index": 1,
+      "_row_offset_raw": 96,
+      "hash_8FB1ED85": "1",
+      "hash_54706054": "1",
+      "hash_87BF00E8": "Dot",
+      "row_sha256": "c153795d121e74ab0807100a89bc345fc4074c2f3e9f18f064ecd89f04c5575d",
+      "raw_row_hex": "60000000010000000100446f7400000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "_row_index": 2,
+      "_row_offset_raw": 140,
+      "hash_8FB1ED85": "2",
+      "hash_54706054": "2",
+      "hash_87BF00E8": "Stripe",
+      "row_sha256": "d5d47850cbbae5bb681900fa6550f85ff50e2fb613e8b810beb99878e2bd150b",
+      "raw_row_hex": "8c00000002000000020053747269706500000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "_row_index": 3,
+      "_row_offset_raw": 184,
+      "hash_8FB1ED85": "3",
+      "hash_54706054": "3",
+      "hash_87BF00E8": "CheckA",
+      "row_sha256": "e506246eabb9c8892df3e3ab76c6eec8aa60971ebc5664b9197939fd84249fe6",
+      "raw_row_hex": "b8000000030000000300436865636b4100000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "_row_index": 4,
+      "_row_offset_raw": 228,
+      "hash_8FB1ED85": "4",
+      "hash_54706054": "4",
+      "hash_87BF00E8": "CheckB",
+      "row_sha256": "61f68c60c1d98fccdc540504e655be4578aef61f504ab2fb3b4ae44a9de976d1",
+      "raw_row_hex": "e4000000040000000400436865636b4200000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "_row_index": 5,
+      "_row_offset_raw": 272,
+      "hash_8FB1ED85": "5",
+      "hash_54706054": "5",
+      "hash_87BF00E8": "TraditionalA",
+      "row_sha256": "fa85e2f73a7033036e76da9f5481078aaade02358d2ca0f88248e0de90132e28",
+      "raw_row_hex": "10010000050000000500547261646974696f6e616c4100000000000000000000000000000000000000000000"
+    },
+    {
+      "_row_index": 6,
+      "_row_offset_raw": 316,
+      "hash_8FB1ED85": "6",
+      "hash_54706054": "6",
+      "hash_87BF00E8": "TraditionalB",
+      "row_sha256": "96f84ad5e42eb667c36f6fafedf15810e463f46d964033fdb2d437d2c1aa1aa1",
+      "raw_row_hex": "3c010000060000000600547261646974696f6e616c4200000000000000000000000000000000000000000000"
+    },
+    {
+      "_row_index": 7,
+      "_row_offset_raw": 360,
+      "hash_8FB1ED85": "7",
+      "hash_54706054": "7",
+      "hash_87BF00E8": "Retro",
+      "row_sha256": "e545f3406fcf266cf328407a2bae144e15edf3031c53d9d9225649b23f1b84b6",
+      "raw_row_hex": "68010000070000000700526574726f0000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "_row_index": 8,
+      "_row_offset_raw": 404,
+      "hash_8FB1ED85": "8",
+      "hash_54706054": "8",
+      "hash_87BF00E8": "Natural",
+      "row_sha256": "f0a48df46a00866227e42f1f301f7341233c30b3c6487dd7b845b5858d2d72af",
+      "raw_row_hex": "940100000800000008004e61747572616c000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "_row_index": 9,
+      "_row_offset_raw": 448,
+      "hash_8FB1ED85": "9",
+      "hash_54706054": "9",
+      "hash_87BF00E8": "Toy",
+      "row_sha256": "ad12bd0c408ad421882c6e28071f82c14e6fafba0211309193060b5d5e6c9668",
+      "raw_row_hex": "c0010000090000000900546f7900000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "_row_index": 10,
+      "_row_offset_raw": 492,
+      "hash_8FB1ED85": "10",
+      "hash_54706054": "10",
+      "hash_87BF00E8": "Cool",
+      "row_sha256": "8fa8c9ba7be09851768d34157b81701b3439f4d04f0c91146b0e83f79bd62b42",
+      "raw_row_hex": "ec0100000a0000000a00436f6f6c000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "_row_index": 11,
+      "_row_offset_raw": 536,
+      "hash_8FB1ED85": "11",
+      "hash_54706054": "11",
+      "hash_87BF00E8": "Omnibus",
+      "row_sha256": "9895ad9643e6cad1e38cbad99b17e30b50c58398007727c2c0e71a51b902ebb3",
+      "raw_row_hex": "180200000b0000000b004f6d6e69627573000000000000000000000000000000000000000000000000000000"
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+name: Static resource release gate
+on:
+  pull_request:
+    paths:
+      - 'Scripts/build_static_release.py'
+      - '.github/workflows/static-resource-release.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 28a40db8305c14b58a52fdeff1d0219e59e581a2
+          path: release-base
+          filter: blob:none
+          sparse-checkout: derived/studio/3.0.3/release-audit
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 10a44fddc038245bcd014f10694990e1e2bf0f81
+          path: release-fresh
+          sparse-checkout: derived/studio/3.0.3/fresh-images
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r Scripts/requirements-media.txt
+      - name: Verify accepted upstream preview workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/969981/ACNH_Resources/actions/runs/46365146860 --jq .head_sha)" = d2bef42bec057d014537a5779cba7945dc226176
+          test "$(gh api repos/969981/ACNH_Resources/actions/runs/46365146860 --jq .conclusion)" = success
+      - uses: actions/download-artifact@v4
+        with:
+          repository: 969981/ACNH_Resources
+          run-id: 46365146860
+          name: acnh303-parasol-v53-hd-normal-comparison
+          github-token: ${{ github.token }}
+          path: preview
+      - name: Verify and build scoped release
+        run: python Scripts/build_static_release.py --base release-base --fresh release-fresh --preview preview --out static-release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: static-resource-release
+          path: static-release/
+          if-no-files-found: error
+      - name: Archive verified static release
+        if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          set -euo pipefail
+          dest=resource/final-release-3.0.3
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          cp -a static-release/archive "$RUNNER_TEMP/static-release-archive"
+          if git ls-remote --exit-code --heads origin "$dest"; then
+            git fetch --depth=1 origin "$dest"
+            git switch -c "$dest" FETCH_HEAD
+          else
+            git fetch --depth=1 origin main
+            git switch -c "$dest" FETCH_HEAD
+          fi
+          cp -a "$RUNNER_TEMP/static-release-archive/." .
+          git add -- derived/studio/3.0.3/final-release
+          if ! git diff --cached --quiet; then
+            git commit -m 'Archive scoped static catalog V1.3 and verified non-native parasol previews'
+            git push origin "HEAD:refs/heads/$dest"
+          fi

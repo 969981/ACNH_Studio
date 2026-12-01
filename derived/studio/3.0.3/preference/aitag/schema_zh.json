@@ -1,0 +1,652 @@
+[
+  {
+    "table_name": "aitag_domain",
+    "ordinal": 0,
+    "column_name": "tag_bit",
+    "description_zh": "原版标签位索引",
+    "definition": {
+      "column": "tag_bit",
+      "description_zh": "原版标签位索引"
+    }
+  },
+  {
+    "table_name": "aitag_domain",
+    "ordinal": 1,
+    "column_name": "unique_id",
+    "description_zh": "BCSV 原版唯一编号",
+    "definition": {
+      "column": "unique_id",
+      "description_zh": "BCSV 原版唯一编号"
+    }
+  },
+  {
+    "table_name": "aitag_domain",
+    "ordinal": 2,
+    "column_name": "label",
+    "description_zh": "原版英文标签",
+    "definition": {
+      "column": "label",
+      "description_zh": "原版英文标签"
+    }
+  },
+  {
+    "table_name": "aitag_domain",
+    "ordinal": 3,
+    "column_name": "label_ja",
+    "description_zh": "原版日文标签",
+    "definition": {
+      "column": "label_ja",
+      "description_zh": "原版日文标签"
+    }
+  },
+  {
+    "table_name": "aitag_domain",
+    "ordinal": 4,
+    "column_name": "label_zh",
+    "description_zh": "中文说明（人工译名）",
+    "definition": {
+      "column": "label_zh",
+      "description_zh": "中文说明（人工译名）"
+    }
+  },
+  {
+    "table_name": "aitag_domain",
+    "ordinal": 5,
+    "column_name": "label_crc32",
+    "description_zh": "标签 CRC32",
+    "definition": {
+      "column": "label_crc32",
+      "description_zh": "标签 CRC32"
+    }
+  },
+  {
+    "table_name": "aitag_domain",
+    "ordinal": 6,
+    "column_name": "group_crc32",
+    "description_zh": "原版标签分组 CRC32",
+    "definition": {
+      "column": "group_crc32",
+      "description_zh": "原版标签分组 CRC32"
+    }
+  },
+  {
+    "table_name": "aitag_domain",
+    "ordinal": 7,
+    "column_name": "source_index",
+    "description_zh": "原版行索引",
+    "definition": {
+      "column": "source_index",
+      "description_zh": "原版行索引"
+    }
+  },
+  {
+    "table_name": "aitag_domain",
+    "ordinal": 8,
+    "column_name": "source_row_sha256",
+    "description_zh": "原版行 SHA-256",
+    "definition": {
+      "column": "source_row_sha256",
+      "description_zh": "原版行 SHA-256"
+    }
+  },
+  {
+    "table_name": "aitag_domain",
+    "ordinal": 9,
+    "column_name": "pointer_va",
+    "description_zh": "原版重定位指针地址",
+    "definition": {
+      "column": "pointer_va",
+      "description_zh": "原版重定位指针地址"
+    }
+  },
+  {
+    "table_name": "aitag_domain",
+    "ordinal": 10,
+    "column_name": "string_va",
+    "description_zh": "原版字符串地址",
+    "definition": {
+      "column": "string_va",
+      "description_zh": "原版字符串地址"
+    }
+  },
+  {
+    "table_name": "aitag_native_anchors",
+    "ordinal": 0,
+    "column_name": "va",
+    "description_zh": "原版指令地址",
+    "definition": {
+      "column": "va",
+      "description_zh": "原版指令地址"
+    }
+  },
+  {
+    "table_name": "aitag_native_anchors",
+    "ordinal": 1,
+    "column_name": "instruction",
+    "description_zh": "原版反汇编指令",
+    "definition": {
+      "column": "instruction",
+      "description_zh": "原版反汇编指令"
+    }
+  },
+  {
+    "table_name": "aitag_native_anchors",
+    "ordinal": 2,
+    "column_name": "raw_hex",
+    "description_zh": "指令字节",
+    "definition": {
+      "column": "raw_hex",
+      "description_zh": "指令字节"
+    }
+  },
+  {
+    "table_name": "column_dictionary",
+    "ordinal": 0,
+    "column_name": "table_name",
+    "description_zh": "表名",
+    "definition": {
+      "column": "table_name",
+      "description_zh": "表名"
+    }
+  },
+  {
+    "table_name": "column_dictionary",
+    "ordinal": 1,
+    "column_name": "ordinal",
+    "description_zh": "字段顺序",
+    "definition": {
+      "column": "ordinal",
+      "description_zh": "字段顺序"
+    }
+  },
+  {
+    "table_name": "column_dictionary",
+    "ordinal": 2,
+    "column_name": "column_name",
+    "description_zh": "字段名",
+    "definition": {
+      "column": "column_name",
+      "description_zh": "字段名"
+    }
+  },
+  {
+    "table_name": "column_dictionary",
+    "ordinal": 3,
+    "column_name": "description_zh",
+    "description_zh": "中文说明",
+    "definition": {
+      "column": "description_zh",
+      "description_zh": "中文说明"
+    }
+  },
+  {
+    "table_name": "column_dictionary",
+    "ordinal": 4,
+    "column_name": "definition_json",
+    "description_zh": "字段定义",
+    "definition": {
+      "column": "definition_json",
+      "description_zh": "字段定义"
+    }
+  },
+  {
+    "table_name": "item_aitag_masks",
+    "ordinal": 0,
+    "column_name": "item_id",
+    "description_zh": "道具 ID",
+    "definition": {
+      "column": "item_id",
+      "description_zh": "道具 ID"
+    }
+  },
+  {
+    "table_name": "item_aitag_masks",
+    "ordinal": 1,
+    "column_name": "source_index",
+    "description_zh": "原版行索引",
+    "definition": {
+      "column": "source_index",
+      "description_zh": "原版行索引"
+    }
+  },
+  {
+    "table_name": "item_aitag_masks",
+    "ordinal": 2,
+    "column_name": "rank_s_hex",
+    "description_zh": "S 级完整七字节位图",
+    "definition": {
+      "column": "rank_s_hex",
+      "description_zh": "S 级完整七字节位图"
+    }
+  },
+  {
+    "table_name": "item_aitag_masks",
+    "ordinal": 3,
+    "column_name": "rank_a_hex",
+    "description_zh": "A 级完整七字节位图",
+    "definition": {
+      "column": "rank_a_hex",
+      "description_zh": "A 级完整七字节位图"
+    }
+  },
+  {
+    "table_name": "item_aitag_masks",
+    "ordinal": 4,
+    "column_name": "rank_b_hex",
+    "description_zh": "B 级完整七字节位图",
+    "definition": {
+      "column": "rank_b_hex",
+      "description_zh": "B 级完整七字节位图"
+    }
+  },
+  {
+    "table_name": "item_aitag_masks",
+    "ordinal": 5,
+    "column_name": "rank_c_hex",
+    "description_zh": "C 级完整七字节位图",
+    "definition": {
+      "column": "rank_c_hex",
+      "description_zh": "C 级完整七字节位图"
+    }
+  },
+  {
+    "table_name": "item_aitag_masks",
+    "ordinal": 6,
+    "column_name": "source_row_sha256",
+    "description_zh": "原版行 SHA-256",
+    "definition": {
+      "column": "source_row_sha256",
+      "description_zh": "原版行 SHA-256"
+    }
+  },
+  {
+    "table_name": "item_aitag_rank",
+    "ordinal": 0,
+    "column_name": "item_id",
+    "description_zh": "道具 ID",
+    "definition": {
+      "column": "item_id",
+      "description_zh": "道具 ID"
+    }
+  },
+  {
+    "table_name": "item_aitag_rank",
+    "ordinal": 1,
+    "column_name": "tag_bit",
+    "description_zh": "原版标签位索引",
+    "definition": {
+      "column": "tag_bit",
+      "description_zh": "原版标签位索引"
+    }
+  },
+  {
+    "table_name": "item_aitag_rank",
+    "ordinal": 2,
+    "column_name": "rank_index",
+    "description_zh": "首次命中等级（0至4）",
+    "definition": {
+      "column": "rank_index",
+      "description_zh": "首次命中等级（0至4）"
+    }
+  },
+  {
+    "table_name": "item_aitag_rank",
+    "ordinal": 3,
+    "column_name": "rank_label",
+    "description_zh": "原版等级标签（None表示未命中）",
+    "definition": {
+      "column": "rank_label",
+      "description_zh": "原版等级标签（None表示未命中）"
+    }
+  },
+  {
+    "table_name": "item_aitag_rank",
+    "ordinal": 4,
+    "column_name": "hit_count",
+    "description_zh": "四个位图命中数量",
+    "definition": {
+      "column": "hit_count",
+      "description_zh": "四个位图命中数量"
+    }
+  },
+  {
+    "table_name": "item_style",
+    "ordinal": 0,
+    "column_name": "item_id",
+    "description_zh": "原版道具 ID",
+    "definition": {
+      "column": "item_id",
+      "description_zh": "原版道具 ID"
+    }
+  },
+  {
+    "table_name": "item_style",
+    "ordinal": 1,
+    "column_name": "source_index",
+    "description_zh": "原版行索引",
+    "definition": {
+      "column": "source_index",
+      "description_zh": "原版行索引"
+    }
+  },
+  {
+    "table_name": "item_style",
+    "ordinal": 2,
+    "column_name": "style1_raw",
+    "description_zh": "9BA040C2 原始 u32",
+    "definition": {
+      "column": "style1_raw",
+      "description_zh": "9BA040C2 原始 u32"
+    }
+  },
+  {
+    "table_name": "item_style",
+    "ordinal": 3,
+    "column_name": "style1_index",
+    "description_zh": "第一风格读取值",
+    "definition": {
+      "column": "style1_index",
+      "description_zh": "第一风格读取值"
+    }
+  },
+  {
+    "table_name": "item_style",
+    "ordinal": 4,
+    "column_name": "style1_label_candidate",
+    "description_zh": "第一风格名称候选",
+    "definition": {
+      "column": "style1_label_candidate",
+      "description_zh": "第一风格名称候选"
+    }
+  },
+  {
+    "table_name": "item_style",
+    "ordinal": 5,
+    "column_name": "style2_crc32",
+    "description_zh": "164A5F24 原始 CRC32",
+    "definition": {
+      "column": "style2_crc32",
+      "description_zh": "164A5F24 原始 CRC32"
+    }
+  },
+  {
+    "table_name": "item_style",
+    "ordinal": 6,
+    "column_name": "style2_index",
+    "description_zh": "第二风格静态转换编号",
+    "definition": {
+      "column": "style2_index",
+      "description_zh": "第二风格静态转换编号"
+    }
+  },
+  {
+    "table_name": "item_style",
+    "ordinal": 7,
+    "column_name": "style2_label",
+    "description_zh": "第二风格原版英文标签",
+    "definition": {
+      "column": "style2_label",
+      "description_zh": "第二风格原版英文标签"
+    }
+  },
+  {
+    "table_name": "item_style",
+    "ordinal": 8,
+    "column_name": "style2_label_ja",
+    "description_zh": "第二风格原版日文标签",
+    "definition": {
+      "column": "style2_label_ja",
+      "description_zh": "第二风格原版日文标签"
+    }
+  },
+  {
+    "table_name": "item_style",
+    "ordinal": 9,
+    "column_name": "style2_label_zh",
+    "description_zh": "第二风格中文说明",
+    "definition": {
+      "column": "style2_label_zh",
+      "description_zh": "第二风格中文说明"
+    }
+  },
+  {
+    "table_name": "item_style",
+    "ordinal": 10,
+    "column_name": "source_row_sha256",
+    "description_zh": "原版行 SHA-256",
+    "definition": {
+      "column": "source_row_sha256",
+      "description_zh": "原版行 SHA-256"
+    }
+  },
+  {
+    "table_name": "item_style",
+    "ordinal": 11,
+    "column_name": "runtime_verified",
+    "description_zh": "是否实机验证",
+    "definition": {
+      "column": "runtime_verified",
+      "description_zh": "是否实机验证"
+    }
+  },
+  {
+    "table_name": "npc_aitag_candidates",
+    "ordinal": 0,
+    "column_name": "source_index",
+    "description_zh": "原版村民行索引",
+    "definition": {
+      "column": "source_index",
+      "description_zh": "原版村民行索引"
+    }
+  },
+  {
+    "table_name": "npc_aitag_candidates",
+    "ordinal": 1,
+    "column_name": "npc_id",
+    "description_zh": "原版村民 ID",
+    "definition": {
+      "column": "npc_id",
+      "description_zh": "原版村民 ID"
+    }
+  },
+  {
+    "table_name": "npc_aitag_candidates",
+    "ordinal": 2,
+    "column_name": "res_name",
+    "description_zh": "原版资源名",
+    "definition": {
+      "column": "res_name",
+      "description_zh": "原版资源名"
+    }
+  },
+  {
+    "table_name": "npc_aitag_candidates",
+    "ordinal": 3,
+    "column_name": "tag1_raw",
+    "description_zh": "A54F92FD 原始值",
+    "definition": {
+      "column": "tag1_raw",
+      "description_zh": "A54F92FD 原始值"
+    }
+  },
+  {
+    "table_name": "npc_aitag_candidates",
+    "ordinal": 4,
+    "column_name": "tag2_raw",
+    "description_zh": "E2EFE82D 原始值",
+    "definition": {
+      "column": "tag2_raw",
+      "description_zh": "E2EFE82D 原始值"
+    }
+  },
+  {
+    "table_name": "npc_aitag_candidates",
+    "ordinal": 5,
+    "column_name": "tag1_label_candidate",
+    "description_zh": "按原版位索引的名称候选",
+    "definition": {
+      "column": "tag1_label_candidate",
+      "description_zh": "按原版位索引的名称候选"
+    }
+  },
+  {
+    "table_name": "npc_aitag_candidates",
+    "ordinal": 6,
+    "column_name": "tag2_label_candidate",
+    "description_zh": "按原版位索引的名称候选",
+    "definition": {
+      "column": "tag2_label_candidate",
+      "description_zh": "按原版位索引的名称候选"
+    }
+  },
+  {
+    "table_name": "npc_aitag_candidates",
+    "ordinal": 7,
+    "column_name": "source_row_sha256",
+    "description_zh": "原版行 SHA-256",
+    "definition": {
+      "column": "source_row_sha256",
+      "description_zh": "原版行 SHA-256"
+    }
+  },
+  {
+    "table_name": "npc_aitag_candidates",
+    "ordinal": 8,
+    "column_name": "status",
+    "description_zh": "语义证据状态",
+    "definition": {
+      "column": "status",
+      "description_zh": "语义证据状态"
+    }
+  },
+  {
+    "table_name": "npc_item_preference_candidates",
+    "ordinal": 0,
+    "column_name": "source_index",
+    "description_zh": "原版村民行",
+    "definition": {
+      "column": "source_index",
+      "description_zh": "原版村民行"
+    }
+  },
+  {
+    "table_name": "npc_item_preference_candidates",
+    "ordinal": 1,
+    "column_name": "npc_id",
+    "description_zh": "村民 ID",
+    "definition": {
+      "column": "npc_id",
+      "description_zh": "村民 ID"
+    }
+  },
+  {
+    "table_name": "npc_item_preference_candidates",
+    "ordinal": 2,
+    "column_name": "res_name",
+    "description_zh": "村民资源名",
+    "definition": {
+      "column": "res_name",
+      "description_zh": "村民资源名"
+    }
+  },
+  {
+    "table_name": "npc_item_preference_candidates",
+    "ordinal": 3,
+    "column_name": "item_id",
+    "description_zh": "道具 ID",
+    "definition": {
+      "column": "item_id",
+      "description_zh": "道具 ID"
+    }
+  },
+  {
+    "table_name": "npc_item_preference_candidates",
+    "ordinal": 4,
+    "column_name": "style2_index",
+    "description_zh": "道具第二风格",
+    "definition": {
+      "column": "style2_index",
+      "description_zh": "道具第二风格"
+    }
+  },
+  {
+    "table_name": "npc_item_preference_candidates",
+    "ordinal": 5,
+    "column_name": "static_pair_score",
+    "description_zh": "静态风格子评分",
+    "definition": {
+      "column": "static_pair_score",
+      "description_zh": "静态风格子评分"
+    }
+  },
+  {
+    "table_name": "npc_item_preference_candidates",
+    "ordinal": 6,
+    "column_name": "tag1_rank_candidate",
+    "description_zh": "标签一等级候选",
+    "definition": {
+      "column": "tag1_rank_candidate",
+      "description_zh": "标签一等级候选"
+    }
+  },
+  {
+    "table_name": "npc_item_preference_candidates",
+    "ordinal": 7,
+    "column_name": "tag2_rank_candidate",
+    "description_zh": "标签二等级候选",
+    "definition": {
+      "column": "tag2_rank_candidate",
+      "description_zh": "标签二等级候选"
+    }
+  },
+  {
+    "table_name": "npc_item_preference_candidates",
+    "ordinal": 8,
+    "column_name": "actual_preference",
+    "description_zh": "实际偏好未验证",
+    "definition": {
+      "column": "actual_preference",
+      "description_zh": "实际偏好未验证"
+    }
+  },
+  {
+    "table_name": "npc_style_score",
+    "ordinal": 0,
+    "column_name": "source_index",
+    "description_zh": "原版村民行索引",
+    "definition": {
+      "column": "source_index",
+      "description_zh": "原版村民行索引"
+    }
+  },
+  {
+    "table_name": "npc_style_score",
+    "ordinal": 1,
+    "column_name": "style2_index",
+    "description_zh": "道具第二风格编号",
+    "definition": {
+      "column": "style2_index",
+      "description_zh": "道具第二风格编号"
+    }
+  },
+  {
+    "table_name": "npc_style_score",
+    "ordinal": 2,
+    "column_name": "static_pair_score",
+    "description_zh": "同一风格重复读取的静态子评分",
+    "definition": {
+      "column": "static_pair_score",
+      "description_zh": "同一风格重复读取的静态子评分"
+    }
+  },
+  {
+    "table_name": "npc_style_score",
+    "ordinal": 3,
+    "column_name": "actual_preference",
+    "description_zh": "实际偏好结果（未知）",
+    "definition": {
+      "column": "actual_preference",
+      "description_zh": "实际偏好结果（未知）"
+    }
+  }
+]

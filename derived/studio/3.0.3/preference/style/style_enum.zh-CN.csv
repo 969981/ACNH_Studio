@@ -1,0 +1,8 @@
+﻿style_index｜原版风格编号,label｜原版英文标签,label_ja｜原版日文标签,label_zh｜中文说明（人工译名）,crc32｜英文标签 CRC32,english_pointer_va｜英文原版字符串地址,japanese_pointer_va｜日文原版字符串地址,evidence｜来源证据
+0,None,なし,无,DFA2AFF1,0x4a26be0,0x4a26c48,relocation_backed_original_string_table
+1,Simple,シンプル,简约,C6D73834,0x4a26be5,0x4a26c4f,relocation_backed_original_string_table
+2,Gorgeous,ゴージャス,华丽,824B091F,0x4a26bec,0x4a26c5c,relocation_backed_original_string_table
+3,Cool,クール,酷,4D0FFEC9,0x4a26bf5,0x4a26c6c,relocation_backed_original_string_table
+4,Cute,キュート,可爱,8C54AB51,0x4a26bfa,0x4a26c76,relocation_backed_original_string_table
+5,Active,アクティブ,活泼,4CB2F934,0x4a26bff,0x4a26c83,relocation_backed_original_string_table
+6,Elegant,エレガント,优雅,E6492F1D,0x4a26c06,0x4a26c93,relocation_backed_original_string_table

@@ -1,0 +1,73 @@
+name: Final image release scope audit
+on:
+  pull_request:
+    paths:
+      - 'Scripts/audit_release_scope.py'
+      - '.github/workflows/final-image-release.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: 969981/ACNH_Resources
+          ref: ac264ca1c97453b61383a0b28cad2bc061090c0f
+          path: upstream
+          filter: blob:none
+          sparse-checkout: Scripts
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: 969981/ACNH_Resources
+          ref: a960199febc0693e9c108f62c3d3f112ec2cb5ba
+          path: parasol
+          filter: blob:none
+          sparse-checkout: Scripts
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 10a44fddc038245bcd014f10694990e1e2bf0f81
+          path: fresh
+          sparse-checkout: derived/studio/3.0.3/fresh-images
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r Scripts/requirements-media.txt
+      - name: Fetch pinned manifests
+        run: |
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --depth=1 --filter=blob:none origin eccd218726a0be44fdd309a2f008af696d431cce c8f2d1df84e4f0da0d260b997e7c1012fa34bceb
+      - run: python Scripts/audit_release_scope.py --upstream upstream --parasol parasol --fresh fresh --out release-audit
+      - uses: actions/upload-artifact@v4
+        with:
+          name: final-image-release-scope
+          path: release-audit/
+          if-no-files-found: error
+      - name: Archive supplemental reference bytes
+        if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          set -euo pipefail
+          dest=resource/release-audit-3.0.3
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          cp -a release-audit/archive "$RUNNER_TEMP/release-audit-archive"
+          if git ls-remote --exit-code --heads origin "$dest"; then
+            git fetch --depth=1 origin "$dest"
+            git switch -c "$dest" FETCH_HEAD
+          else
+            git fetch --depth=1 origin main
+            git switch -c "$dest" FETCH_HEAD
+          fi
+          cp -a "$RUNNER_TEMP/release-audit-archive/." .
+          git add -- assets/images derived/studio/3.0.3/release-audit e10617820db06889e1638499478da0de_NCA/1/Model
+          if ! git diff --cached --quiet; then
+            git commit -m 'Archive verified extra PNG reference bytes and parasol sources with release-scope SQLite'
+            git push origin "HEAD:refs/heads/$dest"
+          fi

@@ -1,0 +1,9 @@
+{"schema":[{"column":"style_index","description_zh":"原版风格编号"},{"column":"label","description_zh":"原版英文标签"},{"column":"label_ja","description_zh":"原版日文标签"},{"column":"label_zh","description_zh":"中文说明（人工译名）"},{"column":"crc32","description_zh":"英文标签 CRC32"},{"column":"english_pointer_va","description_zh":"英文原版字符串地址"},{"column":"japanese_pointer_va","description_zh":"日文原版字符串地址"},{"column":"evidence","description_zh":"来源证据"}],"rows":[
+{"style_index":0,"label":"None","label_ja":"なし","label_zh":"无","crc32":"DFA2AFF1","english_pointer_va":"0x4a26be0","japanese_pointer_va":"0x4a26c48","evidence":"relocation_backed_original_string_table"},
+{"style_index":1,"label":"Simple","label_ja":"シンプル","label_zh":"简约","crc32":"C6D73834","english_pointer_va":"0x4a26be5","japanese_pointer_va":"0x4a26c4f","evidence":"relocation_backed_original_string_table"},
+{"style_index":2,"label":"Gorgeous","label_ja":"ゴージャス","label_zh":"华丽","crc32":"824B091F","english_pointer_va":"0x4a26bec","japanese_pointer_va":"0x4a26c5c","evidence":"relocation_backed_original_string_table"},
+{"style_index":3,"label":"Cool","label_ja":"クール","label_zh":"酷","crc32":"4D0FFEC9","english_pointer_va":"0x4a26bf5","japanese_pointer_va":"0x4a26c6c","evidence":"relocation_backed_original_string_table"},
+{"style_index":4,"label":"Cute","label_ja":"キュート","label_zh":"可爱","crc32":"8C54AB51","english_pointer_va":"0x4a26bfa","japanese_pointer_va":"0x4a26c76","evidence":"relocation_backed_original_string_table"},
+{"style_index":5,"label":"Active","label_ja":"アクティブ","label_zh":"活泼","crc32":"4CB2F934","english_pointer_va":"0x4a26bff","japanese_pointer_va":"0x4a26c83","evidence":"relocation_backed_original_string_table"},
+{"style_index":6,"label":"Elegant","label_ja":"エレガント","label_zh":"优雅","crc32":"E6492F1D","english_pointer_va":"0x4a26c06","japanese_pointer_va":"0x4a26c93","evidence":"relocation_backed_original_string_table"}
+]}

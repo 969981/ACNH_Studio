@@ -1,0 +1,16 @@
+{
+  "rows": 11178,
+  "fields": 107,
+  "exact_names": 91,
+  "unknown_fields": 16,
+  "runtime_verified": false,
+  "source_sha256": "9f31230158ab9ace881fe6e5c64579e206f5318646d8d77d8ac7c197abed3609",
+  "artifacts": {
+    "field_dictionary.json": "ab1ea044c45bc99a197110586194bea36abf0cec0b13b30ba33b6cbae8c62b50",
+    "field_dictionary.csv": "5ab5f5415e1dd6ae7ccc17744bdc9e9a5ef93d998d312f4967266da23c06fe90",
+    "itemparam_named.json": "e5fb85b505b95a5d2ca3248eb22c67f08d8f8b849c812966a77d2e83f0039001",
+    "itemparam_named.sqlite3": "ff08724b6db6e1a0b1a77c43e0a0b59f485f31b35925c32d057b32a0a9df5f31",
+    "itemparam_named.csv": "4e9e2d1ce87ce96ea5ee0f09ba9d17b82b0454565e59cb4d94c7244f29b45ede",
+    "itemparam_named.zh-CN.csv": "096969e7c033c5e6a6c2a526711f6f4804fed5f364f6f0807a10d1a131742020"
+  }
+}

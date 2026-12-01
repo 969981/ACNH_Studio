@@ -1,0 +1,40 @@
+name: Resource integration audit
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'Scripts/audit_resource_integration.py'
+      - 'Scripts/test_audit_resource_integration.py'
+      - '.github/workflows/resource-integration-audit.yml'
+permissions:
+  contents: read
+jobs:
+  audit-fixture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python Scripts/test_audit_resource_integration.py
+  resource-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Fetch resource trees
+        run: |
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --depth=1 --filter=blob:none origin +refs/heads/main:refs/remotes/origin/main '+refs/heads/resource/*:refs/remotes/origin/resource/*'
+      - name: Audit pinned resource paths and manifests
+        run: python Scripts/audit_resource_integration.py --strict --output audit/resource-integration.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: resource-integration-audit
+          path: audit/resource-integration.json
+          if-no-files-found: warn

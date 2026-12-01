@@ -1,0 +1,114 @@
+name: Replay native capability and variant cores
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'Scripts/validate_native_variant_replay.py'
+      - 'Scripts/build_unified_resource.py'
+      - 'Scripts/audit_fresh_images.py'
+      - '.github/workflows/native-variant-replay.yml'
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: 969981/ACNH_Resources
+          ref: ac264ca1c97453b61383a0b28cad2bc061090c0f
+          path: upstream
+          filter: blob:none
+          lfs: false
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+          sparse-checkout: |
+            /Scripts/
+            /derived/3.0.3/ghidra12.2/c/e3/01afe3e0.c
+            /derived/3.0.3/ghidra12.2/c/3a/01ae3a80.c
+            /derived/3.0.3/ghidra12.2/c/ee/01afee38.c
+            /derived/3.0.3/ghidra12.2/c/ee/01afeef4.c
+            /derived/3.0.3/ghidra12.2/c/32/01ae3210.c
+            /derived/3.0.3/ghidra12.2/c/3b/01ae3bc0.c
+            /e10617820db06889e1638499478da0de_NCA/1/Message/String_*.sarc.zs
+            /e10617820db06889e1638499478da0de_NCA/0/main
+            /e10617820db06889e1638499478da0de_NCA/0/main.elf
+            /sdk/item-codec/
+            /sdk/item-variant/
+            /UnPack/1/Bcsv/*.json
+            /UnPack/1/Bcsv/ItemColor.csv
+            /e10617820db06889e1638499478da0de_NCA/1/Bcsv/ItemColor.bcsv
+            /UnPack/1/Bcsv/ItemKind.csv
+            /UnPack/1/Bcsv/ItemParam.csv
+            /UnPack/1/Bcsv/ItemRemake.csv
+            /UnPack/1/Bcsv/ItemRemakeCommonPattern.csv
+            /UnPack/1/Bcsv/ItemRemakeCommonPatternCategory.csv
+            /UnPack/1/Bcsv/FgRemakeFence.csv
+            /UnPack/1/Bcsv/ItemOutfitInfo.csv
+            /e10617820db06889e1638499478da0de_NCA/1/Bcsv/ItemKind.bcsv
+            /e10617820db06889e1638499478da0de_NCA/1/Bcsv/ItemParam.bcsv
+            /e10617820db06889e1638499478da0de_NCA/1/Bcsv/ItemRemake.bcsv
+            /e10617820db06889e1638499478da0de_NCA/1/Bcsv/ItemRemakeCommonPattern.bcsv
+            /e10617820db06889e1638499478da0de_NCA/1/Bcsv/ItemRemakeCommonPatternCategory.bcsv
+            /e10617820db06889e1638499478da0de_NCA/1/Bcsv/FgRemakeFence.bcsv
+            /e10617820db06889e1638499478da0de_NCA/1/Bcsv/ItemOutfitInfo.bcsv
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install lz4==4.4.4 capstone==5.0.6 zstandard==0.23.0
+      - run: python Scripts/acnh303_item_capability_core.py --selftest
+        working-directory: upstream
+      - run: python Scripts/acnh303_item_capability_core.py --root . --out artifacts/capability
+        working-directory: upstream
+      - run: python Scripts/acnh303_remake_audit.py --root . --out artifacts/remake
+        working-directory: upstream
+      - run: python Scripts/acnh303_item_capability_v15.py --base artifacts/capability --audit artifacts/remake --out artifacts/capability-v15
+        working-directory: upstream
+      - run: python Scripts/acnh303_item_capability_v15.py --base artifacts/capability --audit artifacts/remake --out artifacts/capability-v16 --v16
+        working-directory: upstream
+      - run: python Scripts/acnh303_adb_native_xrefs.py --root . --out artifacts/native
+        working-directory: upstream
+      - run: python Scripts/acnh303_item_capability_v17.py --root . --base artifacts/capability-v16 --native artifacts/native --out artifacts/capability-v17
+        working-directory: upstream
+      - run: python Scripts/acnh303_item_capability_v18.py --root . --base artifacts/capability-v17 --native artifacts/native --out artifacts/capability-v18
+        working-directory: upstream
+      - run: python Scripts/acnh303_item_variant_core.py --root . --base artifacts/capability-v18 --native artifacts/native --out artifacts/variant-v1
+        working-directory: upstream
+      - run: python Scripts/acnh303_variant_source_audit.py --root . --out artifacts/variant-locale
+        working-directory: upstream
+      - run: python Scripts/acnh303_variant_v11_candidate.py --root . --base artifacts/capability-v18 --variant artifacts/variant-v1 --locale artifacts/variant-locale --out artifacts/variant-v11-candidate
+        working-directory: upstream
+      - run: python Scripts/acnh303_variant_v111_candidate.py --root . --src artifacts/variant-v11-candidate --out artifacts/variant-v111-candidate
+        working-directory: upstream
+      - run: python Scripts/acnh303_variant_v112_candidate.py --root . --src artifacts/variant-v111-candidate --native artifacts/native --out artifacts/variant-v112-candidate
+        working-directory: upstream
+      - run: python Scripts/acnh303_variant_v113_candidate.py --root . --src artifacts/variant-v112-candidate --out artifacts/variant-v113-candidate
+        working-directory: upstream
+      - run: python Scripts/acnh303_variant_v114_candidate.py --root . --src artifacts/variant-v113-candidate --out artifacts/variant-v114-candidate
+        working-directory: upstream
+      - run: python Scripts/validate_native_variant_replay.py --upstream upstream --output audit
+      - name: Fetch Studio resource database inputs
+        run: |
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --depth=1 --filter=blob:none origin +refs/heads/main:refs/remotes/origin/main
+          for branch in acnh-3.0.3 converted-3.0.3 metadata-3.0.3 itemparam-named-3.0.3 rebuilt-3.0.3 villager-images-3.0.3; do
+            git fetch --depth=1 --filter=blob:none origin "+refs/heads/resource/$branch:refs/remotes/origin/resource/$branch"
+          done
+      - run: python -m pip install -r Scripts/requirements-media.txt
+      - run: python Scripts/build_unified_resource.py --upstream upstream --output unified
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unified-resource-database
+          path: unified/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-variant-replay
+          path: |
+            audit/
+            upstream/artifacts/capability-v18/
+            upstream/artifacts/variant-v114-candidate/
+          if-no-files-found: error

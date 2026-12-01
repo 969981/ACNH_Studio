@@ -1,0 +1,49 @@
+name: Integrate pinned static resource release
+on:
+  pull_request:
+    paths:
+      - 'Scripts/prepare_release_integration.py'
+      - '.github/workflows/integrate-static-release.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: studio-static-resource-integration
+  cancel-in-progress: false
+jobs:
+  integrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 1
+          filter: blob:none
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Fetch exact source trees
+        run: |
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --depth=1 --filter=blob:none origin cd9f683bc303768a6358e6aa45b25fd7778e90b2
+          git fetch --depth=1 --filter=blob:none origin +refs/heads/main:refs/remotes/origin/main '+refs/heads/resource/*:refs/remotes/origin/resource/*'
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+      - name: Verify gates and construct conflict-free candidate
+        run: python Scripts/prepare_release_integration.py --head "$(git rev-parse HEAD)" --out integration
+      - uses: actions/upload-artifact@v4
+        with:
+          name: static-resource-integration
+          path: integration/
+          if-no-files-found: error
+      - name: Push audited integration candidate (not main)
+        if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          set -euo pipefail
+          candidate=$(python -c 'import json; print(json.load(open("integration/integration.json"))["candidate_commit"])')
+          head=$(git rev-parse HEAD)
+          test "$(git ls-remote origin refs/heads/feat/resource-integration-audit | cut -f1)" = "$head"
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = 58509d0fbdc16633c45ade86c33ef364fa207ae0
+          git push origin "$candidate:refs/heads/release/integration-3.0.3"

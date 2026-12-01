@@ -1,0 +1,2504 @@
+[
+  {
+    "res_name": "NpcNmlAnt00",
+    "unique_id": 1,
+    "name": "Cyrano",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlAnt01",
+    "unique_id": 2,
+    "name": "Antonio",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlAnt02",
+    "unique_id": 3,
+    "name": "Pango",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlAnt03",
+    "unique_id": 4,
+    "name": "Anabelle",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlAnt06",
+    "unique_id": 5,
+    "name": "Snooty",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlAnt08",
+    "unique_id": 6,
+    "name": "Annalisa",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlAnt09",
+    "unique_id": 7,
+    "name": "Olaf",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBea00",
+    "unique_id": 8,
+    "name": "Teddy",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBea01",
+    "unique_id": 9,
+    "name": "Pinky",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBea02",
+    "unique_id": 10,
+    "name": "Curt",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBea03",
+    "unique_id": 11,
+    "name": "Chow",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBea05",
+    "unique_id": 12,
+    "name": "Nate",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBea06",
+    "unique_id": 13,
+    "name": "Groucho",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBea07",
+    "unique_id": 14,
+    "name": "Tutu",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBea08",
+    "unique_id": 15,
+    "name": "Ursala",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBea09",
+    "unique_id": 16,
+    "name": "Grizzly",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBea10",
+    "unique_id": 17,
+    "name": "Paula",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBea11",
+    "unique_id": 18,
+    "name": "Ike",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBea12",
+    "unique_id": 19,
+    "name": "Charlise",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBea13",
+    "unique_id": 20,
+    "name": "Beardo",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBea14",
+    "unique_id": 21,
+    "name": "Klaus",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBrd00",
+    "unique_id": 22,
+    "name": "Jay",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBrd01",
+    "unique_id": 23,
+    "name": "Robin",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBrd02",
+    "unique_id": 24,
+    "name": "Anchovy",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBrd03",
+    "unique_id": 25,
+    "name": "Twiggy",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBrd04",
+    "unique_id": 26,
+    "name": "Jitters",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBrd05",
+    "unique_id": 27,
+    "name": "Piper",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBrd06",
+    "unique_id": 28,
+    "name": "Admiral",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBrd08",
+    "unique_id": 29,
+    "name": "Midge",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBrd11",
+    "unique_id": 30,
+    "name": "Jacob",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBrd15",
+    "unique_id": 31,
+    "name": "Lucha",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBrd16",
+    "unique_id": 32,
+    "name": "Jacques",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBrd17",
+    "unique_id": 33,
+    "name": "Peck",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBrd18",
+    "unique_id": 34,
+    "name": "Sparro",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBul00",
+    "unique_id": 35,
+    "name": "Angus",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBul01",
+    "unique_id": 36,
+    "name": "Rodeo",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBul03",
+    "unique_id": 37,
+    "name": "Stu",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBul05",
+    "unique_id": 38,
+    "name": "T-Bone",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBul07",
+    "unique_id": 39,
+    "name": "Coach",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBul08",
+    "unique_id": 40,
+    "name": "Vic",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat00",
+    "unique_id": 41,
+    "name": "Bob",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat01",
+    "unique_id": 42,
+    "name": "Mitzi",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat02",
+    "unique_id": 43,
+    "name": "Rosie",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat03",
+    "unique_id": 44,
+    "name": "Olivia",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat04",
+    "unique_id": 45,
+    "name": "Kiki",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat05",
+    "unique_id": 46,
+    "name": "Tangy",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat06",
+    "unique_id": 47,
+    "name": "Punchy",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat07",
+    "unique_id": 48,
+    "name": "Purrl",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat08",
+    "unique_id": 49,
+    "name": "Moe",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat09",
+    "unique_id": 50,
+    "name": "Kabuki",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat10",
+    "unique_id": 51,
+    "name": "Kid Cat",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat11",
+    "unique_id": 52,
+    "name": "Monique",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat12",
+    "unique_id": 53,
+    "name": "Tabby",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat13",
+    "unique_id": 54,
+    "name": "Stinky",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat14",
+    "unique_id": 55,
+    "name": "Kitty",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat15",
+    "unique_id": 56,
+    "name": "Tom",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat16",
+    "unique_id": 57,
+    "name": "Merry",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat17",
+    "unique_id": 58,
+    "name": "Felicity",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat18",
+    "unique_id": 59,
+    "name": "Lolly",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat19",
+    "unique_id": 60,
+    "name": "Ankha",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat20",
+    "unique_id": 61,
+    "name": "Rudy",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat21",
+    "unique_id": 62,
+    "name": "Katt",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCbr00",
+    "unique_id": 63,
+    "name": "Bluebear",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCbr01",
+    "unique_id": 64,
+    "name": "Maple",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCbr02",
+    "unique_id": 65,
+    "name": "Poncho",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCbr03",
+    "unique_id": 66,
+    "name": "Pudge",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCbr04",
+    "unique_id": 67,
+    "name": "Kody",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCbr05",
+    "unique_id": 68,
+    "name": "Stitches",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCbr06",
+    "unique_id": 69,
+    "name": "Vladimir",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCbr07",
+    "unique_id": 70,
+    "name": "Murphy",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCbr09",
+    "unique_id": 71,
+    "name": "Olive",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCbr10",
+    "unique_id": 72,
+    "name": "Cheri",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCbr13",
+    "unique_id": 73,
+    "name": "June",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCbr14",
+    "unique_id": 74,
+    "name": "Pekoe",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCbr15",
+    "unique_id": 75,
+    "name": "Chester",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCbr16",
+    "unique_id": 76,
+    "name": "Barold",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCbr17",
+    "unique_id": 77,
+    "name": "Tammy",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlChn00",
+    "unique_id": 78,
+    "name": "Goose",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlChn01",
+    "unique_id": 79,
+    "name": "Benedict",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlChn02",
+    "unique_id": 80,
+    "name": "Egbert",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlChn05",
+    "unique_id": 81,
+    "name": "Ava",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlChn09",
+    "unique_id": 82,
+    "name": "Becky",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlChn10",
+    "unique_id": 83,
+    "name": "Plucky",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlChn11",
+    "unique_id": 84,
+    "name": "Knox",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlChn12",
+    "unique_id": 85,
+    "name": "Broffina",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlChn13",
+    "unique_id": 86,
+    "name": "Ken",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCow00",
+    "unique_id": 87,
+    "name": "Patty",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCow01",
+    "unique_id": 88,
+    "name": "Tipper",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCow06",
+    "unique_id": 89,
+    "name": "Norma",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCow07",
+    "unique_id": 90,
+    "name": "Naomi",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCrd00",
+    "unique_id": 91,
+    "name": "Alfonso",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCrd01",
+    "unique_id": 92,
+    "name": "Alli",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCrd02",
+    "unique_id": 93,
+    "name": "Boots",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCrd04",
+    "unique_id": 94,
+    "name": "Del",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCrd06",
+    "unique_id": 95,
+    "name": "Sly",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCrd07",
+    "unique_id": 96,
+    "name": "Gayle",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCrd08",
+    "unique_id": 97,
+    "name": "Drago",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDer00",
+    "unique_id": 98,
+    "name": "Fauna",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDer01",
+    "unique_id": 99,
+    "name": "Bam",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDer02",
+    "unique_id": 100,
+    "name": "Zell",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDer03",
+    "unique_id": 101,
+    "name": "Bruce",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDer04",
+    "unique_id": 102,
+    "name": "Deirdre",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDer05",
+    "unique_id": 103,
+    "name": "Lopez",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDer06",
+    "unique_id": 104,
+    "name": "Fuchsia",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDer07",
+    "unique_id": 105,
+    "name": "Beau",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDer08",
+    "unique_id": 106,
+    "name": "Diana",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDer09",
+    "unique_id": 107,
+    "name": "Erik",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDog00",
+    "unique_id": 108,
+    "name": "Goldie",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDog01",
+    "unique_id": 109,
+    "name": "Butch",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDog02",
+    "unique_id": 110,
+    "name": "Lucky",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDog03",
+    "unique_id": 111,
+    "name": "Biskit",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDog04",
+    "unique_id": 112,
+    "name": "Bones",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDog05",
+    "unique_id": 113,
+    "name": "Portia",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDog06",
+    "unique_id": 114,
+    "name": "Walker",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDog07",
+    "unique_id": 115,
+    "name": "Daisy",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDog08",
+    "unique_id": 116,
+    "name": "Cookie",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDog09",
+    "unique_id": 117,
+    "name": "Maddie",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDog10",
+    "unique_id": 118,
+    "name": "Bea",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDog14",
+    "unique_id": 119,
+    "name": "Mac",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDog15",
+    "unique_id": 120,
+    "name": "Marcel",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDog16",
+    "unique_id": 121,
+    "name": "Benjamin",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDog17",
+    "unique_id": 122,
+    "name": "Cherry",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDog18",
+    "unique_id": 123,
+    "name": "Shep",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDuk00",
+    "unique_id": 124,
+    "name": "Bill",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDuk01",
+    "unique_id": 125,
+    "name": "Joey",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDuk02",
+    "unique_id": 126,
+    "name": "Pate",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDuk03",
+    "unique_id": 127,
+    "name": "Maelle",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDuk04",
+    "unique_id": 128,
+    "name": "Deena",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDuk05",
+    "unique_id": 129,
+    "name": "Pompom",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDuk06",
+    "unique_id": 130,
+    "name": "Mallary",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDuk07",
+    "unique_id": 131,
+    "name": "Freckles",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDuk08",
+    "unique_id": 132,
+    "name": "Derwin",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDuk09",
+    "unique_id": 133,
+    "name": "Drake",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDuk10",
+    "unique_id": 134,
+    "name": "Scoot",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDuk11",
+    "unique_id": 135,
+    "name": "Weber",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDuk12",
+    "unique_id": 136,
+    "name": "Miranda",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDuk13",
+    "unique_id": 137,
+    "name": "Ketchup",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDuk15",
+    "unique_id": 138,
+    "name": "Gloria",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDuk16",
+    "unique_id": 139,
+    "name": "Molly",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDuk17",
+    "unique_id": 140,
+    "name": "Quillson",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlElp00",
+    "unique_id": 141,
+    "name": "Opal",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlElp01",
+    "unique_id": 142,
+    "name": "Dizzy",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlElp02",
+    "unique_id": 143,
+    "name": "Big Top",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlElp03",
+    "unique_id": 144,
+    "name": "Eloise",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlElp04",
+    "unique_id": 145,
+    "name": "Margie",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlElp05",
+    "unique_id": 146,
+    "name": "Paolo",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlElp06",
+    "unique_id": 147,
+    "name": "Axel",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlElp07",
+    "unique_id": 148,
+    "name": "Ellie",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlElp09",
+    "unique_id": 149,
+    "name": "Tucker",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlElp10",
+    "unique_id": 150,
+    "name": "Tia",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg00",
+    "unique_id": 151,
+    "name": "Lily",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg01",
+    "unique_id": 152,
+    "name": "Ribbot",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg02",
+    "unique_id": 153,
+    "name": "Frobert",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg03",
+    "unique_id": 154,
+    "name": "Camofrog",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg04",
+    "unique_id": 155,
+    "name": "Drift",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg05",
+    "unique_id": 156,
+    "name": "Wart Jr.",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg06",
+    "unique_id": 157,
+    "name": "Puddles",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg07",
+    "unique_id": 158,
+    "name": "Jeremiah",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg09",
+    "unique_id": 159,
+    "name": "Tad",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg10",
+    "unique_id": 160,
+    "name": "Cousteau",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg11",
+    "unique_id": 161,
+    "name": "Huck",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg12",
+    "unique_id": 162,
+    "name": "Prince",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg13",
+    "unique_id": 163,
+    "name": "Jambette",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg15",
+    "unique_id": 164,
+    "name": "Raddle",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg16",
+    "unique_id": 165,
+    "name": "Gigi",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg17",
+    "unique_id": 166,
+    "name": "Croque",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg18",
+    "unique_id": 167,
+    "name": "Diva",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlFlg19",
+    "unique_id": 168,
+    "name": "Henry",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGoa00",
+    "unique_id": 169,
+    "name": "Chevre",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGoa01",
+    "unique_id": 170,
+    "name": "Nan",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGoa02",
+    "unique_id": 171,
+    "name": "Billy",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGoa04",
+    "unique_id": 172,
+    "name": "Gruff",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGoa06",
+    "unique_id": 173,
+    "name": "Velma",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGoa07",
+    "unique_id": 174,
+    "name": "Kidd",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGoa08",
+    "unique_id": 175,
+    "name": "Pashmina",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGor00",
+    "unique_id": 176,
+    "name": "Cesar",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGor01",
+    "unique_id": 177,
+    "name": "Peewee",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGor02",
+    "unique_id": 178,
+    "name": "Boone",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGor04",
+    "unique_id": 179,
+    "name": "Louie",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGor05",
+    "unique_id": 180,
+    "name": "Boyd",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGor07",
+    "unique_id": 181,
+    "name": "Violet",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGor08",
+    "unique_id": 182,
+    "name": "Al",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGor09",
+    "unique_id": 183,
+    "name": "Rocket",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGor10",
+    "unique_id": 184,
+    "name": "Hans",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHam00",
+    "unique_id": 185,
+    "name": "Hamlet",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHam01",
+    "unique_id": 186,
+    "name": "Apple",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHam02",
+    "unique_id": 187,
+    "name": "Graham",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHam03",
+    "unique_id": 188,
+    "name": "Rodney",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHam04",
+    "unique_id": 189,
+    "name": "Soleil",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHam05",
+    "unique_id": 190,
+    "name": "Clay",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHam06",
+    "unique_id": 191,
+    "name": "Flurry",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHam07",
+    "unique_id": 192,
+    "name": "Hamphrey",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHip00",
+    "unique_id": 193,
+    "name": "Rocco",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHip02",
+    "unique_id": 194,
+    "name": "Bubbles",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHip03",
+    "unique_id": 195,
+    "name": "Bertha",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHip04",
+    "unique_id": 196,
+    "name": "Biff",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHip05",
+    "unique_id": 197,
+    "name": "Bitty",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHip08",
+    "unique_id": 198,
+    "name": "Harry",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHip09",
+    "unique_id": 199,
+    "name": "Hippeux",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHrs00",
+    "unique_id": 200,
+    "name": "Buck",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHrs01",
+    "unique_id": 201,
+    "name": "Victoria",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHrs02",
+    "unique_id": 202,
+    "name": "Savannah",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHrs03",
+    "unique_id": 203,
+    "name": "Elmer",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHrs04",
+    "unique_id": 204,
+    "name": "Roscoe",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHrs05",
+    "unique_id": 205,
+    "name": "Winnie",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHrs06",
+    "unique_id": 206,
+    "name": "Ed",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHrs07",
+    "unique_id": 207,
+    "name": "Cleo",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHrs08",
+    "unique_id": 208,
+    "name": "Peaches",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHrs09",
+    "unique_id": 209,
+    "name": "Annalise",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHrs10",
+    "unique_id": 210,
+    "name": "Clyde",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHrs11",
+    "unique_id": 211,
+    "name": "Colton",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHrs12",
+    "unique_id": 212,
+    "name": "Papi",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHrs13",
+    "unique_id": 213,
+    "name": "Julian",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKal00",
+    "unique_id": 214,
+    "name": "Yuka",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKal01",
+    "unique_id": 215,
+    "name": "Alice",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKal02",
+    "unique_id": 216,
+    "name": "Melba",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKal03",
+    "unique_id": 217,
+    "name": "Sydney",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKal04",
+    "unique_id": 218,
+    "name": "Gonzo",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKal05",
+    "unique_id": 219,
+    "name": "Ozzie",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKal08",
+    "unique_id": 220,
+    "name": "Canberra",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKal09",
+    "unique_id": 221,
+    "name": "Lyman",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKal10",
+    "unique_id": 222,
+    "name": "Eugene",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKgr00",
+    "unique_id": 223,
+    "name": "Kitt",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKgr01",
+    "unique_id": 224,
+    "name": "Mathilda",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKgr02",
+    "unique_id": 225,
+    "name": "Carrie",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKgr05",
+    "unique_id": 226,
+    "name": "Astrid",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKgr06",
+    "unique_id": 227,
+    "name": "Sylvia",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKgr08",
+    "unique_id": 228,
+    "name": "Walt",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKgr09",
+    "unique_id": 229,
+    "name": "Rooney",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKgr10",
+    "unique_id": 230,
+    "name": "Marcie",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlLon00",
+    "unique_id": 231,
+    "name": "Bud",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlLon01",
+    "unique_id": 232,
+    "name": "Elvis",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlLon02",
+    "unique_id": 233,
+    "name": "Rex",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlLon04",
+    "unique_id": 234,
+    "name": "Leopold",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlLon06",
+    "unique_id": 235,
+    "name": "Mott",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlLon07",
+    "unique_id": 236,
+    "name": "Rory",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlLon08",
+    "unique_id": 237,
+    "name": "Lionel",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMnk01",
+    "unique_id": 238,
+    "name": "Nana",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMnk02",
+    "unique_id": 239,
+    "name": "Simon",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMnk03",
+    "unique_id": 240,
+    "name": "Tammi",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMnk04",
+    "unique_id": 241,
+    "name": "Monty",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMnk05",
+    "unique_id": 242,
+    "name": "Elise",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMnk06",
+    "unique_id": 243,
+    "name": "Flip",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMnk07",
+    "unique_id": 244,
+    "name": "Shari",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMnk08",
+    "unique_id": 245,
+    "name": "Deli",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMus00",
+    "unique_id": 246,
+    "name": "Dora",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMus01",
+    "unique_id": 247,
+    "name": "Limberg",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMus02",
+    "unique_id": 248,
+    "name": "Bella",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMus03",
+    "unique_id": 249,
+    "name": "Bree",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMus04",
+    "unique_id": 250,
+    "name": "Samson",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMus05",
+    "unique_id": 251,
+    "name": "Rod",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMus08",
+    "unique_id": 252,
+    "name": "Candi",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMus09",
+    "unique_id": 253,
+    "name": "Rizzo",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMus10",
+    "unique_id": 254,
+    "name": "Anicotti",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMus12",
+    "unique_id": 255,
+    "name": "Broccolo",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMus14",
+    "unique_id": 256,
+    "name": "Moose",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMus15",
+    "unique_id": 257,
+    "name": "Bettina",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMus16",
+    "unique_id": 258,
+    "name": "Greta",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMus17",
+    "unique_id": 259,
+    "name": "Penelope",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMus18",
+    "unique_id": 260,
+    "name": "Chadder",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlOcp00",
+    "unique_id": 261,
+    "name": "Octavian",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlOcp01",
+    "unique_id": 262,
+    "name": "Marina",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlOcp02",
+    "unique_id": 263,
+    "name": "Zucker",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlOst00",
+    "unique_id": 264,
+    "name": "Queenie",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlOst01",
+    "unique_id": 265,
+    "name": "Gladys",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlOst02",
+    "unique_id": 266,
+    "name": "Sandy",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlOst03",
+    "unique_id": 267,
+    "name": "Sprocket",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlOst05",
+    "unique_id": 268,
+    "name": "Julia",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlOst06",
+    "unique_id": 269,
+    "name": "Cranston",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlOst07",
+    "unique_id": 270,
+    "name": "Phil",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlOst08",
+    "unique_id": 271,
+    "name": "Blanche",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlOst09",
+    "unique_id": 272,
+    "name": "Flora",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlOst10",
+    "unique_id": 273,
+    "name": "Phoebe",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPbr00",
+    "unique_id": 274,
+    "name": "Apollo",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPbr01",
+    "unique_id": 275,
+    "name": "Amelia",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPbr02",
+    "unique_id": 276,
+    "name": "Pierce",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPbr03",
+    "unique_id": 277,
+    "name": "Buzz",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPbr05",
+    "unique_id": 278,
+    "name": "Avery",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPbr06",
+    "unique_id": 279,
+    "name": "Frank",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPbr07",
+    "unique_id": 280,
+    "name": "Sterling",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPbr08",
+    "unique_id": 281,
+    "name": "Keaton",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPbr09",
+    "unique_id": 282,
+    "name": "Celia",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPgn00",
+    "unique_id": 283,
+    "name": "Aurora",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPgn01",
+    "unique_id": 284,
+    "name": "Roald",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPgn02",
+    "unique_id": 285,
+    "name": "Cube",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPgn03",
+    "unique_id": 286,
+    "name": "Hopper",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPgn04",
+    "unique_id": 287,
+    "name": "Friga",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPgn05",
+    "unique_id": 288,
+    "name": "Gwen",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPgn06",
+    "unique_id": 289,
+    "name": "Puck",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPgn09",
+    "unique_id": 290,
+    "name": "Wade",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPgn10",
+    "unique_id": 291,
+    "name": "Boomer",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPgn11",
+    "unique_id": 292,
+    "name": "Iggly",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPgn12",
+    "unique_id": 293,
+    "name": "Tex",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPgn13",
+    "unique_id": 294,
+    "name": "Flo",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPgn14",
+    "unique_id": 295,
+    "name": "Sprinkle",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPig00",
+    "unique_id": 296,
+    "name": "Curly",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPig01",
+    "unique_id": 297,
+    "name": "Truffles",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPig02",
+    "unique_id": 298,
+    "name": "Rasher",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPig03",
+    "unique_id": 299,
+    "name": "Hugh",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPig04",
+    "unique_id": 300,
+    "name": "Lucy",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPig05",
+    "unique_id": 301,
+    "name": "Crackle",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPig08",
+    "unique_id": 302,
+    "name": "Cobb",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPig09",
+    "unique_id": 303,
+    "name": "Boris",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPig10",
+    "unique_id": 304,
+    "name": "Maggie",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPig11",
+    "unique_id": 305,
+    "name": "Peggy",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPig13",
+    "unique_id": 306,
+    "name": "Gala",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPig14",
+    "unique_id": 307,
+    "name": "Chops",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPig15",
+    "unique_id": 308,
+    "name": "Kevin",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPig16",
+    "unique_id": 309,
+    "name": "Pancetti",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPig17",
+    "unique_id": 310,
+    "name": "Agnes",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt00",
+    "unique_id": 311,
+    "name": "Bunnie",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt01",
+    "unique_id": 312,
+    "name": "Dotty",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt02",
+    "unique_id": 313,
+    "name": "Coco",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt03",
+    "unique_id": 314,
+    "name": "Snake",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt04",
+    "unique_id": 315,
+    "name": "Gaston",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt05",
+    "unique_id": 316,
+    "name": "Gabi",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt06",
+    "unique_id": 317,
+    "name": "Pippy",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt07",
+    "unique_id": 318,
+    "name": "Tiffany",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt08",
+    "unique_id": 319,
+    "name": "Genji",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt09",
+    "unique_id": 320,
+    "name": "Ruby",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt10",
+    "unique_id": 321,
+    "name": "Doc",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt11",
+    "unique_id": 322,
+    "name": "Claude",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt12",
+    "unique_id": 323,
+    "name": "Francine",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt13",
+    "unique_id": 324,
+    "name": "Chrissy",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt14",
+    "unique_id": 325,
+    "name": "Hopkins",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt15",
+    "unique_id": 326,
+    "name": "O'Hare",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt16",
+    "unique_id": 327,
+    "name": "Carmen",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt17",
+    "unique_id": 328,
+    "name": "Bonbon",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt18",
+    "unique_id": 329,
+    "name": "Cole",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt19",
+    "unique_id": 330,
+    "name": "Mira",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRhn00",
+    "unique_id": 331,
+    "name": "Tank",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRhn01",
+    "unique_id": 332,
+    "name": "Rhonda",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRhn02",
+    "unique_id": 333,
+    "name": "Spike",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRhn04",
+    "unique_id": 334,
+    "name": "Hornsby",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRhn07",
+    "unique_id": 335,
+    "name": "Merengue",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRhn08",
+    "unique_id": 336,
+    "name": "Renée",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlShp00",
+    "unique_id": 337,
+    "name": "Vesta",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlShp01",
+    "unique_id": 338,
+    "name": "Baabara",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlShp02",
+    "unique_id": 339,
+    "name": "Eunice",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlShp03",
+    "unique_id": 340,
+    "name": "Stella",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlShp04",
+    "unique_id": 341,
+    "name": "Cashmere",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlShp07",
+    "unique_id": 342,
+    "name": "Willow",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlShp08",
+    "unique_id": 343,
+    "name": "Curlos",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlShp09",
+    "unique_id": 344,
+    "name": "Wendy",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlShp10",
+    "unique_id": 345,
+    "name": "Timbra",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlShp11",
+    "unique_id": 346,
+    "name": "Frita",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlShp12",
+    "unique_id": 347,
+    "name": "Muffy",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlShp13",
+    "unique_id": 348,
+    "name": "Pietro",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu00",
+    "unique_id": 349,
+    "name": "Peanut",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu01",
+    "unique_id": 350,
+    "name": "Blaire",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu02",
+    "unique_id": 351,
+    "name": "Filbert",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu03",
+    "unique_id": 352,
+    "name": "Pecan",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu04",
+    "unique_id": 353,
+    "name": "Nibbles",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu05",
+    "unique_id": 354,
+    "name": "Agent S",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu06",
+    "unique_id": 355,
+    "name": "Caroline",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu07",
+    "unique_id": 356,
+    "name": "Sally",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu08",
+    "unique_id": 357,
+    "name": "Static",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu09",
+    "unique_id": 358,
+    "name": "Mint",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu10",
+    "unique_id": 359,
+    "name": "Ricky",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu11",
+    "unique_id": 360,
+    "name": "Cally",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu13",
+    "unique_id": 361,
+    "name": "Tasha",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu14",
+    "unique_id": 362,
+    "name": "Sylvana",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu15",
+    "unique_id": 363,
+    "name": "Poppy",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu16",
+    "unique_id": 364,
+    "name": "Sheldon",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu17",
+    "unique_id": 365,
+    "name": "Marshal",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu18",
+    "unique_id": 366,
+    "name": "Hazel",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlTig00",
+    "unique_id": 367,
+    "name": "Rolf",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlTig01",
+    "unique_id": 368,
+    "name": "Rowan",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlTig02",
+    "unique_id": 369,
+    "name": "Tybalt",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlTig03",
+    "unique_id": 370,
+    "name": "Bangle",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlTig04",
+    "unique_id": 371,
+    "name": "Leonardo",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlTig05",
+    "unique_id": 372,
+    "name": "Claudia",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlTig06",
+    "unique_id": 373,
+    "name": "Bianca",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlWol00",
+    "unique_id": 374,
+    "name": "Chief",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlWol01",
+    "unique_id": 375,
+    "name": "Lobo",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlWol02",
+    "unique_id": 376,
+    "name": "Wolfgang",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlWol03",
+    "unique_id": 377,
+    "name": "Whitney",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlWol04",
+    "unique_id": 378,
+    "name": "Dobie",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlWol05",
+    "unique_id": 379,
+    "name": "Freya",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlWol06",
+    "unique_id": 380,
+    "name": "Fang",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlWol08",
+    "unique_id": 381,
+    "name": "Vivian",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlWol09",
+    "unique_id": 382,
+    "name": "Skye",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlWol10",
+    "unique_id": 383,
+    "name": "Kyle",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHrs16",
+    "unique_id": 388,
+    "name": "Reneigh",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCbr19",
+    "unique_id": 389,
+    "name": "Judy",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlWol12",
+    "unique_id": 390,
+    "name": "Audie",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBea15",
+    "unique_id": 391,
+    "name": "Megan",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCat23",
+    "unique_id": 392,
+    "name": "Raymond",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlElp12",
+    "unique_id": 393,
+    "name": "Cyd",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGoa09",
+    "unique_id": 396,
+    "name": "Sherb",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlShp15",
+    "unique_id": 397,
+    "name": "Donny",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlGor11",
+    "unique_id": 398,
+    "name": "Rilla",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCbr18",
+    "unique_id": 399,
+    "name": "Marty",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlShp14",
+    "unique_id": 400,
+    "name": "Étoile",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlElp11",
+    "unique_id": 401,
+    "name": "Chai",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDer10",
+    "unique_id": 402,
+    "name": "Chelsea",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt20",
+    "unique_id": 403,
+    "name": "Toby",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlAnt05",
+    "unique_id": 404,
+    "name": "Zoe",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlOst04",
+    "unique_id": 405,
+    "name": "Rio",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRhn05",
+    "unique_id": 406,
+    "name": "Azalea",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlKal07",
+    "unique_id": 407,
+    "name": "Faith",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPgn07",
+    "unique_id": 408,
+    "name": "Chabwick",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBrd09",
+    "unique_id": 409,
+    "name": "Ace",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDog11",
+    "unique_id": 410,
+    "name": "Frett",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlCrd05",
+    "unique_id": 411,
+    "name": "Roswell",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu21",
+    "unique_id": 412,
+    "name": "Ione",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDer11",
+    "unique_id": 413,
+    "name": "Shino",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMus19",
+    "unique_id": 414,
+    "name": "Petri",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlPbr10",
+    "unique_id": 415,
+    "name": "Quinn",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlRbt21",
+    "unique_id": 416,
+    "name": "Sasha",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlOcp04",
+    "unique_id": 417,
+    "name": "Cephalobot",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlHam09",
+    "unique_id": 418,
+    "name": "Marlo",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlMnk09",
+    "unique_id": 419,
+    "name": "Tiansheng",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlDer12",
+    "unique_id": 428,
+    "name": "Mineru",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu19",
+    "unique_id": 429,
+    "name": "Cece",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlSqu20",
+    "unique_id": 430,
+    "name": "Viché",
+    "status": "exact_label"
+  },
+  {
+    "res_name": "NpcNmlBrd20",
+    "unique_id": 432,
+    "name": "Tulin",
+    "status": "exact_label"
+  }
+]

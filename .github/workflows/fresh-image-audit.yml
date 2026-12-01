@@ -1,0 +1,71 @@
+name: Full fresh image audit
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fresh-image-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+jobs:
+  decode:
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r Scripts/requirements-media.txt
+      - name: Fetch original and historical trees
+        run: |
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --depth=1 --filter=blob:none origin eccd218726a0be44fdd309a2f008af696d431cce c8f2d1df84e4f0da0d260b997e7c1012fa34bceb
+      - name: Obtain SHA256-pinned decoder
+        run: |
+          curl -fLsS --retry 3 https://github.com/quatric/nintoolbox/releases/download/v1.2/nintoolbox-linux-x86_64.tar.gz -o /tmp/nintoolbox.tar.gz
+          echo '7000aa867e1e78cf462d66405c3478559cd1d4149b1d2cbddb2afe813a6f0cfd  /tmp/nintoolbox.tar.gz' | sha256sum -c -
+          mkdir /tmp/nintoolbox
+          tar -xzf /tmp/nintoolbox.tar.gz -C /tmp/nintoolbox
+          find /tmp/nintoolbox -type f -name wimgt -print -quit > /tmp/wimgt.path
+          test -s /tmp/wimgt.path
+          chmod +x "$(cat /tmp/wimgt.path)"
+      - name: Decode shard with cold cache
+        run: python Scripts/audit_fresh_images.py --shard ${{ matrix.shard }} --shards 32 --wimgt "$(cat /tmp/wimgt.path)" --output image-audit
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: image-audit-${{ matrix.shard }}
+          path: image-audit/
+          if-no-files-found: error
+  aggregate:
+    if: always()
+    needs: decode
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r Scripts/requirements-media.txt
+      - run: |
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --depth=1 --filter=blob:none origin eccd218726a0be44fdd309a2f008af696d431cce
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: image-audit-*
+          path: shards
+      - run: python Scripts/audit_fresh_images.py --shards 32 --reports shards --output final-audit
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fresh-image-audit
+          path: final-audit/
+          if-no-files-found: error
