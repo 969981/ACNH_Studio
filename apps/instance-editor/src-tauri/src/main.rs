@@ -1,9 +1,10 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
-use acnh_catalog_core::{Catalog, instance_catalog::InstanceCatalog, instance_preview::{InstanceContext, PreviewRequest, PreviewResult}};
+use acnh_catalog_core::{Catalog, Query, instance_catalog::InstanceCatalog, instance_preview::{InstanceContext, PreviewRequest, PreviewResult}};
 use std::sync::{Arc, Mutex};
 use tauri::State;
 
-type Shared = Arc<Mutex<Option<InstanceCatalog>>>;
+struct Loaded { catalog: Catalog, instance: InstanceCatalog }
+type Shared = Arc<Mutex<Option<Loaded>>>;
 
 #[tauri::command]
 async fn load_candidate(db_path:String, manifest_path:String, state:State<'_,Shared>)->Result<(),String>{
@@ -11,7 +12,7 @@ async fn load_candidate(db_path:String, manifest_path:String, state:State<'_,Sha
     tauri::async_runtime::spawn_blocking(move ||{
         let cat=Catalog::open(db_path,manifest_path).map_err(|e|e.to_string())?;
         let instance=cat.instance().map_err(|e|e.to_string())?;
-        *shared.lock().map_err(|e|e.to_string())?=Some(instance);
+        *shared.lock().map_err(|e|e.to_string())?=Some(Loaded{catalog:cat,instance});
         Ok(())
     }).await.map_err(|e|e.to_string())?
 }
@@ -19,17 +20,29 @@ async fn load_candidate(db_path:String, manifest_path:String, state:State<'_,Sha
 fn inspect_instance(record_hex:String, context:InstanceContext,state:State<'_,Shared>)->Result<serde_json::Value,String>{
     let guard=state.lock().map_err(|e|e.to_string())?;
     guard.as_ref().ok_or("Load a verified candidate first")?
-        .inspect_record(&record_hex,context).map_err(|e|e.to_string())
+        .instance.inspect_record(&record_hex,context).map_err(|e|e.to_string())
 }
 #[tauri::command]
 fn preview_instance(request:PreviewRequest,state:State<'_,Shared>)->Result<PreviewResult,String>{
     let guard=state.lock().map_err(|e|e.to_string())?;
     guard.as_ref().ok_or("Load a verified candidate first")?
-        .preview_edit(request).map_err(|e|e.to_string())
+        .instance.preview_edit(request).map_err(|e|e.to_string())
+}
+#[tauri::command]
+fn search_items(q:String, locale:String, offset:u32,state:State<'_,Shared>)->Result<serde_json::Value,String>{
+    let guard=state.lock().map_err(|e|e.to_string())?;
+    let loaded=guard.as_ref().ok_or("Load a verified candidate first")?;
+    loaded.catalog.query("/v1/items",&Query{q,locale,offset,limit:30,..Query::default()}).map_err(|e|e.to_string())
+}
+#[tauri::command]
+fn item_detail(item_id:u16,locale:String,state:State<'_,Shared>)->Result<serde_json::Value,String>{
+    let guard=state.lock().map_err(|e|e.to_string())?;
+    let loaded=guard.as_ref().ok_or("Load a verified candidate first")?;
+    loaded.catalog.query(&format!("/v1/items/{item_id}"),&Query{locale,..Query::default()}).map_err(|e|e.to_string())
 }
 fn main(){
     tauri::Builder::default()
-        .manage(Arc::new(Mutex::new(None::<InstanceCatalog>)))
-        .invoke_handler(tauri::generate_handler![load_candidate,inspect_instance,preview_instance])
+        .manage(Arc::new(Mutex::new(None::<Loaded>)))
+        .invoke_handler(tauri::generate_handler![load_candidate,inspect_instance,preview_instance,search_items,item_detail])
         .run(tauri::generate_context!()).expect("failed to run offline instance editor");
 }
