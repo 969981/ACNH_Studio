@@ -1,4 +1,4 @@
-name: Original remake getter and caller instruction proof
+name: Original remake getter and vptr materialization proof
 on:
   push:
     branches: [feat/item-instance-core-v1]

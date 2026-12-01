@@ -41,12 +41,69 @@ def main():
             if int(row["va"],16)+imm*4==target:calls.append(row["va"])
     assert len(calls)==32,len(calls)
     refs=[0x01c131c4,0x01c13248,0x01c135b8,0x01c1363c,0x01c136dc]
+    # Verify each actual getter and address point (+0x10) against the original relocations.
+    domains={"BodyParts":(0x04a3fac0,0x01c131c4,0x04178668),
+             "FabricParts":(0x04a3fae8,0x01c13248,0x0417867d),
+             "BodyColor":(0x04a3fb38,0x01c135b8,0x04178694),
+             "FabricColor":(0x04a3fb60,0x01c1363c,0x041786a9),
+             "CmnFabricCategory":(0x04a3fbb0,0x01c136dc,0x041786c0)}
+    from acnh303_round11_elf_xref import adrp_target,adr_target,add_imm
+    def relative(slot):
+        r=rel.get(slot-BASE,{})
+        return r.get("addend") if r.get("symbol")==0 and r.get("type") in ("RELR",1027) else None
+    addresses={}
+    for name,(vtable,getter,literal) in domains.items():
+        assert relative(vtable+16)==getter-BASE
+        words=struct.unpack("<III",raw(getter-BASE,12))
+        assert words[2]==0xd65f03c0 and words[0]&31==0 and words[1]&31==0 and (words[1]>>5)&31==0
+        add=add_imm(words[1]);assert add and adrp_target(words[0],getter-BASE)+add["imm"]==literal-BASE
+        token=("STR_Remake_"+name).encode()+b"\0";assert raw(literal-BASE,len(token))==token
+        addresses[vtable-BASE]=name
+    # Identify constructor/materialization references to each address point, including
+    # data-backed pointers. Retain exact instruction windows; no inferred object ownership.
+    from collections import defaultdict
+    refs=defaultdict(list);datarefs=defaultdict(list)
+    for slot,r in rel.items():
+        if r.get("symbol")==0 and r.get("type") in ("RELR",1027) and r.get("addend") in addresses:
+            datarefs[addresses[r["addend"]]].append(hx(slot))
+    pages={v&~4095 for v in addresses}
+    for j,(word,) in enumerate(struct.iter_unpack("<I",code)):
+        pc=start+4*j
+        adr=adr_target(word,pc)
+        if adr in addresses:refs[addresses[adr]].append({"va":hx(pc),"kind":"adr","window":window(pc+BASE-8,pc+BASE+40)})
+        page=adrp_target(word,pc)
+        if page not in pages:continue
+        rd=word&31
+        for step in range(1,9):
+            off=(j+step)*4
+            if off+4>len(code):break
+            q=struct.unpack_from("<I",code,off)[0]
+            if q&0x7c000000==0x14000000 or q&0xfffffc1f in (0xd61f0000,0xd63f0000,0xd65f0000):break
+            if q&0x9f000000==0x90000000 and q&31==rd:break
+            if (q>>5)&31!=rd:continue
+            add=add_imm(q)
+            if not add:continue
+            target=page+add["imm"]
+            if target in addresses:
+                refs[addresses[target]].append({"va":hx(pc),"add_va":hx(pc+step*4),"kind":"adrp_add","window":window(pc+BASE-8,pc+BASE+step*4+40)})
+            if q&31==rd:break
+    print("REMAKE_VPTR_REFS",json.dumps({k:{"count":len(refs[k]),"locations":[r["va"] for r in refs[k]],"data_slots":datarefs[k]} for k in domains}))
+    for name in ("BodyColor","FabricColor"):
+        print("REMAKE_VPTR_SAMPLES",name,json.dumps(refs[name][:12]))
+    # Exact per-call index and object offsets, independently from getter count.
+    call_args=[]
+    for name in ("caller_a","caller_b"):
+        for i,row in enumerate(windows[name]):
+            if row["va"] not in calls:continue
+            prior=windows[name][i-3:i]
+            call_args.append({"call":row["va"],"group":name,"args":prior})
+    print("REMAKE_CALL_ARGS",json.dumps(call_args))
     # Print concise native evidence to CI log for subsequent independent review.
     print("REMAKE_GETTERS",json.dumps({hex(x):window(x-8,x+24) for x in refs}))
     print("REMAKE_VTABLES",json.dumps(tables))
     print("REMAKE_CALLER_A",json.dumps(windows["caller_a"][:48]))
     print("REMAKE_CALLER_B",json.dumps(windows["caller_b"][:48]))
     a.out.mkdir(parents=True,exist_ok=False)
-    report={"schema":"acnh-remake-getter-proof-candidates-v1","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"member_ownership_verified":False,"runtime_verified":False}
+    report={"schema":"acnh-remake-getter-proof-candidates-v1","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
     (a.out/"native-getters.json").write_text(json.dumps(report,indent=2)+"\n")
 if __name__=="__main__":main()
