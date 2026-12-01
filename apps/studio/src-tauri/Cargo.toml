@@ -3,9 +3,9 @@ name = "acnh-studio"
 version = "0.1.0"
 edition = "2021"
 [build-dependencies]
-tauri-build = { version = "2", features = [] }
+tauri-build = { version = "=2.8.0", features = [] }
 [dependencies]
-tauri = { version = "2", features = [] }
+tauri = { version = "=2.13.0", features = [] }
 acnh-catalog-core = { path = "../../../crates/catalog-core" }
 serde_json = "1"
 sha2 = "0.10"

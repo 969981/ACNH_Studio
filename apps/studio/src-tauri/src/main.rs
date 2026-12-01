@@ -33,8 +33,22 @@ async fn catalog_image(state:State<'_,StudioState>,path:String)->CommandResult<S
     let session=current(&state)?;
     tauri::async_runtime::spawn_blocking(move||session.image(&path).map_err(err)).await.map_err(err)?
 }
+// Only debug builds may opt into the CI WebView self-test.
+#[tauri::command]
+fn smoke_root()->Option<String>{
+    if cfg!(debug_assertions){std::env::var("ACNH_STUDIO_SMOKE_ROOT").ok().filter(|s|!s.is_empty())}else{None}
+}
+#[tauri::command]
+fn smoke_finish(app:AppHandle,passed:bool,message:String)->CommandResult<()>{
+    if smoke_root().is_none(){return Err("smoke mode disabled".into());}
+    use std::io::Write;
+    println!("ACNH_STUDIO_WEBVIEW_SMOKE {} {}",if passed{"PASS"}else{"FAIL"},message.replace('\n'," "));
+    std::io::stdout().flush().map_err(err)?;
+    app.exit(if passed{0}else{1});
+    Ok(())
+}
 fn main(){
     tauri::Builder::default().manage(StudioState::default())
-        .invoke_handler(tauri::generate_handler![catalog_open,catalog_query,catalog_image])
+        .invoke_handler(tauri::generate_handler![catalog_open,catalog_query,catalog_image,smoke_root,smoke_finish])
         .run(tauri::generate_context!()).expect("ACNH Studio failed to start");
 }

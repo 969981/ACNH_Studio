@@ -33,6 +33,21 @@ function ImageView({ path }: { path: string }) {
   return <div className="preview">{url ? <img src={url} alt="资源预览" /> : <span>{failed ? "图片校验失败或文件未安装" : path ? "读取图片…" : "无已验证图片"}</span>}</div>;
 }
 
+function VariantStrip({images,index,onSelect}:{images:Row[];index:number;onSelect:(index:number)=>void}){
+  const size=12, start=Math.floor(index/size)*size;
+  return <section className="variant-strip" aria-label="变体图片缩略图">
+    <div className="variant-grid">{images.slice(start,start+size).map((v,i)=>{
+      const n=start+i;
+      return <button key={n} className={n===index?"chosen":""} onClick={()=>onSelect(n)} aria-label={"选择 "+str(v.variant_key,str(v.category))} aria-pressed={n===index}>
+        <ImageView path={str(v.path??v.png_path,"")}/>
+        <small>{str(v.variant_key,str(v.category))}</small>
+        {v.kind==="derived_blender_preview"&&<span className="preview-label">派生</span>}
+      </button>;
+    })}</div>
+    {images.length>size&&<div className="variant-pager"><button disabled={start===0} onClick={()=>onSelect(Math.max(0,start-size))}>上一组</button><span>{start+1}–{Math.min(start+size,images.length)} / {images.length}</span><button disabled={start+size>=images.length} onClick={()=>onSelect(start+size)}>下一组</button></div>}
+  </section>;
+}
+
 function Detail({ tab, data, locale }: { tab: Tab; data: Row; locale: string }) {
   const images = tab === "items" ? records(data.variants).filter(v => typeof v.path === "string") : records(data.images).filter(v => v.status === "exact");
   const [index, setIndex] = useState(0);
@@ -53,6 +68,7 @@ function Detail({ tab, data, locale }: { tab: Tab; data: Row; locale: string }) 
         <select id="variant-select" value={Math.min(index, images.length-1)} onChange={e => setIndex(Number(e.target.value))}>
           {images.map((v,i) => <option key={i} value={i}>{str(v.variant_key, str(v.category))} · {v.kind === "derived_blender_preview" ? "派生预览" : "原版证据"}</option>)}
         </select>
+        <VariantStrip images={images} index={Math.min(index,images.length-1)} onSelect={setIndex}/>
         {selected?.kind === "derived_blender_preview" && <p className="notice">Blender 派生预览，不是已验证的原版复合图标。</p>}
       </>}
     </>}
@@ -127,4 +143,35 @@ function App(){
     <section className="inspector">{detail?<Detail key={tab+selection} tab={tab} data={detail} locale={locale}/>:<div className="empty">{detailError?<p role="alert">{detailError}</p>:selection?"读取详情…":"选择资源查看详细属性"}</div>}</section>
   </div>;
 }
+async function runSmoke(){
+  const root=await invoke<string|null>("smoke_root").catch(()=>null);
+  if(!root)return;
+  try{
+    const check=(condition:boolean,message:string)=>{if(!condition)throw new Error(message);};
+    // The mounted React shell must actually render in the native WebView.
+    for(let i=0;i<100&&!document.querySelector(".shell");i++)await new Promise(r=>setTimeout(r,20));
+    check(!!document.querySelector(".shell"),"React shell not mounted");
+    const summary=await invoke<Summary>("catalog_open",{root});
+    check(summary.counts.item_metadata===11178&&summary.locales.length===14,"catalog summary");
+    const p=await invoke<Page>("catalog_query",{route:"/v1/items",query:{locale:"CNzh",q:"14735",limit:20}});
+    check(p.items.some(r=>r.item_id===14735),"item query");
+    const item=await query("/v1/items/14735","CNzh");
+    const variants=records(item.variants);
+    check(variants.length===2&&variants.every(v=>v.native_icon_verified===0&&v.kind==="derived_blender_preview"),"variant provenance");
+    for(const v of variants){
+      const src=await invoke<string>("catalog_image",{path:str(v.path,"")});
+      check(src.startsWith("data:image/png;base64,"),"image IPC");
+      const image=new Image();image.src=src;await image.decode();
+      check(image.naturalWidth===1024&&image.naturalHeight===1024,"WebView PNG decode");
+    }
+    const n=await invoke<Page>("catalog_query",{route:"/v1/npcs",query:{locale:"JPja",limit:1}});
+    check(n.total===489&&n.items.length===1,"NPC query");
+    const recipe=await invoke<Page>("catalog_query",{route:"/v1/recipes",query:{locale:"USen",limit:1}});
+    check(recipe.total===924&&recipe.items.length===1,"recipe query");
+    let rejected=false;try{await invoke<string>("catalog_image",{path:"assets/images/../../README.md"});}catch{rejected=true;}
+    check(rejected,"invalid path must be rejected");
+    await invoke("smoke_finish",{passed:true,message:"React mounted; real catalog open, item, NPC, recipe IPC, 2 verified preview PNG decodes, traversal rejected"});
+  }catch(e){await invoke("smoke_finish",{passed:false,message:String(e)});}
+}
 createRoot(document.getElementById("root")!).render(<App/>);
+void runSmoke();
