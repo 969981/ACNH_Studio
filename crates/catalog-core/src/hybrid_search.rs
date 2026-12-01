@@ -1,8 +1,8 @@
 //! Opt-in, in-memory search research. The verified catalog is never modified.
-use super::{Catalog,Query,Result,rows,PAGE_FIRST_COUNT,PAGE_FIRST_ITEMS,PAGE_FIRST_SNAPSHOT};
-use rusqlite::{Connection,params,params_from_iter,ToSql};
+use super::{Catalog,Query,Result,rows,sha,PAGE_FIRST_COUNT,PAGE_FIRST_ITEMS,PAGE_FIRST_SNAPSHOT};
+use rusqlite::{Connection,OpenFlags,params,params_from_iter,ToSql};
 use serde_json::{json,Value};
-use std::{collections::BTreeSet,time::Instant};
+use std::{collections::BTreeSet,fs,path::Path,time::{Instant,SystemTime,UNIX_EPOCH}};
 
 const MAX_CANDIDATES:usize=2000;
 const CTE:&str="WITH candidates AS MATERIALIZED (SELECT CAST(value AS INTEGER) AS item_id FROM json_each(?))";
@@ -25,12 +25,14 @@ pub struct HybridSearch<'a>{
 }
 impl<'a> HybridSearch<'a>{
     pub fn build(catalog:&'a Catalog)->Result<Self>{
+        Self::build_with(catalog,Connection::open_in_memory()?)
+    }
+    fn build_with(catalog:&'a Catalog,mut index:Connection)->Result<Self>{
         if catalog.manifest["sqlite_sha256"].as_str()!=Some(PAGE_FIRST_SNAPSHOT){
             return Err("hybrid index requires the audited V1.3 snapshot".into());
         }
         let started=Instant::now();
         let source=catalog.connection()?;
-        let mut index=Connection::open_in_memory()?;
         index.execute_batch("PRAGMA temp_store=MEMORY;
             CREATE VIRTUAL TABLE fts_names USING fts5(item_id UNINDEXED,locale UNINDEXED,name,tokenize='trigram');
             CREATE TABLE short_grams(gram TEXT NOT NULL,locale TEXT NOT NULL,item_id INTEGER NOT NULL,PRIMARY KEY(gram,locale,item_id)) WITHOUT ROWID;")?;
@@ -63,6 +65,79 @@ impl<'a> HybridSearch<'a>{
         let report=json!({"schema":"catalog-native-hybrid-index-v1","source_sha256":PAGE_FIRST_SNAPSHOT,"indexed_names":names,
             "short_postings":postings,"sqlite_page_bytes":pages*size,"build_ms":started.elapsed().as_secs_f64()*1000.0,
             "max_candidates":MAX_CANDIDATES});
+        Ok(Self{catalog,index,report})
+    }
+    /// A local derived cache, never a published resource database.
+    /// An invalid cache is left untouched and queries fall back to a freshly built in-memory index.
+    pub fn open_cached(catalog:&'a Catalog,cache:&Path)->Result<Self>{
+        if catalog.manifest["sqlite_sha256"].as_str()!=Some(PAGE_FIRST_SNAPSHOT){
+            return Err("hybrid cache requires the audited V1.3 snapshot".into());
+        }
+        let start=Instant::now();
+        fs::create_dir_all(cache)?;
+        // A tokenizer/schema or SQLite version change invalidates this generation.
+        let version=rusqlite::version();
+        let target=cache.join(format!("hybrid-v1-{version}-{PAGE_FIRST_SNAPSHOT}"));
+        if target.exists(){
+            return match Self::read_cached(catalog,&target,start){
+                Ok(v)=>Ok(v),
+                Err(_)=>{
+                    let mut v=Self::build(catalog)?;
+                    v.report["cache_status"]=json!("invalid_cache_memory_fallback");
+                    v.report["cache_open_ms"]=json!(start.elapsed().as_secs_f64()*1000.0);
+                    Ok(v)
+                }
+            };
+        }
+        // Build in a unique sibling directory, then atomically publish the whole pair.
+        let nonce=SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
+        let tmp=cache.join(format!(".hybrid-building-{}-{nonce}",std::process::id()));
+        fs::create_dir(&tmp)?;
+        let result=(||->Result<Self>{
+            let db=tmp.join("index.sqlite3");
+            let built=Self::build_with(catalog,Connection::open(&db)?)?;
+            let mut metadata=built.report.clone();
+            drop(built);
+            metadata["cache_schema"]=json!("catalog-native-hybrid-cache-v1");
+            metadata["sqlite_version"]=json!(version);
+            metadata["index_sha256"]=json!(sha(&db)?);
+            metadata["index_bytes"]=json!(fs::metadata(&db)?.len());
+            fs::OpenOptions::new().read(true).write(true).open(&db)?.sync_all()?;
+            let manifest=tmp.join("manifest.json");
+            fs::write(&manifest,serde_json::to_vec_pretty(&metadata)?)?;
+            fs::OpenOptions::new().read(true).write(true).open(&manifest)?.sync_all()?;
+            match fs::rename(&tmp,&target){
+                Ok(())=>{},
+                Err(e)=>if !target.exists(){return Err(e.into());}
+            }
+            let mut opened=Self::read_cached(catalog,&target,start)?;
+            opened.report["cache_status"]=json!("built_or_concurrent_publish");
+            Ok(opened)
+        })();
+        if tmp.exists(){let _=fs::remove_dir_all(&tmp);}
+        result
+    }
+    fn read_cached(catalog:&'a Catalog,dir:&Path,start:Instant)->Result<Self>{
+        let root=dir.canonicalize()?;
+        let manifest=root.join("manifest.json");
+        let db=root.join("index.sqlite3");
+        if !manifest.is_file()||!db.is_file()||manifest.canonicalize()?.parent()!=Some(root.as_path())||db.canonicalize()?.parent()!=Some(root.as_path()){
+            return Err("invalid cache layout".into());
+        }
+        let mut report:Value=serde_json::from_reader(fs::File::open(manifest)?)?;
+        if report["cache_schema"]!="catalog-native-hybrid-cache-v1"||report["sqlite_version"]!=rusqlite::version()||
+            report["source_sha256"]!=PAGE_FIRST_SNAPSHOT||report["indexed_names"]!=158899||
+            report["short_postings"]!=3499191||report["index_bytes"].as_u64()!=Some(fs::metadata(&db)?.len())||
+            report["index_sha256"].as_str()!=Some(sha(&db)?.as_str()){
+            return Err("cache provenance or digest mismatch".into());
+        }
+        let index=Connection::open_with_flags(db,OpenFlags::SQLITE_OPEN_READ_ONLY|OpenFlags::SQLITE_OPEN_NO_MUTEX)?;
+        index.execute_batch("PRAGMA query_only=ON; PRAGMA cache_size=-16384;")?;
+        // Read the expected schema before use; full integrity was checked during construction.
+        index.prepare("SELECT item_id FROM fts_names WHERE fts_names MATCH ? LIMIT 1")?;
+        index.prepare("SELECT item_id FROM short_grams WHERE gram=? LIMIT 1")?;
+        report["cache_status"]=json!("hit");
+        report["cache_open_ms"]=json!(start.elapsed().as_secs_f64()*1000.0);
         Ok(Self{catalog,index,report})
     }
     fn select(&self,q:&Query)->Result<Selection>{
