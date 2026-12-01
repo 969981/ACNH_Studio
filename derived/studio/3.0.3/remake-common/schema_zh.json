@@ -1,0 +1,217 @@
+[
+  {
+    "table_name": "ItemRemakeCommonPattern",
+    "column": "_row_index",
+    "description_zh": "原版行索引"
+  },
+  {
+    "table_name": "ItemRemakeCommonPattern",
+    "column": "_row_offset_raw",
+    "description_zh": "原版行偏移"
+  },
+  {
+    "table_name": "ItemRemakeCommonPattern",
+    "column": "hash_90466AFD",
+    "description_zh": "分类 CRC32"
+  },
+  {
+    "table_name": "ItemRemakeCommonPattern",
+    "column": "hash_A6B1A7FD",
+    "description_zh": "颜色一 CRC32"
+  },
+  {
+    "table_name": "ItemRemakeCommonPattern",
+    "column": "hash_B7CCCD84",
+    "description_zh": "颜色二 CRC32"
+  },
+  {
+    "table_name": "ItemRemakeCommonPattern",
+    "column": "hash_8FB1ED85",
+    "description_zh": "原版索引"
+  },
+  {
+    "table_name": "ItemRemakeCommonPattern",
+    "column": "hash_54706054",
+    "description_zh": "原版唯一 ID"
+  },
+  {
+    "table_name": "ItemRemakeCommonPattern",
+    "column": "hash_87BF00E8",
+    "description_zh": "原版标签"
+  },
+  {
+    "table_name": "ItemRemakeCommonPattern",
+    "column": "hash_5AEBBFB5",
+    "description_zh": "原版模型资源名"
+  },
+  {
+    "table_name": "ItemRemakeCommonPattern",
+    "column": "row_sha256",
+    "description_zh": "原版行 SHA-256"
+  },
+  {
+    "table_name": "ItemRemakeCommonPattern",
+    "column": "raw_row_hex",
+    "description_zh": "原版行字节"
+  },
+  {
+    "table_name": "ItemRemakeCommonPatternCategory",
+    "column": "_row_index",
+    "description_zh": "原版行索引"
+  },
+  {
+    "table_name": "ItemRemakeCommonPatternCategory",
+    "column": "_row_offset_raw",
+    "description_zh": "原版行偏移"
+  },
+  {
+    "table_name": "ItemRemakeCommonPatternCategory",
+    "column": "hash_8FB1ED85",
+    "description_zh": "原版索引"
+  },
+  {
+    "table_name": "ItemRemakeCommonPatternCategory",
+    "column": "hash_54706054",
+    "description_zh": "原版唯一 ID"
+  },
+  {
+    "table_name": "ItemRemakeCommonPatternCategory",
+    "column": "hash_87BF00E8",
+    "description_zh": "原版标签"
+  },
+  {
+    "table_name": "ItemRemakeCommonPatternCategory",
+    "column": "row_sha256",
+    "description_zh": "原版行 SHA-256"
+  },
+  {
+    "table_name": "ItemRemakeCommonPatternCategory",
+    "column": "raw_row_hex",
+    "description_zh": "原版行字节"
+  },
+  {
+    "table_name": "ItemColor",
+    "column": "_row_index",
+    "description_zh": "原版行索引"
+  },
+  {
+    "table_name": "ItemColor",
+    "column": "_row_offset_raw",
+    "description_zh": "原版行偏移"
+  },
+  {
+    "table_name": "ItemColor",
+    "column": "hash_54706054",
+    "description_zh": "原版唯一 ID"
+  },
+  {
+    "table_name": "ItemColor",
+    "column": "hash_87BF00E8",
+    "description_zh": "原版标签"
+  },
+  {
+    "table_name": "ItemColor",
+    "column": "hash_977ADFCE",
+    "description_zh": "原版日文标签"
+  },
+  {
+    "table_name": "ItemColor",
+    "column": "row_sha256",
+    "description_zh": "原版行 SHA-256"
+  },
+  {
+    "table_name": "ItemColor",
+    "column": "raw_row_hex",
+    "description_zh": "原版行字节"
+  },
+  {
+    "table_name": "common_patterns",
+    "column": "pattern_id",
+    "description_zh": "原版图案 ID"
+  },
+  {
+    "table_name": "common_patterns",
+    "column": "category_id",
+    "description_zh": "分类 ID"
+  },
+  {
+    "table_name": "common_patterns",
+    "column": "category_label",
+    "description_zh": "分类原版标签"
+  },
+  {
+    "table_name": "common_patterns",
+    "column": "resource_name",
+    "description_zh": "原版资源名"
+  },
+  {
+    "table_name": "common_patterns",
+    "column": "color1_id",
+    "description_zh": "颜色一 ID"
+  },
+  {
+    "table_name": "common_patterns",
+    "column": "color1_label",
+    "description_zh": "颜色一标签"
+  },
+  {
+    "table_name": "common_patterns",
+    "column": "color2_id",
+    "description_zh": "颜色二 ID"
+  },
+  {
+    "table_name": "common_patterns",
+    "column": "color2_label",
+    "description_zh": "颜色二标签"
+  },
+  {
+    "table_name": "common_patterns",
+    "column": "source_row_sha256",
+    "description_zh": "原版行 SHA-256"
+  },
+  {
+    "table_name": "common_pattern_original_text",
+    "column": "locale",
+    "description_zh": "地区语言"
+  },
+  {
+    "table_name": "common_pattern_original_text",
+    "column": "member",
+    "description_zh": "原版 MSBT 路径"
+  },
+  {
+    "table_name": "common_pattern_original_text",
+    "column": "text_index",
+    "description_zh": "原版文本索引"
+  },
+  {
+    "table_name": "common_pattern_original_text",
+    "column": "label",
+    "description_zh": "原版文本标签"
+  },
+  {
+    "table_name": "common_pattern_original_text",
+    "column": "text_raw",
+    "description_zh": "原版解析文本"
+  },
+  {
+    "table_name": "common_pattern_original_text",
+    "column": "text_plain",
+    "description_zh": "可读原版文本"
+  },
+  {
+    "table_name": "common_pattern_original_text",
+    "column": "malformed_controls",
+    "description_zh": "控制码解析异常数"
+  },
+  {
+    "table_name": "common_pattern_original_text",
+    "column": "archive_sha256",
+    "description_zh": "语言包 SHA-256"
+  },
+  {
+    "table_name": "common_pattern_original_text",
+    "column": "msbt_sha256",
+    "description_zh": "MSBT SHA-256"
+  }
+]
