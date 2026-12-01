@@ -1,0 +1,18 @@
+{
+  "source_repository": "969981/ACNH_Resources",
+  "source_commit": "af3ed1e6a2d5fc137d319287c1b82aad080e0681",
+  "original_studio_commit": "03caad47a803cf2fb4d80724394aa9fce987cad2",
+  "original_branch": "resource/acnh-3.0.3",
+  "converted_blob_sha": {
+    "UnPack/1/Bcsv/ItemRemakeCommonPattern.csv": "0ecf3b7c69b70d65962bd133b1fe5486ee013a19",
+    "UnPack/1/Bcsv/ItemRemakeCommonPattern.json": "e1b888f244fa4b3a5bc5cf0b355d740941e14e5e",
+    "UnPack/1/Bcsv/ItemRemakeCommonPatternCategory.csv": "74978f9e2a65ff00fa62a47578dab027d7c4df21",
+    "UnPack/1/Bcsv/ItemRemakeCommonPatternCategory.json": "337f88354dc0d45887204ff838d74d67a4ab14e2",
+    "UnPack/1/Bcsv/ItemColor.csv": "7394a092bf46edbbd10a97921e95db9806f002e7",
+    "UnPack/1/Bcsv/ItemColor.json": "a2f815515064a816761c2cd180d3405ec4d8d663"
+  },
+  "original_root": "e10617820db06889e1638499478da0de_NCA/1",
+  "generated_branch": "resource/remake-3.0.3",
+  "expected_msbt": 56,
+  "expected_patterns": 220
+}
