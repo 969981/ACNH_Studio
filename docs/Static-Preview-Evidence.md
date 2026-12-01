@@ -18,3 +18,10 @@ python Scripts/build_static_preview_evidence.py --audit audit/photo-icon-provena
 ```
 
 Actual accepted and excluded counts are reported by CI; do not assume all 3,832 pass the stronger conflict gate.
+
+## Rust and Tauri API candidate
+
+PR #14 real CI 46592903071 produced 3,832 accepted photo slots, 497 unique exact-name candidates and 606 excluded ambiguous items; all runtime and wall-state flags remain false. The evidence SQLite is an audit artifact, not a runtime dependency. A separate read-only Rust query derives the same rows directly from the pinned V1.3 release database, avoiding installation or trust of an externally modified sidecar. CI compares all 4,329 returned rows to the independently generated Python sidecar; missing, ambiguous or conflicting name evidence must not be promoted. Tauri uses catalog_static_preview for a separate item detail section and retains the original API and thumbnail coverage. Images still use the existing verified PNG path/digest handler; absent local PNGs must fail closed. No claims of actual WebView preview rendering or native texture binding until tested.\n
+## V1.1 acceptance follow-up
+
+CI 46600965367 passed exact Rust/Python comparison of all 4,329 accepted evidence rows (3,832 photo and 497 unique), with 606 ambiguous candidates excluded. Total test time 139.62 s includes multiple queries. Desktop CI 46600965445 failed TypeScript TS1382/TS1381 on a stray JSX brace, before native testing. The follow-up fixes the brace, uses set-based materialized joins and separate filtered equality SQL, and logs bulk and detail latency. New native smoke selects photo/unique fixtures from independently generated Python evidence, verifies archived PNG SHA256, mounts the actual item detail, changes body selector 0 to 7, decodes photo and unique images, and verifies ambiguous exclusions. Missing original PNG bytes fail the fixture gate; no fake pixels. The ambiguity audit classifies all 606 by actual source directory, exact name fields and decoded RGBA digest; it never promotes a source. Actual follow-up CI is required before claiming performance, preview rendering, or any new resolution.\n

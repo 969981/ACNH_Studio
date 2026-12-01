@@ -1,19 +1,92 @@
 """Launch the compiled debug desktop, require a real WebView IPC result, and enforce timeout."""
 import os
+import json
+import hashlib
+import tempfile
+from collections import defaultdict
 from pathlib import Path
 import subprocess
 import sys
 
 ROOT=Path(__file__).resolve().parents[1]
+def preview_fixture():
+    # Build independent evidence from the pinned catalog; use actual committed PNG
+    # bytes, not fabricated test pixels. Sparse checkout may omit the image files.
+    from build_static_preview_evidence import photo_candidate, unique_candidate, safe_path
+    with tempfile.TemporaryDirectory() as td:
+        report=Path(td)/"audit.json"
+        subprocess.run([sys.executable,str(ROOT/"Scripts/audit_photo_icon_provenance.py"),
+                        "--output",str(report)],cwd=ROOT,check=True)
+        audit=json.loads(report.read_text("utf-8"))
+    photos=defaultdict(list)
+    unique={}
+    for slot in audit["photo_slot_evidence"]:
+        im,_=photo_candidate(slot)
+        if im:
+            alternatives=[v.get("png_path") for v in slot["historical_fresh_matches"]
+                          if v.get("png_sha256")==im["png_sha256"]]
+            photos[slot["item_id"]].append((slot["body_index"],im,alternatives))
+    for row in audit["exact_name_candidates"]:
+        im,_=unique_candidate(row)
+        if im:unique[row["item"]["item_id"]]=im
+    def read_verified(im,alternatives):
+        digest=im["png_sha256"]
+        for path in [im["canonical_png_path"],*alternatives]:
+            if not safe_path(path):continue
+            local=ROOT/path
+            if local.is_file():data=local.read_bytes()
+            else:
+                result=subprocess.run(["git","show","HEAD:"+path],cwd=ROOT,
+                                      stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
+                if result.returncode:continue
+                data=result.stdout
+            if data.startswith(b"\x89PNG\r\n\x1a\n") and hashlib.sha256(data).hexdigest()==digest:
+                return data
+        return None
+    def publish(im,data):
+        path=im["canonical_png_path"]
+        if not safe_path(path) or not path.startswith(("assets/images/","derived/studio/3.0.3/")):
+            raise RuntimeError("unexpected canonical preview path")
+        target=ROOT/path
+        if target.exists():
+            if hashlib.sha256(target.read_bytes()).hexdigest()!=im["png_sha256"]:
+                raise RuntimeError("existing preview bytes differ")
+        else:
+            target.parent.mkdir(parents=True,exist_ok=True)
+            target.write_bytes(data)
+    photo_id=None
+    for item,slots in sorted(photos.items()):
+        if item in unique or len(slots)!=8:continue
+        slots.sort()
+        chosen=[(im,read_verified(im,alternatives)) for _,im,alternatives in (slots[0],slots[7])]
+        if all(data is not None for _,data in chosen):
+            for im,data in chosen:publish(im,data)
+            photo_id=item
+            break
+    unique_id=None
+    for item,im in sorted(unique.items()):
+        if item in photos:continue
+        data=read_verified(im,[])
+        if data is not None:
+            publish(im,data);unique_id=item;break
+    ambiguous_id=next(row["item"]["item_id"] for row in audit["exact_name_candidates"]
+                      if row["status"]=="multiple_distinct_png")
+    if photo_id is None or unique_id is None:
+        raise RuntimeError("no committed, digest-verified photo/unique fixture bytes available")
+    fixture={"photo_id":photo_id,"unique_id":unique_id,"ambiguous_id":ambiguous_id}
+    print("STATIC_PREVIEW_SMOKE_FIXTURE",json.dumps(fixture),flush=True)
+    return fixture
+
 def main():
     exe=ROOT/"apps/studio/src-tauri/target/debug"/("acnh-studio.exe" if os.name=="nt" else "acnh-studio")
     assert exe.is_file(), f"desktop binary missing: {exe}"
     env=dict(os.environ,ACNH_STUDIO_SMOKE_ROOT=str(ROOT),RUST_BACKTRACE="1")
+    env["ACNH_STUDIO_STATIC_PREVIEW_FIXTURE"]=json.dumps(preview_fixture())
     command=[str(exe)]
     if sys.platform.startswith("linux"):
         command=["xvfb-run","-a",*command]
     try:
-        result=subprocess.run(command,cwd=ROOT,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=150,encoding="utf-8",errors="replace")
+        result=subprocess.run(command,cwd=ROOT,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=210,encoding="utf-8",errors="replace")
     except subprocess.TimeoutExpired as e:
         print(e.stdout or "",flush=True)
         raise RuntimeError("desktop IPC smoke test timed out")

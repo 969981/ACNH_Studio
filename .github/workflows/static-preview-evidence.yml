@@ -1,7 +1,7 @@
 name: Static preview evidence SQLite
 on:
   pull_request:
-    paths: ['Scripts/build_static_preview_evidence.py','Scripts/test_static_preview_evidence.py','Scripts/audit_photo_icon_provenance.py','.github/workflows/static-preview-evidence.yml']
+    paths: ['Scripts/build_static_preview_evidence.py','Scripts/audit_ambiguous_texture_sources.py','Scripts/test_static_preview_evidence.py','Scripts/audit_photo_icon_provenance.py','crates/catalog-core/**','.github/workflows/static-preview-evidence.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -14,6 +14,7 @@ jobs:
         with:
           sparse-checkout: |
             Scripts
+            crates/catalog-core
             derived/studio/3.0.3/final-release
       - uses: actions/setup-python@v5
         with:
@@ -22,6 +23,20 @@ jobs:
       - run: python -m unittest discover -s Scripts -p test_static_preview_evidence.py
       - run: python Scripts/audit_photo_icon_provenance.py --output audit/photo-icon-provenance.json
       - run: python Scripts/build_static_preview_evidence.py --audit audit/photo-icon-provenance.json --output audit/static-preview-evidence.sqlite3
+      - name: Classify all 606 ambiguous textures without promotion
+        run: python Scripts/audit_ambiguous_texture_sources.py --audit audit/photo-icon-provenance.json --output audit/ambiguous-texture-sources.json
+      - name: Compare every Rust preview record to independent Python SQLite
+        env:
+          ACNH_STATIC_PREVIEW_DB: audit/static-preview-evidence.sqlite3
+          ACNH_STATIC_PREVIEW_SOURCE: audit/source/dc8920277a6a7b5435afe66800f7e3dedfd711bb597c23921b189f85ab7017cb.sqlite3
+          ACNH_STATIC_PREVIEW_MANIFEST: derived/studio/3.0.3/final-release/static-release-manifest.json
+        run: |
+          python -c "import sys; from pathlib import Path; sys.path.insert(0,'Scripts'); from catalog_api import prepare_database; p=Path('audit/source'); p.mkdir(parents=True,exist_ok=True); prepare_database(p)"
+          export ACNH_STATIC_PREVIEW_DB="$GITHUB_WORKSPACE/$ACNH_STATIC_PREVIEW_DB"
+          export ACNH_STATIC_PREVIEW_SOURCE="$GITHUB_WORKSPACE/$ACNH_STATIC_PREVIEW_SOURCE"
+          export ACNH_STATIC_PREVIEW_MANIFEST="$GITHUB_WORKSPACE/$ACNH_STATIC_PREVIEW_MANIFEST"
+          cargo test --locked --manifest-path crates/catalog-core/Cargo.toml static_preview_parity -- --nocapture
+          rm -rf audit/source
       - uses: actions/upload-artifact@v4
         with:
           name: static-preview-evidence

@@ -6,6 +6,7 @@ use sha2::{Digest, Sha256};
 use std::{fs::File, io::{Read, BufReader}, path::{Path, PathBuf}};
 
 mod hybrid_search;
+mod static_preview;
 pub use hybrid_search::HybridSearch;
 
 pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
