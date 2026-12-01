@@ -1,0 +1,39 @@
+name: Full pinned variant PNG archive audit
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  full-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: Scripts
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install zstandard==0.25.0
+      - run: python Scripts/restore_instance_candidate.py
+      - name: Export exact archive paths
+        run: python Scripts/audit_variant_png_bytes.py --db instance-candidate/unified-v1.4-instance.sqlite3 --manifest instance-candidate/instance-release-manifest.json --root archive --path-list "$PWD/png-paths.nul" --out variant-png-full-audit.json
+      - name: Materialize only referenced PNG files
+        shell: bash
+        run: |
+          set -euo pipefail
+          pin=51ac6e1a7a326039c0955b4eafe5473f6b1d2462
+          git init archive
+          git -C archive remote add origin https://github.com/969981/ACNH_Studio.git
+          git -C archive config remote.origin.promisor true
+          git -C archive config remote.origin.partialclonefilter blob:none
+          git -C archive fetch --depth=1 --filter=blob:none origin "$pin"
+          GIT_LITERAL_PATHSPECS=1 git -C archive checkout FETCH_HEAD --pathspec-from-file="$PWD/png-paths.nul" --pathspec-file-nul
+      - name: Verify every local PNG byte digest
+        run: python Scripts/audit_variant_png_bytes.py --db instance-candidate/unified-v1.4-instance.sqlite3 --manifest instance-candidate/instance-release-manifest.json --root archive --out variant-png-full-audit.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: variant-png-full-audit
+          path: variant-png-full-audit.json
+          if-no-files-found: warn
