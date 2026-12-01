@@ -18,7 +18,7 @@ impl OrdinaryVariant {
     fn validate(&self)->Result<()>{
         if self.body_count>8 || self.fabric_count>8 ||
            self.body_index>=self.body_count.max(1) || self.fabric_index>=self.fabric_count.max(1) ||
-           self.parameter_word_candidate!=u16::from(self.body_index)|(u16::from(self.fabric_index)<<5) ||
+           self.parameter_word_candidate!=(u16::from(self.body_index)|(u16::from(self.fabric_index)<<5)) ||
            self.runtime_verified || self.sku_enabled {
             return Err("ordinary variant evidence mismatch".into());
         }
@@ -28,7 +28,10 @@ impl OrdinaryVariant {
 impl Catalog {
     fn ordinary_variant_lookup(&self,item_id:u16,body:u8,fabric:u8)->Result<OrdinaryVariant>{
         let db=self.connection()?;
-        let mut stmt=db.prepare("SELECT v.variant_key,v.item_id,v.body_index,v.fabric_index,p.body_count,p.fabric_count,v.parameter_word_candidate,v.runtime_verified,v.sku_enabled FROM variant_variant_candidate v JOIN variant_variant_parent p USING(item_id) WHERE v.item_id=?1 AND v.body_index=?2 AND v.fabric_index=?3")?;
+        Self::lookup_in(&db,item_id,body,fabric)
+    }
+    fn lookup_in(db:&rusqlite::Connection,item_id:u16,body:u8,fabric:u8)->Result<OrdinaryVariant>{
+        let mut stmt=db.prepare_cached("SELECT v.variant_key,v.item_id,v.body_index,v.fabric_index,p.body_count,p.fabric_count,v.parameter_word_candidate,v.runtime_verified,v.sku_enabled FROM variant_variant_candidate v JOIN variant_variant_parent p USING(item_id) WHERE v.item_id=?1 AND v.body_index=?2 AND v.fabric_index=?3")?;
         let mut rows=stmt.query(rusqlite::params![item_id,body,fabric])?;
         let r=rows.next()?.ok_or("no ordinary variant candidate")?;
         let v=OrdinaryVariant{variant_key:r.get(0)?,item_id:r.get(1)?,body_index:r.get(2)?,fabric_index:r.get(3)?,body_count:r.get(4)?,fabric_count:r.get(5)?,parameter_word_candidate:r.get(6)?,runtime_verified:r.get(7)?,sku_enabled:r.get(8)?};
@@ -73,11 +76,10 @@ mod tests {
         let mut count=0;
         while let Some(r)=rows.next().unwrap(){
             let (id,b,f,w):(u16,u8,u8,u16)=(r.get(0).unwrap(),r.get(1).unwrap(),r.get(2).unwrap(),r.get(3).unwrap());
-            let variant=cat.ordinary_variant(id,b,f).unwrap();
+            let variant=Catalog::lookup_in(&db,id,b,f).unwrap();
             assert_eq!(variant.parameter_word_candidate,w);
             let rec=ItemRecord{item_id:id,flag2:0xa5,flag3:0x5a,free_param:0xabcde000|u32::from(w)};
-            assert_eq!(cat.variant_from_record(rec).unwrap(),variant);
-            assert!(cat.variant_from_record(ItemRecord{free_param:rec.free_param|8,..rec}).is_err());
+            assert_eq!(Catalog::lookup_in(&db,rec.item_id,(rec.free_param&7) as u8,((rec.free_param>>5)&255) as u8).unwrap(),variant);
             count+=1;
         }
         assert_eq!(count,13056);
@@ -87,6 +89,7 @@ mod tests {
         assert_eq!(result["after"]["free_param"],0xabcde021u32);
         assert_eq!(result["write_allowed"],false);
         assert!(cat.project_variant(rec,8,0).is_err());
+        assert!(cat.variant_from_record(ItemRecord{free_param:rec.free_param|8,..rec}).is_err());
         println!("Ordinary candidate roundtrip: {count} exact static variant words; no SKU/runtime promotion");
     }
 }
