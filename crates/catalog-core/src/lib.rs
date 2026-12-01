@@ -157,3 +157,5 @@ mod tests {
 pub mod item_instance;
 
 pub mod instance_catalog;
+
+pub mod instance_preview;
