@@ -20,3 +20,7 @@ CI runs against the actual pinned V1.3 SQLite on Windows and Linux. No full data
 ## Round 3
 
 The first Rust build passed on Windows/Linux; parity initially failed because the in-process Python catalog returned a tuple of locales while the Rust JSON result was an array. Normalize API values to JSON types and compare wire JSON. Batch CLI verifies the database once and serves NDJSON requests, avoiding per-query rehash/process startup. The expanded parity suite checks 29 valid cases and five rejected cases, reports precise nested differences and separates timing scopes. CI exports Cargo.lock for later pinning.
+
+## Reproducible dependencies
+
+Windows and Linux lock artifacts from run 46570831052 are byte-identical (SHA256 78cf073c9b434425ff75ef4f260925fd9625802b4da1803bf365f57f8d2eb229). The committed Cargo.lock is that exact artifact; Rust CI uses --locked. 29 valid + 5 invalid requests passed per platform in the preceding round.
