@@ -58,6 +58,37 @@ fn result(before:ItemRecord,after:ItemRecord,context:InstanceContext,allowed_mas
         runtime_verified:false,write_allowed:false})
 }
 impl InstanceCatalog {
+    /// Read-only field projection for an explicit caller context; no live-game claims.
+    pub fn inspect_record(&self, record_hex:&str, context:InstanceContext)->Result<serde_json::Value>{
+        let r=parse_hex(record_hex)?;
+        use serde_json::json;
+        let mut fields=serde_json::Map::new();
+        let profile=match context {
+            InstanceContext::Inventory=>{
+                let p=self.profile(r.item_id)?;
+                if let Some(limit)=p.ordinary_stack_limit(){
+                    let value=self.quantity(r,true).ok();
+                    fields.insert("quantity".into(),json!({"value":value,"limit":limit,"valid":value.is_some()}));
+                }
+                if p.counter_eligible{
+                    fields.insert("counter".into(),json!({"value":self.counter(r,true)?,"effective_limit":p.effective_limit,"remaining":self.remaining(r,true).ok()}));
+                }
+                if p.remake_candidate(){
+                    let (body,mode,value,unknown)=self.remake(r,true)?;
+                    fields.insert("remake".into(),json!({"body":body,"mode":mode,"value":value,"unknown":unknown,"ability":p.remake_ability,"body_count":p.remake_count_b}));
+                }
+                serde_json::to_value(p)?
+            },
+            InstanceContext::FieldFlower=>{
+                let f=self.flower(r,true)?;
+                let mut v=serde_json::to_value(f)?;
+                v["genes"]=json!(crate::item_instance::decode_genes(f.gene_byte));
+                fields.insert("flower".into(),v);
+                json!({"plant_id":r.item_id})
+            }
+        };
+        Ok(json!({"record":r,"record_hex":hex(r.encode()),"context":context,"profile":profile,"fields":fields,"runtime_verified":false,"write_allowed":false}))
+    }
     /// Context is explicitly selected by the caller, not inferred from an ID or proven live.
     pub fn preview_edit(&self, request:PreviewRequest)->Result<PreviewResult>{
         let before=parse_hex(&request.record_hex)?;
