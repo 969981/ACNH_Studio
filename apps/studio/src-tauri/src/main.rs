@@ -57,6 +57,11 @@ fn smoke_root()->Option<String>{
     if cfg!(debug_assertions){std::env::var("ACNH_STUDIO_SMOKE_ROOT").ok().filter(|s|!s.is_empty())}else{None}
 }
 #[tauri::command]
+fn smoke_preview_fixture()->Option<Value>{
+    if smoke_root().is_none(){return None;}
+    serde_json::from_str(&std::env::var("ACNH_STUDIO_STATIC_PREVIEW_FIXTURE").ok()?).ok()
+}
+#[tauri::command]
 fn smoke_finish(app:AppHandle,passed:bool,message:String)->CommandResult<()>{
     if smoke_root().is_none(){return Err("smoke mode disabled".into());}
     use std::io::Write;
@@ -67,6 +72,6 @@ fn smoke_finish(app:AppHandle,passed:bool,message:String)->CommandResult<()>{
 }
 fn main(){
     tauri::Builder::default().manage(StudioState::default())
-        .invoke_handler(tauri::generate_handler![catalog_open,catalog_search_status,catalog_query,catalog_browser_page,catalog_static_preview,catalog_image,smoke_root,smoke_finish])
+        .invoke_handler(tauri::generate_handler![catalog_open,catalog_search_status,catalog_query,catalog_browser_page,catalog_static_preview,catalog_image,smoke_root,smoke_preview_fixture,smoke_finish])
         .run(tauri::generate_context!()).expect("ACNH Studio failed to start");
 }
