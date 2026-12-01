@@ -1,0 +1,32 @@
+name: Final non-photo remake name gap
+on:
+  push:
+    branches: [feat/item-instance-core-v1]
+    paths: ['Scripts/audit_remake_special_gap.py','.github/workflows/item-remake-special-gap.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  special:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: Scripts
+      - uses: actions/checkout@v4
+        with:
+          ref: ea331bf7dc13c030fa8cc22cfaf685f957ab3724
+          path: archived-names
+          filter: blob:none
+          sparse-checkout: derived/studio/3.0.3/remake-names/v1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r Scripts/requirements.txt -r Scripts/requirements-media.txt
+      - run: python Scripts/audit_remake_special_gap.py --names archived-names/derived/studio/3.0.3/remake-names/v1 --out special-gap
+      - uses: actions/upload-artifact@v4
+        with:
+          name: original-special-remake-name-gap
+          path: special-gap/
+          if-no-files-found: error
