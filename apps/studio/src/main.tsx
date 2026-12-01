@@ -200,7 +200,7 @@ async function runSmoke(){
     const range=windowRange(11178,4,194,100000,500);
     check(range.end-range.first<=40&&range.first>0,"virtual window bounds");
     const mount=document.createElement("div");
-    mount.style.cssText="position:fixed;top:0;left:0;width:700px;height:480px;background:white;z-index:100";
+    mount.style.cssText="position:fixed;top:0;left:0;width:700px;height:480px;display:flex;flex-direction:column;background:white;z-index:100";
     document.body.appendChild(mount);
     const vr=createRoot(mount);
     const wait=async(predicate:()=>boolean)=>{for(let i=0;i<200;i++){if(predicate())return;await new Promise(r=>setTimeout(r,50));}throw new Error("virtual browser timed out");};
