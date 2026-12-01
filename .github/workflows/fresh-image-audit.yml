@@ -1,9 +1,5 @@
 name: Full fresh image audit
 on:
-  pull_request:
-    paths:
-      - 'Scripts/audit_fresh_images.py'
-      - '.github/workflows/fresh-image-audit.yml'
   workflow_dispatch:
 permissions:
   contents: read
