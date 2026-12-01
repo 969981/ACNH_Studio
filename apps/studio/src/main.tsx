@@ -47,7 +47,11 @@ function ImageView({path,lazy=false}:{path:string;lazy?:boolean}){
   return <div className="preview" ref={container}>{url?<img src={url} alt="资源预览" decoding="async"/>:<span>{failed?"图片校验失败":!path?"无已验证图片":visible?"读取图片…":"等待加载"}</span>}</div>;
 }
 function evidenceLabel(v:unknown){
-  return v==="derived_blender_preview"?"派生预览":v==="exact_stem_candidate_not_native_binding"?"名称候选":v==="native_layout"||v==="npc_exact"?"原版证据":"无关联";
+  return v==="clothing_ftr_static_family"?"FtrIcon 静态资源":v==="derived_blender_preview"?"派生预览":v==="exact_stem_candidate_not_native_binding"?"名称候选":v==="native_layout"||v==="npc_exact"?"原版证据":"无关联";
+}
+
+function GridPicture({thumb}:{thumb:Row}){
+  return <div className="grid-picture"><ImageView path={str(thumb.path,"")} lazy/><span className="grid-evidence">{evidenceLabel(thumb.evidence)}</span></div>;
 }
 
 function VariantStrip({images,index,onSelect}:{images:Row[];index:number;onSelect:(index:number)=>void}){
@@ -215,7 +219,7 @@ function App(){
     const k=keyOf(tab,r),thumb=object(r.thumbnail);
     const grid=view==="grid"&&tab!=="recipes";
     return <button key={k} className={"resource "+(selection===k?"selected":"")} onClick={()=>setSelection(k)} aria-pressed={selection===k}>
-      {grid&&<div className="grid-picture"><ImageView path={str(thumb.path,"")} lazy/><span className="grid-evidence">{evidenceLabel(thumb.evidence)}</span></div>}
+      {grid&&<GridPicture thumb={thumb}/>}
       <span className="resource-name"><b>{str(r.name,str(r.internal_name,str(r.res_name,k)))}</b><small>{str(r.internal_name,str(r.res_name,k))}</small></span>
       <span className="muted">{k}</span>
     </button>;
@@ -224,7 +228,7 @@ function App(){
     <aside>
       <div className="brand"><span className="brand-mark">A</span><div>ACNH Studio<small>STATIC CATALOG · V1.3</small></div></div>
       <nav>{tabs.map(t=><button className={tab===t.id?"active":""} key={t.id} onClick={()=>chooseTab(t.id)} disabled={!summary}>{t.title}<span>{summary?.counts[t.count]?.toLocaleString() ?? "—"}</span></button>)}</nav>
-      <footer>{summary?.thumbnail_coverage&&<details><summary>缩略图关联统计</summary><p>道具：{summary.thumbnail_coverage.items.mapped} / {summary.thumbnail_coverage.items.total}</p><p>原版：{summary.thumbnail_coverage.items.native_layout} · 派生：{summary.thumbnail_coverage.items.derived_blender_preview} · 名称候选：{summary.thumbnail_coverage.items.exact_stem_candidate_not_native_binding}</p><p>NPC：{summary.thumbnail_coverage.npcs.mapped} / {summary.thumbnail_coverage.npcs.total}</p><p>关联统计不等于磁盘文件验收。</p></details>}本地只读数据库<br/>原版图标与派生预览分开标记。<br/>模型、房间几何与运行时未完成验收。</footer>
+      <footer>{summary?.thumbnail_coverage&&<details><summary>缩略图关联统计</summary><p>道具：{summary.thumbnail_coverage.items.mapped} / {summary.thumbnail_coverage.items.total}</p><p>原版：{summary.thumbnail_coverage.items.native_layout} · 派生：{summary.thumbnail_coverage.items.derived_blender_preview} · 名称候选：{summary.thumbnail_coverage.items.exact_stem_candidate_not_native_binding} · FtrIcon 静态资源：{summary.thumbnail_coverage.items.clothing_ftr_static_family}</p><p>NPC：{summary.thumbnail_coverage.npcs.mapped} / {summary.thumbnail_coverage.npcs.total}</p><p>关联统计不等于磁盘文件验收。</p></details>}本地只读数据库<br/>原版图标与派生预览分开标记。<br/>模型、房间几何与运行时未完成验收。</footer>
     </aside>
     <main>
       <header><form onSubmit={open}><label htmlFor="root">资源仓库目录</label><div className="root-field"><input id="root" value={root} onChange={e=>setRoot(e.target.value)} placeholder="D:\ACNH_Studio" disabled={opening}/><button type="submit" className="primary" disabled={opening||!root.trim()}>{opening?"校验中…":"打开资源库"}</button></div></form>
@@ -244,7 +248,7 @@ function App(){
             const k=keyOf(tab,r),thumb=object(r.thumbnail);
             const grid=view==="grid"&&tab!=="recipes";
             return <button key={k} className={"resource "+(selection===k?"selected":"")} onClick={()=>setSelection(k)} aria-pressed={selection===k}>
-              {grid&&<div className="grid-picture"><ImageView path={str(thumb.path,"")} lazy/><span className="grid-evidence">{evidenceLabel(thumb.evidence)}</span></div>}
+              {grid&&<GridPicture thumb={thumb}/>}
               <span className="resource-name"><b>{str(r.name,str(r.internal_name,str(r.res_name,k)))}</b><small>{str(r.internal_name,str(r.res_name,k))}</small></span>
               <span className="muted">{k}</span>
             </button>;
@@ -280,6 +284,7 @@ async function runSmoke(){
     check(JSON.stringify(beforeSearch)===JSON.stringify(afterSearch),"hybrid desktop result drift");
     const coverage=summary.thumbnail_coverage!;
     check(coverage.items.total===11178&&coverage.npcs.total===489,"thumbnail coverage totals");
+    check(coverage.items.mapped===9772&&coverage.items.missing===1406&&coverage.items.clothing_ftr_static_family===606,"clothing thumbnail coverage");
     check(coverage.items.mapped+coverage.items.missing===11178&&coverage.npcs.mapped+coverage.npcs.missing===489,"thumbnail coverage partition");
     const range=windowRange(11178,4,194,100000,500);
     check(range.end-range.first<=40&&range.first>0,"virtual window bounds");
@@ -369,6 +374,16 @@ async function runSmoke(){
       await wait(()=>pairImage()?.src===closet);
       await pairImage()!.decode();
       check(pairImage()!.naturalWidth===256&&pairImage()!.naturalHeight===256,"ClosetIcon WebView decode");
+      const gridPage=await invoke<Page>("catalog_browser_page",{route:"/v1/items",query:{q:String(fixture!.ambiguous_id),limit:50}});
+      const thumb=object(gridPage.items.find(v=>v.item_id===fixture!.ambiguous_id)?.thumbnail);
+      check(thumb.evidence==="clothing_ftr_static_family"&&thumb.runtime_verified===0,"clothing grid provenance");
+      check(thumb.path===pairs.find(v=>v.family==="FtrIcon")?.path,"grid family selection");
+      previewRoot.render(<GridPicture thumb={thumb}/>);
+      await wait(()=>previewMount.querySelector<HTMLImageElement>(".grid-picture img")?.src===ftr);
+      const gridImage=previewMount.querySelector<HTMLImageElement>(".grid-picture img")!;
+      await gridImage.decode();
+      check(gridImage.naturalWidth===128&&gridImage.naturalHeight===128,"clothing grid decode");
+      check(previewMount.textContent!.includes("FtrIcon 静态资源"),"clothing grid evidence label");
     }finally{previewRoot.unmount();previewMount.remove();}
     const n=await invoke<Page>("catalog_query",{route:"/v1/npcs",query:{locale:"JPja",limit:1}});
     check(n.total===489&&n.items.length===1,"NPC query");
@@ -376,7 +391,7 @@ async function runSmoke(){
     check(recipe.total===924&&recipe.items.length===1,"recipe query");
     let rejected=false;try{await invoke<string>("catalog_image",{path:"assets/images/../../README.md"});}catch{rejected=true;}
     check(rejected,"invalid path must be rejected");
-    await invoke("smoke_finish",{passed:true,message:"React mounted; actual virtual first/last item and bounded DOM; coverage "+JSON.stringify(coverage)+"; item/NPC/recipe IPC, grid provenance, coalesced cache, two derived PNG decodes, static photo selector and unique PNG WebView decode, ambiguity excluded from unique API, dual family selector and both original PNG decodes, traversal rejected"});
+    await invoke("smoke_finish",{passed:true,message:"React mounted; actual virtual first/last item and bounded DOM; coverage "+JSON.stringify(coverage)+"; item/NPC/recipe IPC, grid provenance, coalesced cache, two derived PNG decodes, static photo selector and unique PNG WebView decode, ambiguity excluded from unique API, dual family selector and both original PNG decodes, FtrIcon grid decode and provenance, traversal rejected"});
   }catch(e){await invoke("smoke_finish",{passed:false,message:String(e)});}
 }
 createRoot(document.getElementById("root")!).render(<App/>);
