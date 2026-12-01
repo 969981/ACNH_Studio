@@ -12,6 +12,21 @@ from urllib.parse import parse_qs, unquote, urlsplit
 LOCALES=("CNzh","TWzh","JPja","USen","EUen","KRko","EUde","EUfr","EUes","EUit","EUnl","EUru","USes","USfr")
 ROOT=Path(__file__).resolve().parents[1]
 RELEASE=ROOT/"derived/studio/3.0.3/final-release"
+PAGE_FIRST_SNAPSHOT="dc8920277a6a7b5435afe66800f7e3dedfd711bb597c23921b189f85ab7017cb"
+FILTER=r"""FROM item_metadata m LEFT JOIN item_name l ON l.item_id=m.item_id AND l.locale=?
+WHERE (?='' OR m.internal_name LIKE ? ESCAPE '\' OR l.name LIKE ? ESCAPE '\' OR CAST(m.item_id AS TEXT)=?)
+AND (?='' OR m.base_kind=?)"""
+COUNT="SELECT count(*) "+FILTER
+PAGE="""WITH selected AS (
+SELECT m.item_id,m.internal_name,m.original_kind,m.base_kind,m.kind_zh,l.name,l.status AS name_status,
+m.width_tiles,m.depth_or_height_tiles """+FILTER+"""
+ORDER BY m.item_id LIMIT ? OFFSET ?
+)
+SELECT s.*,c.policy,p.max_stack_candidate,p.quantity_model
+FROM selected s JOIN cap_item_capability p USING(item_id)
+JOIN cap_item_delivery_policy c USING(item_id)
+ORDER BY s.item_id"""
+
 class QueryError(ValueError): pass
 class NotFound(QueryError): pass
 
@@ -41,11 +56,12 @@ def prepare_database(cache, release=RELEASE):
     return target
 
 class Catalog:
-    def __init__(self, path, manifest_path=RELEASE/"static-release-manifest.json"):
+    def __init__(self, path, manifest_path=RELEASE/"static-release-manifest.json", *, page_first=True):
         self.path=Path(path).resolve(strict=True)
         self.manifest=json.loads(Path(manifest_path).read_text("utf-8"))
         if sha(self.path)!=self.manifest["sqlite_sha256"] or not self.manifest["static_catalog_scope_gate"]:
             raise ValueError("catalog SHA256 mismatch or scope not accepted")
+        self.page_first=page_first and self.manifest["sqlite_sha256"]==PAGE_FIRST_SNAPSHOT
     def connect(self):
         db=sqlite3.connect(self.path.as_uri()+"?mode=ro",uri=True)
         db.row_factory=sqlite3.Row
@@ -77,6 +93,10 @@ class Catalog:
                           ("item_metadata","npc_npc_identity","recipe","fresh_image_source","variant_variant_candidate","extra_png_reference")},
                         "scope":{k:self.manifest[k] for k in ("static_catalog_scope_gate","native_composite_icon_gate","geometry_and_rooms_verified","runtime_verified","publication_ready")}}
             if path=="/v1/items":
+                if self.page_first:
+                    args=(locale,q,pattern,pattern,q,param("kind"),param("kind"))
+                    total=db.execute(COUNT,args).fetchone()[0]
+                    return {"total":total,"limit":limit,"offset":offset,"items":rows(PAGE,(*args,limit,offset))}
                 sql="""SELECT m.item_id,m.internal_name,m.original_kind,m.base_kind,m.kind_zh,l.name,l.status AS name_status,
                        m.width_tiles,m.depth_or_height_tiles,u.policy,u.max_stack_candidate,u.quantity_model
                        FROM item_metadata m JOIN unified_item u USING(item_id)

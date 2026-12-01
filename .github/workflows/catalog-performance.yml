@@ -1,0 +1,36 @@
+name: Catalog performance baseline
+on:
+  pull_request:
+    paths: ['Scripts/benchmark_catalog_queries.py', 'Scripts/benchmark_catalog_page_first.py', '.github/workflows/catalog-performance.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      PYTHONUTF8: '1'
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            Scripts
+            derived/studio/3.0.3/final-release
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install zstandard==0.25.0
+      - run: python Scripts/benchmark_catalog_queries.py --repeat 7 --output benchmark/catalog-query-performance.json
+      - run: python Scripts/benchmark_catalog_page_first.py --repeat 7 --output benchmark/catalog-page-first.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: catalog-performance-${{ matrix.os }}
+          path: benchmark/
+          if-no-files-found: error

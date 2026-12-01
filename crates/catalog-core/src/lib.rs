@@ -8,6 +8,21 @@ use std::{fs::File, io::{Read, BufReader}, path::{Path, PathBuf}};
 pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
 const LOCALES: [&str; 14] = ["CNzh","TWzh","JPja","USen","EUen","KRko","EUde","EUfr","EUes","EUit","EUnl","EUru","USes","USfr"];
 const ITEM_LIST: &str = "SELECT m.item_id,m.internal_name,m.original_kind,m.base_kind,m.kind_zh,l.name,l.status AS name_status,m.width_tiles,m.depth_or_height_tiles,u.policy,u.max_stack_candidate,u.quantity_model FROM item_metadata m JOIN unified_item u USING(item_id) LEFT JOIN item_name l ON l.item_id=m.item_id AND l.locale=? WHERE (?='' OR m.internal_name LIKE ? ESCAPE '\\' OR l.name LIKE ? ESCAPE '\\' OR CAST(m.item_id AS TEXT)=?) AND (?='' OR m.base_kind=?)";
+const PAGE_FIRST_SNAPSHOT: &str = "dc8920277a6a7b5435afe66800f7e3dedfd711bb597c23921b189f85ab7017cb";
+const PAGE_FIRST_COUNT: &str = r#"SELECT count(*) FROM item_metadata m LEFT JOIN item_name l ON l.item_id=m.item_id AND l.locale=?
+WHERE (?='' OR m.internal_name LIKE ? ESCAPE '\' OR l.name LIKE ? ESCAPE '\' OR CAST(m.item_id AS TEXT)=?)
+AND (?='' OR m.base_kind=?)"#;
+const PAGE_FIRST_ITEMS: &str = r#"WITH selected AS (
+SELECT m.item_id,m.internal_name,m.original_kind,m.base_kind,m.kind_zh,l.name,l.status AS name_status,
+m.width_tiles,m.depth_or_height_tiles FROM item_metadata m LEFT JOIN item_name l ON l.item_id=m.item_id AND l.locale=?
+WHERE (?='' OR m.internal_name LIKE ? ESCAPE '\' OR l.name LIKE ? ESCAPE '\' OR CAST(m.item_id AS TEXT)=?)
+AND (?='' OR m.base_kind=?)
+ORDER BY m.item_id LIMIT ? OFFSET ?
+)
+SELECT s.*,c.policy,p.max_stack_candidate,p.quantity_model
+FROM selected s JOIN cap_item_capability p USING(item_id)
+JOIN cap_item_delivery_policy c USING(item_id)
+ORDER BY s.item_id"#;
 const NPC_LIST: &str = "SELECT n.res_name,l.name,l.status AS name_status,(SELECT count(*) FROM npc_npc_source s WHERE s.res_name=n.res_name) AS source_rows FROM npc_npc_identity n LEFT JOIN npc_npc_locale l ON l.res_name=n.res_name AND l.locale=? WHERE (?='' OR n.res_name LIKE ? ESCAPE '\\' OR l.name LIKE ? ESCAPE '\\')";
 const RECIPE_LIST: &str = "SELECT r.recipe_id,r.output_item_id,r.material_slot_count,l.name FROM recipe r LEFT JOIN item_name l ON r.output_item_id=l.item_id AND l.locale=? WHERE (?='' OR l.name LIKE ? ESCAPE '\\' OR CAST(r.recipe_id AS TEXT)=?)";
 
@@ -143,7 +158,15 @@ impl Catalog {
                 }
                 Ok(json!({"version":"1.3","game_version":"3.0.3","locales":LOCALES,"counts":counts,"scope":scope}))
             }
-            "/v1/items"=>page(&db,ITEM_LIST,&[locale,&term,&pattern,&pattern,&term,&q.kind,&q.kind],"item_id",q),
+            "/v1/items"=>{
+                let args: &[&dyn ToSql]=&[locale,&term,&pattern,&pattern,&term,&q.kind,&q.kind];
+                // Only the exact snapshot proven to have total one-to-one joins can use the rewrite.
+                if self.manifest["sqlite_sha256"].as_str()==Some(PAGE_FIRST_SNAPSHOT){
+                    let count:i64=db.query_row(PAGE_FIRST_COUNT,params_from_iter(args.iter().copied()),|r|r.get(0))?;
+                    let mut bound=args.to_vec();bound.push(&q.limit);bound.push(&q.offset);
+                    Ok(json!({"total":count,"limit":q.limit,"offset":q.offset,"items":rows(&db,PAGE_FIRST_ITEMS,&bound)?}))
+                }else{page(&db,ITEM_LIST,args,"item_id",q)}
+            },
             "/v1/npcs"=>page(&db,NPC_LIST,&[locale,&term,&pattern,&pattern],"res_name",q),
             "/v1/recipes"=>page(&db,RECIPE_LIST,&[locale,&term,&pattern,&term],"recipe_id",q),
             _ if route.starts_with("/v1/items/")=>{
