@@ -18,6 +18,18 @@ jobs:
             apps/instance-editor
             crates/catalog-core
       - run: cargo check --manifest-path apps/instance-editor/src-tauri/Cargo.toml
+      - name: Emit exact resolved lockfile identity and recoverable chunks
+        shell: pwsh
+        run: |
+          $path = "apps/instance-editor/src-tauri/Cargo.lock"
+          $bytes = [System.IO.File]::ReadAllBytes((Resolve-Path $path))
+          $encoded = [Convert]::ToBase64String($bytes)
+          $sha = (Get-FileHash $path -Algorithm SHA256).Hash.ToLowerInvariant()
+          Write-Output "LOCK_SHA256=$sha"
+          for ($i = 0; $i -lt $encoded.Length; $i += 1000) {
+            $length = [Math]::Min(1000, $encoded.Length - $i)
+            Write-Output ("LOCK_CHUNK_{0:D6}={1}" -f $i, $encoded.Substring($i, $length))
+          }
       - run: node --check apps/instance-editor/frontend/app.js
       - run: cargo build --release --locked --manifest-path apps/instance-editor/src-tauri/Cargo.toml
       - uses: actions/upload-artifact@v4
