@@ -1,6 +1,9 @@
 name: Full pinned variant PNG archive audit
 on:
   workflow_dispatch:
+  push:
+    branches: [feat/item-instance-core-v1]
+    paths: ['.github/workflows/item-variant-png-full-audit.yml']
 permissions:
   contents: read
 jobs:
