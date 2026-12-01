@@ -140,6 +140,9 @@ impl Session {
     pub fn static_preview(&self,item_id:i64)->Result<Vec<Value>>{
         self.catalog.static_preview_evidence(Some(item_id))
     }
+    pub fn clothing_textures(&self,item_id:i64)->Result<Vec<Value>>{
+        self.catalog.clothing_texture_pairs(Some(item_id))
+    }
     pub fn image(&self,path:&str)->Result<String>{
         if !safe_image_path(path){return Err("invalid image path".into());}
         let digest=self.catalog.verified_image_digest(path)?;
