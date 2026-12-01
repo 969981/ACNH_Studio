@@ -18,3 +18,7 @@ python Scripts/build_static_preview_evidence.py --audit audit/photo-icon-provena
 ```
 
 Actual accepted and excluded counts are reported by CI; do not assume all 3,832 pass the stronger conflict gate.
+
+## Rust and Tauri API candidate
+
+PR #14 real CI 46592903071 produced 3,832 accepted photo slots, 497 unique exact-name candidates and 606 excluded ambiguous items; all runtime and wall-state flags remain false. The evidence SQLite is an audit artifact, not a runtime dependency. A separate read-only Rust query derives the same rows directly from the pinned V1.3 release database, avoiding installation or trust of an externally modified sidecar. CI compares all 4,329 returned rows to the independently generated Python sidecar; missing, ambiguous or conflicting name evidence must not be promoted. Tauri uses catalog_static_preview for a separate item detail section and retains the original API and thumbnail coverage. Images still use the existing verified PNG path/digest handler; absent local PNGs must fail closed. No claims of actual WebView preview rendering or native texture binding until tested.\n
