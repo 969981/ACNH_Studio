@@ -2,9 +2,9 @@ name: CSharp ItemInstanceCore pinned Python parity
 on:
   push:
     branches: [feat/item-instance-core-v1, main]
-    paths: ['dotnet/**', 'Scripts/build_instance_parity_vectors.py', 'Scripts/restore_instance_candidate.py', 'Scripts/query_item_instance.py', 'Scripts/test_query_item_instance.py', 'Scripts/catalog_api.py', '.github/workflows/item-instance-csharp-parity.yml']
+    paths: ['dotnet/**', 'crates/catalog-core/**', 'Scripts/verify_instance_preview_parity.py', 'Scripts/build_instance_parity_vectors.py', 'Scripts/restore_instance_candidate.py', 'Scripts/query_item_instance.py', 'Scripts/test_query_item_instance.py', 'Scripts/catalog_api.py', '.github/workflows/item-instance-csharp-parity.yml']
   pull_request:
-    paths: ['dotnet/**', 'Scripts/build_instance_parity_vectors.py', 'Scripts/restore_instance_candidate.py', 'Scripts/query_item_instance.py', 'Scripts/test_query_item_instance.py', 'Scripts/catalog_api.py', '.github/workflows/item-instance-csharp-parity.yml']
+    paths: ['dotnet/**', 'crates/catalog-core/**', 'Scripts/verify_instance_preview_parity.py', 'Scripts/build_instance_parity_vectors.py', 'Scripts/restore_instance_candidate.py', 'Scripts/query_item_instance.py', 'Scripts/test_query_item_instance.py', 'Scripts/catalog_api.py', '.github/workflows/item-instance-csharp-parity.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,6 +21,7 @@ jobs:
           sparse-checkout: |
             Scripts
             dotnet
+            crates/catalog-core
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -38,3 +39,10 @@ jobs:
           ACNH_INSTANCE_DB: ${{ github.workspace }}/instance-candidate/unified-v1.4-instance.sqlite3
           ACNH_INSTANCE_MANIFEST: ${{ github.workspace }}/instance-candidate/instance-release-manifest.json
           ACNH_REQUIRE_INSTANCE_CANDIDATE: '1'
+      - run: cargo build --locked --release --manifest-path crates/catalog-core/Cargo.toml
+      - name: Verify three-language edit preview
+        shell: bash
+        run: |
+          rust=crates/catalog-core/target/release/acnh-catalog-core
+          if [ "$RUNNER_OS" = Windows ]; then rust="$rust.exe"; fi
+          python Scripts/verify_instance_preview_parity.py --db instance-candidate/unified-v1.4-instance.sqlite3 --manifest instance-candidate/instance-release-manifest.json --vectors vectors --rust "$rust" --csharp dotnet/ItemInstanceCatalogParity/bin/Release/net8.0/ItemInstanceCatalogParity.dll
