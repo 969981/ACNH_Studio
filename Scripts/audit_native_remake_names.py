@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+"""Reproduce native Kind domain and exact body-label candidates from pinned originals."""
+import argparse, hashlib, json, sqlite3, sys, zlib, struct
+from pathlib import Path
+from collections import Counter, defaultdict
+
+BASE=0x100000
+SOURCE="44ce9d269638f953429b37086195893724b9100c"
+ELF_SHA="83970061788f10049e2e60d687571b8dc87e5014521889ac4611a7f6b9c6e180"
+NSO_SHA="68c7fbeda353f8e4a283eac6a9b99e713e72a327048214bf6a4e7214616b87c1"
+ITEM_SHA="9f31230158ab9ace881fe6e5c64579e206f5318646d8d77d8ac7c197abed3609"
+MEMBER="Remake/STR_Remake_BodyColor.msbt"
+LOCALES="CNzh TWzh JPja KRko USen EUen USes EUes USfr EUfr EUde EUit EUnl EUru".split()
+def sha(b):return hashlib.sha256(b).hexdigest()
+def crc(s):return zlib.crc32(s.encode("utf-8"))
+def main():
+    p=argparse.ArgumentParser();p.add_argument("--upstream",required=True,type=Path);p.add_argument("--audit",required=True,type=Path);p.add_argument("--out",required=True,type=Path);a=p.parse_args()
+    sys.path.insert(0,str(a.upstream/"Scripts"))
+    from acnh303_item_resource_v12 import table,field,text
+    from acnh303_r100_nso_decode import decode
+    from acnh303_round11_elf_xref import parse_elf,get_bytes_va
+    from capstone import Cs,CS_ARCH_ARM64,CS_MODE_ARM
+    elf,nso,mapped,segments,raw,tags,rel=decode(a.upstream)
+    assert sha(elf)==ELF_SHA and sha(nso)==NSO_SHA
+    es=parse_elf(elf);elfbase=min(s["vaddr"] for s in es)&~0xfff
+    start,code=mapped[0];ex=[s for s in es if s["flags"]&1]
+    for i in range(0,len(code),4096):
+        b=code[i:i+4096];assert get_bytes_va(elf,ex,elfbase+start+i,len(b))==b
+    def ptr(p):
+        r=rel[p];assert r["symbol"]==0 and r["type"] in ("RELR",1027) and isinstance(r["addend"],int),r
+        return r["addend"]
+    def cstr(va):
+        for start,b in mapped[1:]:
+            if start<=va<start+len(b):
+                off=va-start;end=b.find(b"\0",off,min(off+256,len(b)))
+                assert end>=off
+                return b[off:end].decode("utf8")
+        raise ValueError("unmapped string")
+    assert ptr(0x04bc00c8-BASE)==0x05326ec0-BASE
+    en=ptr(0x04bb8f90-BASE)+0x830;ja=0x491cb20+0x1260
+    assert en+BASE==0x0495c4b0 and ja+BASE==0x04a1dd80
+    kr,kc,ks,_=table(a.upstream,"ItemKind")
+    ir,ic,items,_=table(a.upstream,"ItemParam")
+    assert len(ks)==189 and len(items)==11178 and sha(ir)==ITEM_SHA
+    assert ic["5270EB75"]==(112,4)
+    domains=[]
+    for i,b in enumerate(ks):
+        english=cstr(ptr(en+i*8));japanese=cstr(ptr(ja+i*8))
+        assert english==text(field(b,kc,"87BF00E8")) and japanese==text(field(b,kc,"036E8EBE"))
+        domains.append((i,english,japanese,crc(english),crc(japanese),int.from_bytes(field(b,kc,"54706054"),"little"),sha(b)))
+    assert len({r[3] for r in domains})==len({r[4] for r in domains})==189
+    lookup={r[3]:r for r in domains};jp_lookup={r[4]:r for r in domains}
+    mapping={}
+    for ordinal,b in enumerate(items):
+        item=int.from_bytes(field(b,ic,"54706054"),"little")
+        h=int.from_bytes(field(b,ic,"5270EB75"),"little")
+        assert item not in mapping and h in lookup
+        mapping[item]=(ordinal,lookup[h][0],h,sha(b))
+    assert len(mapping)==11178
+    # Report actual native header selector; do not equate English and Japanese CRC domains.
+    header_selector=ir[11]
+    english_hits=sum(r[2] in lookup for r in mapping.values())
+    japanese_hits=sum(r[2] in jp_lookup for r in mapping.values())
+    md=Cs(CS_ARCH_ARM64,CS_MODE_ARM)
+    def instruction(va):
+        b=raw(va-BASE,4);ins=next(md.disasm(b,va-BASE),None);assert ins
+        return {"ghidra_va":hex(va),"bytes":b.hex(),"mnemonic":ins.mnemonic,"operands":ins.op_str}
+    writer=instruction(0x01a74618);assert writer["mnemonic"]=="strh" and writer["operands"]=="w8, [x10, w9, sxtw #1]",writer
+    windows={hex(lo):[instruction(x) for x in range(lo,hi,4)] for lo,hi in ((0x01a68488,0x01a684d0),(0x01a74014,0x01a74130),(0x01a74524,0x01a74620))}
+    audit=json.loads(a.audit.read_text("utf8"))
+    assert audit["source_commit"]=="08e203a20befe5536ffc723b33e38b342b5f5b58"
+    assert audit["slot_count"]==len(audit["slots"])==11985
+    assert audit["localized_candidate_count"]==len(audit["localized_candidates"])==114198
+    candidates=defaultdict(list)
+    for r in audit["localized_candidates"]:
+        candidates[r["item_id"],r["selector"],r["index"],r["locale"],r["label"]].append(r)
+    slots=[];localized=[];seen=set();counts=Counter()
+    for r in audit["slots"]:
+        item,selector,index=r["item_id"],r["selector"],r["index"];key=(item,selector,index)
+        assert key not in seen and item in mapping and selector in ("body","fabric") and 0<=index<8
+        seen.add(key)
+        kind=domains[mapping[item][1]][1]
+        # 0277D6C4 projects IDs; use only an explicitly ordinary zero-flag instance.
+        # The name key is static, and this audit is restricted to CNzh-seeded previous candidates.
+        expected=f"{kind}_{item:05d}_{index}" if selector=="body" else None
+        exact=[l for l in r["labels"] if l["member"]==MEMBER and l["label"]==expected]
+        assert len(exact)<=1
+        status=("exact_ordinary_body_label" if exact else "missing_expected_body_label") if selector=="body" else "fabric_formatter_unverified"
+        counts[status]+=1
+        slots.append((item,selector,index,expected,status,len(r["labels"])))
+        if exact:
+            for loc in LOCALES:
+                hits=candidates[item,selector,index,loc,expected]
+                assert len(hits)<=1
+                if not hits:continue
+                h=hits[0]
+                assert h["member"]==MEMBER
+                if h["malformed_controls"]!=0:continue
+                if not isinstance(h["text"],str) or not h["text"]:continue
+                localized.append((item,selector,index,loc,MEMBER,expected,h["text_index"],h["text"],h["msbt_sha256"]))
+    a.out.mkdir(parents=True,exist_ok=False)
+    dbpath=a.out/"native-remake-names.sqlite3"
+    with sqlite3.connect(dbpath) as db:
+        db.execute("PRAGMA foreign_keys=ON")
+        db.executescript("""
+        CREATE TABLE native_kind(native_index INTEGER PRIMARY KEY,english TEXT NOT NULL UNIQUE,japanese TEXT NOT NULL,english_crc32 INTEGER NOT NULL UNIQUE,japanese_crc32 INTEGER NOT NULL UNIQUE,bcsv_id INTEGER NOT NULL,row_sha256 TEXT NOT NULL);
+        CREATE TABLE item_kind(item_id INTEGER PRIMARY KEY,source_row INTEGER NOT NULL UNIQUE,native_index INTEGER NOT NULL REFERENCES native_kind,raw_crc32 INTEGER NOT NULL,row_sha256 TEXT NOT NULL);
+        CREATE TABLE remake_slot(item_id INTEGER NOT NULL REFERENCES item_kind,selector TEXT NOT NULL,index_value INTEGER NOT NULL,expected_label TEXT,status TEXT NOT NULL,candidate_count INTEGER NOT NULL,PRIMARY KEY(item_id,selector,index_value));
+        CREATE TABLE body_name(item_id INTEGER NOT NULL,selector TEXT NOT NULL CHECK(selector='body'),index_value INTEGER NOT NULL,locale TEXT NOT NULL,member TEXT NOT NULL,label TEXT NOT NULL,text_index INTEGER NOT NULL,text TEXT NOT NULL,msbt_sha256 TEXT NOT NULL,PRIMARY KEY(item_id,selector,index_value,locale),FOREIGN KEY(item_id,selector,index_value) REFERENCES remake_slot);
+        """)
+        db.executemany("INSERT INTO native_kind VALUES(?,?,?,?,?,?,?)",domains)
+        db.executemany("INSERT INTO item_kind VALUES(?,?,?,?,?)",[(k,*v) for k,v in mapping.items()])
+        db.executemany("INSERT INTO remake_slot VALUES(?,?,?,?,?,?)",slots)
+        db.executemany("INSERT INTO body_name VALUES(?,?,?,?,?,?,?,?,?)",localized)
+        assert db.execute("PRAGMA integrity_check").fetchone()[0]=="ok" and not db.execute("PRAGMA foreign_key_check").fetchall()
+        assert db.execute("SELECT count(*) FROM remake_slot").fetchone()[0]==11985
+    report={"schema":"acnh-native-remake-name-evidence-v1","upstream_commit":SOURCE,"elf_sha256":ELF_SHA,"nso_sha256":NSO_SHA,"itemparam_sha256":sha(ir),"itemkind_sha256":sha(kr),"prior_candidate_sha256":sha(a.audit.read_bytes()),"native_kind_count":189,"item_count":len(mapping),"itemparam_header_byte_11":header_selector,"english_crc_hits":english_hits,"japanese_crc_hits":japanese_hits,"used_kind_count":len({r[1] for r in mapping.values()}),"kind_got_alias_verified":True,"writer":writer,"slot_count":len(slots),"slot_status":dict(counts),"localized_exact_body_names":len(localized),"sqlite_sha256":sha(dbpath.read_bytes()),"scope":"ordinary zero-flag item ID and static original CRC join; previous CNzh-seeded candidate report only; no runtime array read, shared fallback or fabric formatter proof","runtime_verified":False}
+    (a.out/"manifest.json").write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf8")
+    (a.out/"native-writer-windows.json").write_text(json.dumps(windows,indent=2)+"\n")
+    print(json.dumps(report,ensure_ascii=False))
+if __name__=="__main__":main()
