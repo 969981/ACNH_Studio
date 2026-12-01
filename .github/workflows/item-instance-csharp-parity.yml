@@ -2,9 +2,9 @@ name: CSharp ItemInstanceCore pinned Python parity
 on:
   push:
     branches: [feat/item-instance-core-v1, main]
-    paths: ['dotnet/**', 'crates/catalog-core/**', 'Scripts/verify_instance_preview_parity.py', 'Scripts/build_instance_parity_vectors.py', 'Scripts/restore_instance_candidate.py', 'Scripts/query_item_instance.py', 'Scripts/test_query_item_instance.py', 'Scripts/catalog_api.py', '.github/workflows/item-instance-csharp-parity.yml']
+    paths: ['dotnet/**', 'crates/catalog-core/**', 'Scripts/verify_instance_preview_parity.py', 'Scripts/audit_variant_png_bytes.py', 'Scripts/build_instance_parity_vectors.py', 'Scripts/restore_instance_candidate.py', 'Scripts/query_item_instance.py', 'Scripts/test_query_item_instance.py', 'Scripts/catalog_api.py', '.github/workflows/item-instance-csharp-parity.yml']
   pull_request:
-    paths: ['dotnet/**', 'crates/catalog-core/**', 'Scripts/verify_instance_preview_parity.py', 'Scripts/build_instance_parity_vectors.py', 'Scripts/restore_instance_candidate.py', 'Scripts/query_item_instance.py', 'Scripts/test_query_item_instance.py', 'Scripts/catalog_api.py', '.github/workflows/item-instance-csharp-parity.yml']
+    paths: ['dotnet/**', 'crates/catalog-core/**', 'Scripts/verify_instance_preview_parity.py', 'Scripts/audit_variant_png_bytes.py', 'Scripts/build_instance_parity_vectors.py', 'Scripts/restore_instance_candidate.py', 'Scripts/query_item_instance.py', 'Scripts/test_query_item_instance.py', 'Scripts/catalog_api.py', '.github/workflows/item-instance-csharp-parity.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -57,3 +57,10 @@ jobs:
         env:
           ACNH_INSTANCE_DB: ${{ github.workspace }}/instance-candidate/unified-v1.4-instance.sqlite3
           ACNH_INSTANCE_MANIFEST: ${{ github.workspace }}/instance-candidate/instance-release-manifest.json
+      - name: Verify pinned archive representative PNG bytes
+        run: python Scripts/audit_variant_png_bytes.py --db instance-candidate/unified-v1.4-instance.sqlite3 --manifest instance-candidate/instance-release-manifest.json --sample --out variant-png-audit.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: variant-png-audit-${{ matrix.os }}
+          path: variant-png-audit.json
