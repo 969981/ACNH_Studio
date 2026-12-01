@@ -13,6 +13,9 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
+    env:
+      PYTHONUTF8: '1'
+      PYTHONIOENCODING: utf-8
     steps:
       - uses: actions/checkout@v4
         with:
@@ -26,6 +29,7 @@ jobs:
       - run: python Scripts/benchmark_catalog_queries.py --repeat 7 --output benchmark/catalog-query-performance.json
       - run: python Scripts/benchmark_catalog_page_first.py --repeat 7 --output benchmark/catalog-page-first.json
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: catalog-performance-${{ matrix.os }}
           path: benchmark/

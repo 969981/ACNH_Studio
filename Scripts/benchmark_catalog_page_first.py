@@ -89,5 +89,5 @@ def main():
                 "exact_response_checks":len(cases)*(a.repeat*2+1)+56,"complete_unfiltered_items":11178,
                 "plans":plans,"results":results,"scope":"reference Python query only; no changes to production API or database"}
         a.output.parent.mkdir(parents=True,exist_ok=True);a.output.write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n","utf-8")
-        print(json.dumps(report,ensure_ascii=False))
+        print(json.dumps(report,ensure_ascii=True))
 if __name__=="__main__":main()
