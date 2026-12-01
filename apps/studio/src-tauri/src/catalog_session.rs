@@ -9,7 +9,7 @@ const DATABASE_SHA:&str="dc8920277a6a7b5435afe66800f7e3dedfd711bb597c23921b189f8
 const COMPRESSED_SHA:&str="49bf1da77d46581ac71aaab37d334d92b28aadd51455a758035a53ed8c5a1e36";
 const MAX_IMAGE_BYTES:u64=8*1024*1024;
 
-pub struct Session {root:PathBuf,catalog:Catalog,item_thumbs:HashMap<i64,Value>,npc_thumbs:HashMap<String,Value>,clothing_pairs:HashMap<i64,Vec<Value>>,search:Mutex<Option<HybridSearch>>,search_status:AtomicU8,search_report:Mutex<Value>}
+pub struct Session {root:PathBuf,catalog:Catalog,item_thumbs:HashMap<i64,Value>,npc_thumbs:HashMap<String,Value>,clothing_pairs:HashMap<i64,Vec<Value>>,static_previews:HashMap<i64,Vec<Value>>,search:Mutex<Option<HybridSearch>>,search_status:AtomicU8,search_report:Mutex<Value>}
 fn sha_file(path:&Path)->Result<String>{
     let mut r=BufReader::new(File::open(path)?);
     let mut h=Sha256::new();let mut buf=[0u8;65536];
@@ -48,11 +48,28 @@ impl Session {
             clothing_pairs.entry(id).or_default().push(row);
         }
         if clothing_pairs.len()!=606||clothing_pairs.values().any(|v|v.len()!=2){return Err("clothing pair scope".into());}
+        // Preserve the existing index. Prefer body 0 photo evidence to a name-only candidate.
+        let mut static_previews:HashMap<i64,Vec<Value>>=HashMap::new();
+        for row in catalog.static_preview_evidence(None)?{
+            let id=row["item_id"].as_i64().ok_or("invalid static preview item ID")?;
+            if row["runtime_verified"]!=0||row["wall_state_verified"]!=0{return Err("static preview promotion".into());}
+            static_previews.entry(id).or_default().push(row);
+        }
+        for (id,rows) in &static_previews{
+            let selected=rows.iter().find(|r|r["kind"]=="photo_static_preview"&&r["body_index"]==0)
+                .or_else(||rows.iter().find(|r|r["kind"]=="unique_name_candidate"));
+            if let Some(row)=selected{
+                let evidence=if row["kind"]=="photo_static_preview"{"photo_body0_static_preview"}else{"unique_name_static_candidate"};
+                let thumb=serde_json::json!({"item_id":id,"path":row["path"],"sha256":row["sha256"],
+                    "evidence":evidence,"body_index":row["body_index"],"runtime_verified":0,"wall_state_verified":0});
+                item_thumbs.entry(*id).or_insert(thumb);
+            }
+        }
         for row in npcs{
             let id=row["res_name"].as_str().ok_or("invalid thumbnail NPC ID")?.to_owned();
             if npc_thumbs.insert(id,row).is_some(){return Err("duplicate NPC thumbnail".into());}
         }
-        Ok(Self{root,catalog,item_thumbs,npc_thumbs,clothing_pairs,search:Mutex::new(None),search_status:AtomicU8::new(0),search_report:Mutex::new(Value::Null)})
+        Ok(Self{root,catalog,item_thumbs,npc_thumbs,clothing_pairs,static_previews,search:Mutex::new(None),search_status:AtomicU8::new(0),search_report:Mutex::new(Value::Null)})
     }
     /// Run from a blocking worker. Do not hold the search mutex while building.
     pub fn initialize_search(&self,cache:&Path){
@@ -94,21 +111,23 @@ impl Session {
         let count=self.catalog.query("/v1/catalog",&Query::default())?;
         let items=count["counts"]["item_metadata"].as_u64().ok_or("item total")?;
         let npcs=count["counts"]["npc_npc_identity"].as_u64().ok_or("NPC total")?;
-        let mut native=0u64;let mut derived=0u64;let mut candidate=0u64;let mut clothing=0u64;
+        let mut native=0u64;let mut derived=0u64;let mut candidate=0u64;let mut clothing=0u64;let mut photo=0u64;let mut unique=0u64;
         for v in self.item_thumbs.values(){
             match v["evidence"].as_str(){
                 Some("native_layout")=>native+=1,
                 Some("derived_blender_preview")=>derived+=1,
                 Some("exact_stem_candidate_not_native_binding")=>candidate+=1,
                 Some("clothing_ftr_static_family")=>clothing+=1,
+                Some("photo_body0_static_preview")=>photo+=1,
+                Some("unique_name_static_candidate")=>unique+=1,
                 _=>return Err("unexpected thumbnail evidence".into())
             }
         }
-        let mapped=native+derived+candidate+clothing;
+        let mapped=native+derived+candidate+clothing+photo+unique;
         let npc_mapped=self.npc_thumbs.len() as u64;
         if mapped>items||npc_mapped>npcs||self.npc_thumbs.values().any(|v|v["evidence"]!="npc_exact"){return Err("invalid thumbnail coverage".into());}
         Ok(serde_json::json!({"items":{"total":items,"mapped":mapped,"missing":items-mapped,
-            "native_layout":native,"derived_blender_preview":derived,"exact_stem_candidate_not_native_binding":candidate,"clothing_ftr_static_family":clothing},
+            "native_layout":native,"derived_blender_preview":derived,"exact_stem_candidate_not_native_binding":candidate,"clothing_ftr_static_family":clothing,"photo_body0_static_preview":photo,"unique_name_static_candidate":unique},
             "npcs":{"total":npcs,"mapped":npc_mapped,"missing":npcs-npc_mapped,"npc_exact":npc_mapped},
             "scope":"catalog association coverage only; not all local file bytes verified"}))
     }
@@ -151,7 +170,8 @@ impl Session {
     }
     pub fn query(&self,route:&str,q:&Query)->Result<Value>{Ok(self.query_plan(route,q)?.0)}
     pub fn static_preview(&self,item_id:i64)->Result<Vec<Value>>{
-        self.catalog.static_preview_evidence(Some(item_id))
+        if item_id<0{return Err("invalid item ID".into());}
+        Ok(self.static_previews.get(&item_id).cloned().unwrap_or_default())
     }
     pub fn clothing_textures(&self,item_id:i64)->Result<Vec<Value>>{
         if item_id<0{return Err("invalid item ID".into());}
@@ -217,8 +237,35 @@ mod tests {
         let coverage=s.thumbnail_coverage().unwrap();
         assert_eq!(coverage["items"]["mapped"],s.item_thumbs.len() as u64);
         assert_eq!(coverage["npcs"]["mapped"],s.npc_thumbs.len() as u64);
-        assert_eq!(coverage["items"]["mapped"],9772);
-        assert_eq!(coverage["items"]["missing"],1406);
+        let (baseline,_)=s.catalog.browser_thumbnails().unwrap();
+        let prior:std::collections::HashSet<i64>=baseline.iter().map(|v|v["item_id"].as_i64().unwrap()).chain(s.clothing_pairs.keys().copied()).collect();
+        assert_eq!(prior.len(),9772);
+        let photos:std::collections::HashSet<i64>=evidence.iter().filter(|v|v["kind"]=="photo_static_preview"&&v["body_index"]==0).map(|v|v["item_id"].as_i64().unwrap()).collect();
+        let uniques:std::collections::HashSet<i64>=evidence.iter().filter(|v|v["kind"]=="unique_name_candidate").map(|v|v["item_id"].as_i64().unwrap()).collect();
+        assert_eq!(photos.len(),479);
+        assert_eq!(uniques.len(),497);
+        let new_photos=photos.difference(&prior).count();
+        let new_unique=uniques.iter().filter(|id|!prior.contains(id)&&!photos.contains(id)).count();
+        assert_eq!(coverage["items"]["photo_body0_static_preview"],new_photos);
+        assert_eq!(coverage["items"]["unique_name_static_candidate"],new_unique);
+        assert_eq!(coverage["items"]["mapped"],9772+new_photos+new_unique);
+        assert_eq!(coverage["items"]["missing"],1406-new_photos-new_unique);
+        assert_eq!(s.static_previews.values().map(Vec::len).sum::<usize>(),4329);
+        for (id,rows) in &s.static_previews{
+            if prior.contains(id){continue;}
+            let expected=rows.iter().find(|r|r["kind"]=="photo_static_preview"&&r["body_index"]==0)
+                .or_else(||rows.iter().find(|r|r["kind"]=="unique_name_candidate")).unwrap();
+            let thumb=&s.item_thumbs[id];
+            assert_eq!(thumb["path"],expected["path"]);
+            assert_eq!(thumb["sha256"],expected["sha256"]);
+            assert_eq!(thumb["runtime_verified"],0);
+            assert_eq!(s.catalog.verified_image_digest(thumb["path"].as_str().unwrap()).unwrap(),thumb["sha256"].as_str().unwrap());
+        }
+        for row in baseline{
+            let id=row["item_id"].as_i64().unwrap();
+            assert_eq!(s.item_thumbs[&id],row);
+        }
+        println!("STATIC_GRID_COVERAGE photos={} unique={} photo_unique_overlap={} total={}",new_photos,new_unique,photos.intersection(&uniques).count(),9772+new_photos+new_unique);
         assert_eq!(coverage["items"]["clothing_ftr_static_family"],606);
         assert_eq!(coverage["items"]["native_layout"],1261);
         assert_eq!(coverage["items"]["derived_blender_preview"],1);
