@@ -1,0 +1,89 @@
+name: Studio ItemInstanceCore migration candidate
+on:
+  push:
+    branches: [feat/item-instance-core-v1, main]
+    paths: ['Scripts/integrate_item_instance.py', 'Scripts/query_item_instance.py', '.github/workflows/item-instance-migration.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: studio-item-instance-migration
+  cancel-in-progress: false
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout: |
+            Scripts
+            derived/studio/3.0.3/final-release
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install zstandard==0.25.0
+      - name: Restore upstream verified archive (public branch)
+        env:
+          GH_TOKEN: ${{ secrets.RESOURCE_READ_TOKEN || github.token }}
+        run: |
+          set -euo pipefail
+          mkdir upstream
+          ref=refs/heads/resource/item-instance-v1.0
+          rev="$(git ls-remote https://github.com/969981/ACNH_Resources.git "$ref" | cut -f1)"
+          if test -n "$rev"; then
+            for f in archive-manifest.json manifest.json item_instance_core.sqlite3.zst; do
+              curl --fail --location --retry 3 --output "upstream/$f" "https://raw.githubusercontent.com/969981/ACNH_Resources/$rev/$f"
+            done
+            python - <<'PY'
+          import json,hashlib,zstandard
+          from pathlib import Path
+          p=Path('upstream');m=json.loads((p/'archive-manifest.json').read_text())
+          assert m['source_commit']=='9b98b51a4930b9bd86db119fac09c68210002baf' and m['source_run']==46578000464
+          z=p/'item_instance_core.sqlite3.zst'
+          assert hashlib.sha256(z.read_bytes()).hexdigest()==m['compressed_sha256']
+          with z.open('rb') as a,(p/'item_instance_core.sqlite3').open('xb') as b:zstandard.ZstdDecompressor().copy_stream(a,b)
+          PY
+          else
+            gh api repos/969981/ACNH_Resources/actions/artifacts/15453083233/zip > "$RUNNER_TEMP/instance.zip"
+            echo "5750fc4eaa758e8662fb9bd2353f2e9b1d077a301ece7d61faa5b1b557514177  $RUNNER_TEMP/instance.zip" | sha256sum -c -
+            unzip -q "$RUNNER_TEMP/instance.zip" -d upstream
+          fi
+          echo "9213e7304a8eefb8db3b2cc17643bc867c98eb8e7649523b67686c2616b70323  upstream/item_instance_core.sqlite3" | sha256sum -c -
+      - name: Build candidate and test real catalog
+        run: |
+          python -m py_compile Scripts/integrate_item_instance.py Scripts/query_item_instance.py
+          python Scripts/integrate_item_instance.py --instance upstream/item_instance_core.sqlite3 --instance-manifest upstream/manifest.json --out migration
+          python Scripts/query_item_instance.py --db migration/unified-v1.4-instance.sqlite3 --manifest migration/instance-release-manifest.json --item-id 2100
+          python Scripts/query_item_instance.py --db migration/unified-v1.4-instance.sqlite3 --manifest migration/instance-release-manifest.json --item-id 60279 --field
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studio-instance-release-candidate
+          path: |
+            migration/unified-v1.4-instance.sqlite3.zst
+            migration/instance-release-manifest.json
+          if-no-files-found: error
+      - name: Archive verified candidate (not main)
+        run: |
+          set -euo pipefail
+          ref=refs/heads/resource/item-instance-integrated-3.0.3
+          old="$(git ls-remote origin "$ref" | cut -f1)"
+          if test -n "$old"; then
+            echo "Existing candidate preserved: $old"
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          export GIT_INDEX_FILE="$RUNNER_TEMP/instance-index"
+          git read-tree --empty
+          for f in unified-v1.4-instance.sqlite3.zst instance-release-manifest.json; do
+            test "$(stat -c %s "migration/$f")" -lt 100000000
+            blob="$(git hash-object -w "migration/$f")"
+            git update-index --add --cacheinfo "100644,$blob,derived/studio/3.0.3/instance-release/$f"
+          done
+          tree="$(git write-tree)"
+          commit="$(printf '%s\n' 'Archive verified Studio static instance integration candidate' | git commit-tree "$tree")"
+          git push origin "$commit:$ref"
+          echo "Candidate commit: $commit"

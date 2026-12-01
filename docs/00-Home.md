@@ -30,3 +30,5 @@ baseline: "3.0.3"
 
 - [[Static-Resource-Release|静态资源 V1.3]]
 - [[Catalog-Query-API|统一资源查询 API]]
+
+- [[ItemInstanceCore|道具实例统一数据库]]
