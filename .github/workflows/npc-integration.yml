@@ -1,0 +1,32 @@
+name: NPC integration database
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'Scripts/build_npc_integration.py'
+      - '.github/workflows/npc-integration.yml'
+permissions:
+  contents: read
+jobs:
+  npc-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Fetch exact source branches
+        run: |
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          for branch in metadata-3.0.3 villager-images-3.0.3 rebuilt-3.0.3; do
+            git fetch --depth=1 --filter=blob:none origin "+refs/heads/resource/$branch:refs/remotes/origin/resource/$branch"
+          done
+      - name: Build and validate database
+        run: python Scripts/build_npc_integration.py --output audit/npc.sqlite3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npc-integration
+          path: audit/
+          if-no-files-found: error
