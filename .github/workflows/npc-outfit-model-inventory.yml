@@ -1,14 +1,14 @@
 name: NPC outfit original model inventory
 on:
   pull_request:
-    paths: ['Scripts/audit_npc_outfit_model_inventory.py','.github/workflows/npc-outfit-model-inventory.yml']
+    paths: ['Scripts/audit_npc_outfit_model_inventory.py','Scripts/audit_npc_outfit_bfres_bntx.py','.github/workflows/npc-outfit-model-inventory.yml']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   inventory:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -28,6 +28,7 @@ jobs:
           python-version: '3.11'
       - run: python -m pip install zstandard==0.25.0
       - run: python Scripts/audit_npc_outfit_model_inventory.py --upstream upstream --output audit/npc-outfit-model-inventory.json
+      - run: python Scripts/audit_npc_outfit_bfres_bntx.py --upstream upstream --inventory audit/npc-outfit-model-inventory.json --output audit/npc-outfit-bfres-bntx.json
       - uses: actions/upload-artifact@v4
         with:
           name: npc-outfit-model-inventory
