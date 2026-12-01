@@ -1,0 +1,32 @@
+name: CSharp ItemInstanceCore pinned Python parity
+on:
+  push:
+    branches: [feat/item-instance-core-v1, main]
+    paths: ['dotnet/**', 'Scripts/build_instance_parity_vectors.py', '.github/workflows/item-instance-csharp-parity.yml']
+  pull_request:
+    paths: ['dotnet/**', 'Scripts/build_instance_parity_vectors.py', '.github/workflows/item-instance-csharp-parity.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  parity:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            Scripts
+            dotnet
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: python Scripts/build_instance_parity_vectors.py --out vectors
+      - run: dotnet build dotnet/ItemInstanceParity/ItemInstanceParity.csproj -c Release
+      - run: dotnet run --no-build -c Release --project dotnet/ItemInstanceParity/ItemInstanceParity.csproj -- vectors/vectors.ndjson
