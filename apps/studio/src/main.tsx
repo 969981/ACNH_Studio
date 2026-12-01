@@ -2,11 +2,12 @@ import { useEffect, useState, useRef, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import { invoke } from "@tauri-apps/api/core";
 import "./style.css";
+import {VirtualBrowser,windowRange} from "./VirtualBrowser";
 import {loadVerifiedImage,resetImageCache} from "./imageCache";
 
 type Row = Record<string, unknown>;
 type Page = { total: number; limit: number; offset: number; items: Row[] };
-type Summary = { version: string; game_version: string; locales: string[]; counts: Record<string, number>; scope: Record<string, boolean> };
+type Summary = { thumbnail_coverage?: {items:Record<string,number>;npcs:Record<string,number>}; version: string; game_version: string; locales: string[]; counts: Record<string, number>; scope: Record<string, boolean> };
 type Tab = "items" | "npcs" | "recipes";
 const tabs: { id: Tab; title: string; count: string }[] = [
   { id: "items", title: "道具", count: "item_metadata" },
@@ -104,6 +105,7 @@ function App(){
   const [openError,setOpenError]=useState("");
   const [tab,setTab]=useState<Tab>("items");
   const [view,setView]=useState<"grid"|"list">("grid");
+  const [continuous,setContinuous]=useState(true);
   const [locale,setLocale]=useState("CNzh");
   const [term,setTerm]=useState("");
   const [kind,setKind]=useState("");
@@ -121,7 +123,7 @@ function App(){
     catch(e){setOpenError(String(e));} finally{setOpening(false);}
   }
   useEffect(()=>{
-    if(!summary)return;
+    if(!summary||continuous)return;
     let active=true;
     setLoading(true);setError("");
     const timer=setTimeout(()=>{
@@ -130,7 +132,7 @@ function App(){
         .catch(e=>{if(active){setError(String(e));setPage(null);setLoading(false);}});
     },180);
     return()=>{active=false;clearTimeout(timer);};
-  },[summary,generation,tab,locale,term,kind,offset]);
+  },[summary,generation,tab,locale,term,kind,offset,continuous]);
   useEffect(()=>{
     let active=true;setDetail(null);setDetailError("");
     if(summary&&selection)query("/v1/"+tab+"/"+selection,locale)
@@ -138,11 +140,20 @@ function App(){
     return()=>{active=false;};
   },[summary,generation,tab,selection,locale]);
   function chooseTab(t:Tab){setTab(t);setOffset(0);setSelection("");setPage(null);setKind("");}
+  const renderResource=(r:Row)=>{
+    const k=keyOf(tab,r),thumb=object(r.thumbnail);
+    const grid=view==="grid"&&tab!=="recipes";
+    return <button key={k} className={"resource "+(selection===k?"selected":"")} onClick={()=>setSelection(k)} aria-pressed={selection===k}>
+      {grid&&<div className="grid-picture"><ImageView path={str(thumb.path,"")} lazy/><span className="grid-evidence">{evidenceLabel(thumb.evidence)}</span></div>}
+      <span className="resource-name"><b>{str(r.name,str(r.internal_name,str(r.res_name,k)))}</b><small>{str(r.internal_name,str(r.res_name,k))}</small></span>
+      <span className="muted">{k}</span>
+    </button>;
+  };
   return <div className="shell">
     <aside>
       <div className="brand"><span className="brand-mark">A</span><div>ACNH Studio<small>STATIC CATALOG · V1.3</small></div></div>
       <nav>{tabs.map(t=><button className={tab===t.id?"active":""} key={t.id} onClick={()=>chooseTab(t.id)} disabled={!summary}>{t.title}<span>{summary?.counts[t.count]?.toLocaleString() ?? "—"}</span></button>)}</nav>
-      <footer>本地只读数据库<br/>原版图标与派生预览分开标记。<br/>模型、房间几何与运行时未完成验收。</footer>
+      <footer>{summary?.thumbnail_coverage&&<details><summary>缩略图关联统计</summary><p>道具：{summary.thumbnail_coverage.items.mapped} / {summary.thumbnail_coverage.items.total}</p><p>原版：{summary.thumbnail_coverage.items.native_layout} · 派生：{summary.thumbnail_coverage.items.derived_blender_preview} · 名称候选：{summary.thumbnail_coverage.items.exact_stem_candidate_not_native_binding}</p><p>NPC：{summary.thumbnail_coverage.npcs.mapped} / {summary.thumbnail_coverage.npcs.total}</p><p>关联统计不等于磁盘文件验收。</p></details>}本地只读数据库<br/>原版图标与派生预览分开标记。<br/>模型、房间几何与运行时未完成验收。</footer>
     </aside>
     <main>
       <header><form onSubmit={open}><label htmlFor="root">资源仓库目录</label><div className="root-field"><input id="root" value={root} onChange={e=>setRoot(e.target.value)} placeholder="D:\ACNH_Studio" disabled={opening}/><button type="submit" className="primary" disabled={opening||!root.trim()}>{opening?"校验中…":"打开资源库"}</button></div></form>
@@ -152,9 +163,11 @@ function App(){
         <select aria-label="语言" value={locale} onChange={e=>{setLocale(e.target.value);setOffset(0);}}>{summary.locales.map(l=><option key={l}>{l}</option>)}</select></div>}
       </header>
       {!summary ? <div className="empty"><h2>{opening?"正在校验 V1.3 数据库":"打开已验收的资源库"}</h2><p>选择包含 derived/studio/3.0.3/final-release 的 ACNH Studio 仓库根目录。首次加载会校验并解压 SQLite。</p></div> :
-        <><div className="list-caption"><strong>{tabs.find(t=>t.id===tab)?.title}</strong><div className="view-controls">{tab!=="recipes"&&<><button aria-pressed={view==="grid"} onClick={()=>setView("grid")}>网格</button><button aria-pressed={view==="list"} onClick={()=>setView("list")}>列表</button></>}<span>{loading?"查询中…":page?Number(page.total).toLocaleString()+" 条":"—"}</span></div></div>
+        <><div className="list-caption"><strong>{tabs.find(t=>t.id===tab)?.title}</strong><div className="view-controls">{tab!=="recipes"&&<><button aria-pressed={view==="grid"} onClick={()=>setView("grid")}>网格</button><button aria-pressed={view==="list"} onClick={()=>setView("list")}>列表</button></>}<button aria-pressed={continuous} onClick={()=>{setContinuous(v=>!v);setOffset(0);setPage(null);setLoading(false);}}>连续滚动</button><span>{continuous?"虚拟窗口":loading?"查询中…":page?Number(page.total).toLocaleString()+" 条":"—"}</span></div></div>
         {error&&<p role="alert" className="notice">{error}</p>}
-        <div className={"resource-list "+(view==="grid"&&tab!=="recipes"?"resource-grid":"")} aria-busy={loading}>
+        {continuous?<VirtualBrowser key={JSON.stringify([generation,tab,locale,term,kind,view])} grid={view==="grid"&&tab!=="recipes"} selectedKey={selection} keyOf={r=>keyOf(tab,r)} render={renderResource}
+          fetchPage={(offset,limit)=>invoke<Page>("catalog_browser_page",{route:"/v1/"+tab,query:{locale,q:term,kind:tab==="items"?kind:"",limit,offset}})}/>
+          :<>        <div className={"resource-list "+(view==="grid"&&tab!=="recipes"?"resource-grid":"")} aria-busy={loading}>
           {page?.items.map(r=>{
             const k=keyOf(tab,r),thumb=object(r.thumbnail);
             const grid=view==="grid"&&tab!=="recipes";
@@ -166,7 +179,7 @@ function App(){
           })}
           {!loading&&page?.items.length===0&&<p className="empty">没有匹配资源。</p>}
         </div>
-        <div className="pager"><button disabled={loading||offset===0} onClick={()=>setOffset(Math.max(0,offset-LIMIT))}>上一页</button><span>{page?.total?offset+1:0}–{Math.min(offset+LIMIT,page?.total??0)} / {page?.total??0}</span><button disabled={loading||!page||offset+LIMIT>=page.total} onClick={()=>setOffset(offset+LIMIT)}>下一页</button></div></>}
+        <div className="pager"><button disabled={loading||offset===0} onClick={()=>setOffset(Math.max(0,offset-LIMIT))}>上一页</button><span>{page?.total?offset+1:0}–{Math.min(offset+LIMIT,page?.total??0)} / {page?.total??0}</span><button disabled={loading||!page||offset+LIMIT>=page.total} onClick={()=>setOffset(offset+LIMIT)}>下一页</button></div></>}</>}
     </main>
     <section className="inspector">{detail?<Detail key={tab+selection} tab={tab} data={detail} locale={locale}/>:<div className="empty">{detailError?<p role="alert">{detailError}</p>:selection?"读取详情…":"选择资源查看详细属性"}</div>}</section>
   </div>;
@@ -181,6 +194,26 @@ async function runSmoke(){
     check(!!document.querySelector(".shell"),"React shell not mounted");
     const summary=await invoke<Summary>("catalog_open",{root});
     check(summary.counts.item_metadata===11178&&summary.locales.length===14,"catalog summary");
+    const coverage=summary.thumbnail_coverage!;
+    check(coverage.items.total===11178&&coverage.npcs.total===489,"thumbnail coverage totals");
+    check(coverage.items.mapped+coverage.items.missing===11178&&coverage.npcs.mapped+coverage.npcs.missing===489,"thumbnail coverage partition");
+    const range=windowRange(11178,4,194,100000,500);
+    check(range.end-range.first<=40&&range.first>0,"virtual window bounds");
+    const mount=document.createElement("div");
+    mount.style.cssText="position:fixed;top:0;left:0;width:700px;height:480px;background:white;z-index:100";
+    document.body.appendChild(mount);
+    const vr=createRoot(mount);
+    const wait=async(predicate:()=>boolean)=>{for(let i=0;i<200;i++){if(predicate())return;await new Promise(r=>setTimeout(r,50));}throw new Error("virtual browser timed out");};
+    try{
+      vr.render(<VirtualBrowser grid={true} selectedKey="" keyOf={r=>String(r.item_id)} render={r=><span>{String(r.item_id)}</span>} fetchPage={(offset,limit)=>invoke<Page>("catalog_browser_page",{route:"/v1/items",query:{offset,limit}})}/>);
+      await wait(()=>!!mount.querySelector('[data-index="0"][data-loaded="true"]'));
+      const v=mount.querySelector(".virtual-viewport") as HTMLDivElement;
+      v.scrollTop=v.scrollHeight;
+      v.dispatchEvent(new Event("scroll"));
+      await wait(()=>!!mount.querySelector('[data-index="11177"][data-loaded="true"]'));
+      check(mount.querySelectorAll(".virtual-cell").length<80,"virtual DOM bounded");
+    }finally{vr.unmount();mount.remove();}
+    console.log("STUDIO_THUMBNAIL_COVERAGE",JSON.stringify(coverage));
     const p=await invoke<Page>("catalog_query",{route:"/v1/items",query:{locale:"CNzh",q:"14735",limit:20}});
     check(p.items.some(r=>r.item_id===14735),"item query");
     const grid=await invoke<Page>("catalog_browser_page",{route:"/v1/items",query:{locale:"CNzh",q:"14735",limit:20}});
@@ -206,7 +239,7 @@ async function runSmoke(){
     check(recipe.total===924&&recipe.items.length===1,"recipe query");
     let rejected=false;try{await invoke<string>("catalog_image",{path:"assets/images/../../README.md"});}catch{rejected=true;}
     check(rejected,"invalid path must be rejected");
-    await invoke("smoke_finish",{passed:true,message:"React mounted; real catalog open, item, NPC, recipe IPC, grid thumbnail provenance, coalesced image cache, 2 verified preview PNG decodes, traversal rejected"});
+    await invoke("smoke_finish",{passed:true,message:"React mounted; actual virtual first/last item and bounded DOM; coverage "+JSON.stringify(coverage)+"; item/NPC/recipe IPC, grid provenance, coalesced cache, two PNG decodes, traversal rejected"});
   }catch(e){await invoke("smoke_finish",{passed:false,message:String(e)});}
 }
 createRoot(document.getElementById("root")!).render(<App/>);
