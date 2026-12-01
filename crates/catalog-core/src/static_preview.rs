@@ -64,7 +64,47 @@ SELECT h.item_id,-1,h.canonical_png_path,h.png_sha256,h.source_path,
 ORDER BY item_id,kind,body_index,path
 "#;
 
+const PAIR_SELECT: &str = r#"
+, classified AS (
+ SELECT h.*,f.width,f.height,f.pixel_rgba_sha256,
+ CASE
+ WHEN substr(h.source_path,-length('/Layout_FtrIcon_'||h.native_name||'.Nin_NX_NVN.zs'))=
+      '/Layout_FtrIcon_'||h.native_name||'.Nin_NX_NVN.zs' THEN 'FtrIcon'
+ WHEN substr(h.source_path,-length('/Layout_ClosetIcon_'||h.native_name||'.Nin_NX_NVN.zs'))=
+      '/Layout_ClosetIcon_'||h.native_name||'.Nin_NX_NVN.zs' THEN 'ClosetIcon'
+ ELSE NULL END AS family
+ FROM exact_hits h JOIN fresh_image_source f USING(source_path)
+), paired AS (
+ SELECT item_id FROM classified GROUP BY item_id
+ HAVING count(*)=2 AND count(DISTINCT native_name)=1
+ AND count(DISTINCT png_sha256)=2 AND count(DISTINCT pixel_rgba_sha256)=2
+ AND sum(CASE WHEN family='FtrIcon' AND width=128 AND height=128 THEN 1 ELSE 0 END)=1
+ AND sum(CASE WHEN family='ClosetIcon' AND width=256 AND height=256 THEN 1 ELSE 0 END)=1
+)
+SELECT c.item_id,c.family,c.native_name,c.canonical_png_path AS path,c.png_sha256 AS sha256,
+ c.source_path,c.width,c.height,c.pixel_rgba_sha256,0 AS runtime_verified
+FROM classified c JOIN paired USING(item_id)
+ORDER BY item_id,family,path
+"#;
+
 impl Catalog {
+    /// Explicit source-family pairs, not a Nintendo runtime selector.
+    /// The old static evidence API remains unchanged.
+    pub fn clothing_texture_pairs(&self,item_id:Option<i64>)->Result<Vec<Value>>{
+        if self.manifest["sqlite_sha256"].as_str()!=Some(PAGE_FIRST_SNAPSHOT){
+            return Err("clothing pairs require audited V1.3 snapshot".into());
+        }
+        if item_id.is_some_and(|id|id<0){return Err("invalid item ID".into());}
+        let (_,tail)=SQL.split_once("mapped AS MATERIALIZED (").ok_or("missing mapped CTE")?;
+        // Start at the name evidence CTE; no photo calculation is needed.
+        let (prefix,_)=tail.split_once(", unique_ids AS (").ok_or("missing exact hits CTE")?;
+        let mut sql=format!("WITH mapped AS MATERIALIZED ({}{}",prefix,PAIR_SELECT);
+        if item_id.is_some(){
+            sql=sql.replace("(?1 IS NULL OR m.item_id=?1)","m.item_id=?1");
+        }
+        rows(&self.connection()?,&sql,&[&item_id])
+    }
+
     /// None is a bulk audit, Some(id) is a detail lookup. Candidate images
     /// must still pass the existing catalog PNG path and byte digest gate.
     pub fn static_preview_evidence(&self, item_id: Option<i64>) -> Result<Vec<Value>> {
@@ -121,5 +161,28 @@ mod tests {
         let ambiguous:i64=db.query_row("SELECT item_id FROM excluded_candidate WHERE domain='name' ORDER BY item_id LIMIT 1",[],|r|r.get(0)).unwrap();
         assert!(!catalog.static_preview_evidence(Some(ambiguous)).unwrap().iter().any(|v|v["kind"]=="unique_name_candidate"));
         println!("STATIC_PREVIEW_PARITY photo=3832 unique=497 ambiguous_excluded=606");
+        let pair_report=std::env::var("ACNH_CLOTHING_PAIR_REPORT").expect("independent clothing pair report");
+        let report:Value=serde_json::from_reader(std::fs::File::open(pair_report).unwrap()).unwrap();
+        let mut expected_pairs=Vec::new();
+        for r in report["records"].as_array().unwrap(){
+            for v in r["sources"].as_array().unwrap(){
+                expected_pairs.push(serde_json::json!({
+                    "item_id":r["item"]["item_id"],"family":v["layout_family"],"native_name":v["native_name"],
+                    "path":v["canonical_png_path"],"sha256":v["png_sha256"],"source_path":v["source_path"],
+                    "width":v["width"],"height":v["height"],"pixel_rgba_sha256":v["pixel_rgba_sha256"],"runtime_verified":0
+                }));
+            }
+        }
+        expected_pairs.sort_by_key(|v|(v["item_id"].as_i64().unwrap(),v["family"].as_str().unwrap().to_owned(),v["path"].as_str().unwrap().to_owned()));
+        let start=std::time::Instant::now();
+        let pairs=catalog.clothing_texture_pairs(None).unwrap();
+        assert_eq!(pairs.len(),1212);
+        assert_eq!(pairs,expected_pairs);
+        let sample:Vec<_>=pairs.iter().filter(|v|v["item_id"]==148).cloned().collect();
+        assert_eq!(sample.len(),2);
+        assert_eq!(catalog.clothing_texture_pairs(Some(148)).unwrap(),sample);
+        assert!(catalog.clothing_texture_pairs(Some(unique_id)).unwrap().is_empty());
+        assert!(catalog.clothing_texture_pairs(Some(-1)).is_err());
+        println!("CLOTHING_PAIR_PARITY items=606 sources=1212 elapsed_ms={:.3}",start.elapsed().as_secs_f64()*1000.0);
     }
 }
