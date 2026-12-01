@@ -47,7 +47,7 @@ function ImageView({path,lazy=false}:{path:string;lazy?:boolean}){
   return <div className="preview" ref={container}>{url?<img src={url} alt="资源预览" decoding="async"/>:<span>{failed?"图片校验失败":!path?"无已验证图片":visible?"读取图片…":"等待加载"}</span>}</div>;
 }
 function evidenceLabel(v:unknown){
-  return v==="photo_body0_static_preview"?"照片静态预览":v==="unique_name_static_candidate"?"唯一名称候选":v==="clothing_ftr_static_family"?"FtrIcon 静态资源":v==="derived_blender_preview"?"派生预览":v==="exact_stem_candidate_not_native_binding"?"名称候选":v==="native_layout"||v==="npc_exact"?"原版证据":"无关联";
+  return v==="remake_zero_static_preview"?"零号改造静态预览":v==="photo_body0_static_preview"?"照片静态预览":v==="unique_name_static_candidate"?"唯一名称候选":v==="clothing_ftr_static_family"?"FtrIcon 静态资源":v==="derived_blender_preview"?"派生预览":v==="exact_stem_candidate_not_native_binding"?"名称候选":v==="native_layout"||v==="npc_exact"?"原版证据":"无关联";
 }
 
 function GridPicture({thumb}:{thumb:Row}){
@@ -91,9 +91,9 @@ function StaticPreview({itemId}:{itemId:number}){
     <ImageView path={str(selected?.path,"")}/>
     <label htmlFor="static-preview-select">证据图片</label>
     <select id="static-preview-select" value={index} onChange={e=>setIndex(Number(e.target.value))}>
-      {images.map((v,i)=><option key={i} value={i}>{v.kind==="photo_static_preview"?"照片静态变体 "+str(v.body_index):"唯一名称候选"}</option>)}
+      {images.map((v,i)=><option key={i} value={i}>{v.kind==="photo_static_preview"?"照片静态变体 "+str(v.body_index):v.kind==="remake_zero_static_preview"?"零号改造静态预览":"唯一名称候选"}</option>)}
     </select>
-    <p className="muted">{selected?.kind==="photo_static_preview"?"历史图片与原版名称摘要一致":"唯一名称匹配，不代表原版选择规则"}</p>
+    <p className="muted">{selected?.kind==="photo_static_preview"?"历史图片与原版名称摘要一致":selected?.kind==="remake_zero_static_preview"?"原版 FtrIcon 0/0 及历史摘要一致；不代表运行时默认变体":"唯一名称匹配，不代表原版选择规则"}</p>
   </section>;
 }
 
@@ -228,7 +228,7 @@ function App(){
     <aside>
       <div className="brand"><span className="brand-mark">A</span><div>ACNH Studio<small>STATIC CATALOG · V1.3</small></div></div>
       <nav>{tabs.map(t=><button className={tab===t.id?"active":""} key={t.id} onClick={()=>chooseTab(t.id)} disabled={!summary}>{t.title}<span>{summary?.counts[t.count]?.toLocaleString() ?? "—"}</span></button>)}</nav>
-      <footer>{summary?.thumbnail_coverage&&<details><summary>缩略图关联统计</summary><p>道具：{summary.thumbnail_coverage.items.mapped} / {summary.thumbnail_coverage.items.total}</p><p>原版：{summary.thumbnail_coverage.items.native_layout} · 派生：{summary.thumbnail_coverage.items.derived_blender_preview} · 名称候选：{summary.thumbnail_coverage.items.exact_stem_candidate_not_native_binding} · FtrIcon 静态资源：{summary.thumbnail_coverage.items.clothing_ftr_static_family} · 照片静态预览：{summary.thumbnail_coverage.items.photo_body0_static_preview} · 唯一名称候选：{summary.thumbnail_coverage.items.unique_name_static_candidate}</p><p>NPC：{summary.thumbnail_coverage.npcs.mapped} / {summary.thumbnail_coverage.npcs.total}</p><p>关联统计不等于磁盘文件验收。</p></details>}本地只读数据库<br/>原版图标与派生预览分开标记。<br/>模型、房间几何与运行时未完成验收。</footer>
+      <footer>{summary?.thumbnail_coverage&&<details><summary>缩略图关联统计</summary><p>道具：{summary.thumbnail_coverage.items.mapped} / {summary.thumbnail_coverage.items.total}</p><p>原版：{summary.thumbnail_coverage.items.native_layout} · 派生：{summary.thumbnail_coverage.items.derived_blender_preview} · 名称候选：{summary.thumbnail_coverage.items.exact_stem_candidate_not_native_binding} · FtrIcon 静态资源：{summary.thumbnail_coverage.items.clothing_ftr_static_family} · 照片静态预览：{summary.thumbnail_coverage.items.photo_body0_static_preview} · 唯一名称候选：{summary.thumbnail_coverage.items.unique_name_static_candidate} · 零号改造静态预览：{summary.thumbnail_coverage.items.remake_zero_static_preview}</p><p>NPC：{summary.thumbnail_coverage.npcs.mapped} / {summary.thumbnail_coverage.npcs.total}</p><p>关联统计不等于磁盘文件验收。</p></details>}本地只读数据库<br/>原版图标与派生预览分开标记。<br/>模型、房间几何与运行时未完成验收。</footer>
     </aside>
     <main>
       <header><form onSubmit={open}><label htmlFor="root">资源仓库目录</label><div className="root-field"><input id="root" value={root} onChange={e=>setRoot(e.target.value)} placeholder="D:\ACNH_Studio" disabled={opening}/><button type="submit" className="primary" disabled={opening||!root.trim()}>{opening?"校验中…":"打开资源库"}</button></div></form>
@@ -285,7 +285,7 @@ async function runSmoke(){
     const coverage=summary.thumbnail_coverage!;
     check(coverage.items.total===11178&&coverage.npcs.total===489,"thumbnail coverage totals");
     check(coverage.items.clothing_ftr_static_family===606&&coverage.items.photo_body0_static_preview===479&&coverage.items.unique_name_static_candidate>0,"static thumbnail coverage");
-    check(coverage.items.mapped===9772+coverage.items.photo_body0_static_preview+coverage.items.unique_name_static_candidate,"static thumbnail partition");
+    check(coverage.items.mapped===10791&&coverage.items.missing===387&&coverage.items.remake_zero_static_preview===43,"remake-zero thumbnail partition");
     check(coverage.items.mapped+coverage.items.missing===11178&&coverage.npcs.mapped+coverage.npcs.missing===489,"thumbnail coverage partition");
     const range=windowRange(11178,4,194,100000,500);
     check(range.end-range.first<=40&&range.first>0,"virtual window bounds");
@@ -323,7 +323,7 @@ async function runSmoke(){
       const image=new Image();image.src=src;await image.decode();
       check(image.naturalWidth===1024&&image.naturalHeight===1024,"WebView PNG decode");
     }
-    const fixture=await invoke<{photo_id:number;unique_id:number;ambiguous_id:number}|null>("smoke_preview_fixture");
+    const fixture=await invoke<{photo_id:number;unique_id:number;ambiguous_id:number;remake_id:number}|null>("smoke_preview_fixture");
     check(!!fixture,"missing independent static preview smoke fixture");
     const photo=await invoke<Row[]>("catalog_static_preview",{itemId:fixture!.photo_id});
     const unique=await invoke<Row[]>("catalog_static_preview",{itemId:fixture!.unique_id});
@@ -385,10 +385,18 @@ async function runSmoke(){
       await gridImage.decode();
       check(gridImage.naturalWidth===128&&gridImage.naturalHeight===128,"clothing grid decode");
       check(previewMount.textContent!.includes("FtrIcon 静态资源"),"clothing grid evidence label");
-      for(const [id,rows,kind,label] of [[fixture!.photo_id,photo,"photo_body0_static_preview","照片静态预览"],[fixture!.unique_id,unique,"unique_name_static_candidate","唯一名称候选"]] as const){
+      const remake=await invoke<Row[]>("catalog_static_preview",{itemId:fixture!.remake_id});
+      check(remake.length===1&&remake[0].kind==="remake_zero_static_preview"&&remake[0].body_index===0&&remake[0].fabric_index===0&&remake[0].runtime_verified===0,"remake zero static evidence");
+      const remakeDetail=await query("/v1/items/"+fixture!.remake_id,"CNzh");
+      previewRoot.render(<Detail key={fixture!.remake_id} tab="items" data={remakeDetail} locale="CNzh"/>);
+      const remakeImage=await loadVerifiedImage(str(remake[0].path,""));
+      await wait(()=>previewMount.querySelector<HTMLImageElement>('[aria-label="静态图片证据"] img')?.src===remakeImage);
+      await previewMount.querySelector<HTMLImageElement>('[aria-label="静态图片证据"] img')!.decode();
+      check(previewMount.textContent!.includes("零号改造静态预览"),"remake detail evidence label");
+      for(const [id,rows,kind,label] of [[fixture!.photo_id,photo,"photo_body0_static_preview","照片静态预览"],[fixture!.unique_id,unique,"unique_name_static_candidate","唯一名称候选"],[fixture!.remake_id,remake,"remake_zero_static_preview","零号改造静态预览"]] as const){
         const page=await invoke<Page>("catalog_browser_page",{route:"/v1/items",query:{q:String(id),limit:50}});
         const t=object(page.items.find(v=>v.item_id===id)?.thumbnail);
-        const expectedRow=rows.find(v=>kind==="photo_body0_static_preview"?v.kind==="photo_static_preview"&&v.body_index===0:v.kind==="unique_name_candidate");
+        const expectedRow=rows.find(v=>kind==="photo_body0_static_preview"?v.kind==="photo_static_preview"&&v.body_index===0:kind==="remake_zero_static_preview"?v.kind==="remake_zero_static_preview":v.kind==="unique_name_candidate");
         check(t.evidence===kind&&t.path===expectedRow?.path&&t.runtime_verified===0,"static grid association");
         const image=await loadVerifiedImage(str(t.path,""));
         previewRoot.render(<GridPicture thumb={t}/>);
@@ -403,7 +411,7 @@ async function runSmoke(){
     check(recipe.total===924&&recipe.items.length===1,"recipe query");
     let rejected=false;try{await invoke<string>("catalog_image",{path:"assets/images/../../README.md"});}catch{rejected=true;}
     check(rejected,"invalid path must be rejected");
-    await invoke("smoke_finish",{passed:true,message:"React mounted; actual virtual first/last item and bounded DOM; coverage "+JSON.stringify(coverage)+"; item/NPC/recipe IPC, grid provenance, coalesced cache, two derived PNG decodes, static photo selector and unique PNG WebView decode, ambiguity excluded from unique API, dual family selector and both original PNG decodes, FtrIcon/photo/unique grid decode and provenance, traversal rejected"});
+    await invoke("smoke_finish",{passed:true,message:"React mounted; actual virtual first/last item and bounded DOM; coverage "+JSON.stringify(coverage)+"; item/NPC/recipe IPC, grid provenance, coalesced cache, two derived PNG decodes, static photo selector and unique PNG WebView decode, ambiguity excluded from unique API, dual family selector and both original PNG decodes, FtrIcon/photo/unique/remake-zero grid decode and provenance, traversal rejected"});
   }catch(e){await invoke("smoke_finish",{passed:false,message:String(e)});}
 }
 createRoot(document.getElementById("root")!).render(<App/>);
