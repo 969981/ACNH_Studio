@@ -1,7 +1,8 @@
 //! Database-backed static eligibility, separate from caller-supplied record context.
 use crate::{Catalog, Result};
 use crate::item_instance::{ItemRecord, FlowerFields, EMPTY_ID, CodecError};
-use rusqlite::{Connection, OptionalExtension};
+use rusqlite::Connection;
+use std::collections::{HashMap,HashSet};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -27,34 +28,56 @@ impl InstanceProfile {
     }
 }
 
-/// Read-only connection to a digest-checked instance candidate. No game I/O.
-/// Static eligibility never substitutes for explicit context approval.
-pub struct InstanceCatalog { db: Connection }
+/// Read-only snapshot of digest-checked static eligibility. No game I/O.
+pub struct InstanceCatalog {
+    inventory: HashMap<u16,InstanceProfile>,
+    flowers: HashSet<u16>,
+    denominations: HashMap<String,HashMap<i64,Vec<u16>>>,
+}
 impl Catalog {
     pub fn instance(&self) -> Result<InstanceCatalog> {
         if self.manifest["item_instance_scope_gate"] != true {
             return Err("instance scope not accepted".into());
         }
-        let db = self.connection()?;
-        // Fail immediately if candidate views are absent.
-        db.prepare("SELECT item_id,quantity_model,stack_limit,counter_eligible,effective_limit,remake_count_b,remake_ability,native_parameter_type FROM item_instance_profile LIMIT 0")?;
-        db.prepare("SELECT plant_id FROM field_flower_instance_profile LIMIT 0")?;
-        Ok(InstanceCatalog { db })
+        let db=self.connection()?;
+        let snapshot=InstanceCatalog::from_connection(&db)?;
+        drop(db);
+        if self.manifest["sqlite_sha256"].as_str()!=Some(crate::sha(&self.path)?.as_str()){
+            return Err("instance database changed while loading".into());
+        }
+        Ok(snapshot)
     }
 }
 impl InstanceCatalog {
-    pub fn profile(&self, id: u16) -> Result<InstanceProfile> {
-        if id == EMPTY_ID { return Err(CodecError::Unsupported.into()); }
-        let p = self.db.query_row(
-            "SELECT item_id,quantity_model,stack_limit,counter_eligible,effective_limit,remake_count_b,remake_ability,native_parameter_type FROM item_instance_profile WHERE item_id=?1",
-            [id], |r| Ok(InstanceProfile { item_id:r.get(0)?, quantity_model:r.get(1)?,
-                stack_limit:r.get(2)?,counter_eligible:r.get(3)?,effective_limit:r.get(4)?,
-                remake_count_b:r.get(5)?,remake_ability:r.get(6)?,native_parameter_type:r.get(7)? }))
-            .optional()?.ok_or(CodecError::Unsupported)?;
-        Ok(p)
+    fn from_connection(db:&Connection)->Result<Self>{
+        let mut inventory=HashMap::new();
+        let mut flowers=HashSet::new();
+        let mut denominations:HashMap<String,HashMap<i64,Vec<u16>>>=HashMap::new();
+        let mut stmt=db.prepare("SELECT item_id,quantity_model,stack_limit,counter_eligible,effective_limit,remake_count_b,remake_ability,native_parameter_type,nominal_unit,nominal_amount FROM item_instance_profile ORDER BY item_id")?;
+        let mut rows=stmt.query([])?;
+        while let Some(r)=rows.next()?{
+            let p=InstanceProfile{item_id:r.get(0)?,quantity_model:r.get(1)?,stack_limit:r.get(2)?,counter_eligible:r.get(3)?,effective_limit:r.get(4)?,remake_count_b:r.get(5)?,remake_ability:r.get(6)?,native_parameter_type:r.get(7)?};
+            let unit:Option<String>=r.get(8)?;
+            let amount:Option<i64>=r.get(9)?;
+            if let (Some(u),Some(a))=(unit,amount){
+                denominations.entry(u).or_default().entry(a).or_default().push(p.item_id);
+            }
+            if inventory.insert(p.item_id,p).is_some(){return Err("duplicate inventory ID".into());}
+        }
+        let mut stmt=db.prepare("SELECT plant_id FROM field_flower_instance_profile")?;
+        let mut rows=stmt.query([])?;
+        while let Some(r)=rows.next()?{
+            if !flowers.insert(r.get(0)?){return Err("duplicate field plant ID".into());}
+        }
+        Ok(Self{inventory,flowers,denominations})
     }
+    fn profile_ref(&self,id:u16)->Result<&InstanceProfile>{
+        if id==EMPTY_ID{return Err(CodecError::Unsupported.into());}
+        Ok(self.inventory.get(&id).ok_or(CodecError::Unsupported)?)
+    }
+    pub fn profile(&self,id:u16)->Result<InstanceProfile>{Ok(self.profile_ref(id)?.clone())}
     fn stack(&self, r: ItemRecord) -> Result<u16> {
-        Ok(self.profile(r.item_id)?.ordinary_stack_limit().ok_or(CodecError::Unsupported)?)
+        Ok(self.profile_ref(r.item_id)?.ordinary_stack_limit().ok_or(CodecError::Unsupported)?)
     }
     pub fn quantity(&self,r:ItemRecord,context:bool)->Result<u16>{
         Ok(r.quantity(self.stack(r)?,context)?)
@@ -62,8 +85,8 @@ impl InstanceCatalog {
     pub fn with_quantity(&self,r:ItemRecord,value:u16,context:bool)->Result<ItemRecord>{
         Ok(r.with_quantity(value,self.stack(r)?,context)?)
     }
-    fn counter_profile(&self,r:ItemRecord)->Result<InstanceProfile>{
-        let p=self.profile(r.item_id)?;
+    fn counter_profile(&self,r:ItemRecord)->Result<&InstanceProfile>{
+        let p=self.profile_ref(r.item_id)?;
         if !p.counter_eligible {return Err(CodecError::Unsupported.into());}
         Ok(p)
     }
@@ -83,9 +106,9 @@ impl InstanceCatalog {
         let p=self.counter_profile(r)?;
         Ok(r.remaining(p.effective_limit.ok_or(CodecError::Unsupported)?,context)?)
     }
-    fn remake_profile(&self,r:ItemRecord,context:bool)->Result<InstanceProfile>{
+    fn remake_profile(&self,r:ItemRecord,context:bool)->Result<&InstanceProfile>{
         if !context {return Err(CodecError::Gate.into());}
-        let p=self.profile(r.item_id)?;
+        let p=self.profile_ref(r.item_id)?;
         if !p.remake_candidate(){return Err(CodecError::Unsupported.into());} Ok(p)
     }
     pub fn remake(&self,r:ItemRecord,context:bool)->Result<(u8,u8,u8,u8)>{
@@ -98,16 +121,14 @@ impl InstanceCatalog {
     }
     pub fn denomination(&self,unit:&str,amount:i64)->Result<u16>{
         if amount<=0 || !matches!(unit,"bell"|"turnip") {return Err(CodecError::Range.into());}
-        let mut s=self.db.prepare("SELECT item_id FROM item_instance_profile WHERE nominal_unit=?1 AND nominal_amount=?2")?;
-        let mut rows=s.query(rusqlite::params![unit,amount])?;
-        let id:u16=rows.next()?.ok_or(CodecError::Unsupported)?.get(0)?;
-        if id==EMPTY_ID || rows.next()?.is_some(){return Err(CodecError::Unsupported.into());}
-        Ok(id)
+        let ids=self.denominations.get(unit).and_then(|m|m.get(&amount)).ok_or(CodecError::Unsupported)?;
+        if ids.len()!=1 || ids[0]==EMPTY_ID{return Err(CodecError::Unsupported.into());}
+        Ok(ids[0])
     }
     fn field(&self,r:ItemRecord,context:bool)->Result<()>{
-        if !context {return Err(CodecError::Gate.into());}
-        let present:bool=self.db.query_row("SELECT EXISTS(SELECT 1 FROM field_flower_instance_profile WHERE plant_id=?1)",[r.item_id],|x|x.get(0))?;
-        if r.item_id==EMPTY_ID || !present{return Err(CodecError::Unsupported.into());} Ok(())
+        if !context{return Err(CodecError::Gate.into());}
+        if r.item_id==EMPTY_ID || !self.flowers.contains(&r.item_id){return Err(CodecError::Unsupported.into());}
+        Ok(())
     }
     pub fn flower(&self,r:ItemRecord,context:bool)->Result<FlowerFields>{
         self.field(r,context)?;Ok(r.flower(context)?)
@@ -141,7 +162,7 @@ mod tests {
         (5,'opaque',NULL,0,NULL,NULL,NULL,NULL,'bell',100);
         CREATE TABLE field_flower_instance_profile(plant_id INTEGER PRIMARY KEY);
         INSERT INTO field_flower_instance_profile VALUES(60279);").unwrap();
-        InstanceCatalog{db}
+        InstanceCatalog::from_connection(&db).unwrap()
     }
     #[test]fn static_and_context_gates(){
         let c=fixture();
@@ -173,11 +194,14 @@ mod tests {
         let cat=Catalog::open(std::env::var("ACNH_INSTANCE_DB").unwrap(),
             std::env::var("ACNH_INSTANCE_MANIFEST").unwrap()).unwrap();
         let c=cat.instance().unwrap();
-        let count:i64=c.db.query_row("SELECT count(*) FROM item_instance_profile",[],|r|r.get(0)).unwrap();
+        let db=cat.connection().unwrap();
+        let count:i64=db.query_row("SELECT count(*) FROM item_instance_profile",[],|r|r.get(0)).unwrap();
         assert_eq!(count,11178);
-        let flower_count:i64=c.db.query_row("SELECT count(*) FROM field_flower_instance_profile",[],|r|r.get(0)).unwrap();
+        let flower_count:i64=db.query_row("SELECT count(*) FROM field_flower_instance_profile",[],|r|r.get(0)).unwrap();
         assert_eq!(flower_count,184);
-        let mut stmt=c.db.prepare("SELECT item_id, quantity_model, stack_limit, counter_eligible FROM item_instance_profile ORDER BY item_id").unwrap();
+        assert_eq!(c.inventory.len(),11178);
+        assert_eq!(c.flowers.len(),184);
+        let mut stmt=db.prepare("SELECT item_id, quantity_model, stack_limit, counter_eligible FROM item_instance_profile ORDER BY item_id").unwrap();
         let mut rows=stmt.query([]).unwrap();
         let (mut n,mut counters,mut stacks)=(0,0,0);
         while let Some(row)=rows.next().unwrap(){
