@@ -52,3 +52,8 @@ jobs:
           ACNH_INSTANCE_DB: ${{ github.workspace }}/instance-candidate/unified-v1.4-instance.sqlite3
           ACNH_INSTANCE_MANIFEST: ${{ github.workspace }}/instance-candidate/instance-release-manifest.json
       - run: dotnet run --no-build -c Release --project dotnet/ItemInstanceCatalogParity/ItemInstanceCatalogParity.csproj -- instance-candidate/unified-v1.4-instance.sqlite3 instance-candidate/instance-release-manifest.json --benchmark
+      - name: Verify all ordinary static variant mappings
+        run: cargo test --locked --release --manifest-path crates/catalog-core/Cargo.toml --lib real_candidate_variant_mapping -- --ignored --nocapture
+        env:
+          ACNH_INSTANCE_DB: ${{ github.workspace }}/instance-candidate/unified-v1.4-instance.sqlite3
+          ACNH_INSTANCE_MANIFEST: ${{ github.workspace }}/instance-candidate/instance-release-manifest.json
