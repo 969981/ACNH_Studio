@@ -1,0 +1,28 @@
+name: Original item remake name candidates
+on:
+  push:
+    branches: [feat/item-instance-core-v1]
+    paths: ['Scripts/audit_item_remake_names.py','.github/workflows/item-remake-name-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: Scripts
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r Scripts/requirements.txt -r Scripts/requirements-media.txt
+      - run: python Scripts/restore_instance_candidate.py
+      - run: python Scripts/audit_item_remake_names.py --db instance-candidate/unified-v1.4-instance.sqlite3 --manifest instance-candidate/instance-release-manifest.json --out remake-name-audit
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: item-remake-original-label-candidates
+          path: remake-name-audit/
+          if-no-files-found: warn
