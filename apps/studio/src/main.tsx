@@ -307,8 +307,8 @@ async function runSmoke(){
       const photoDetail=await query("/v1/items/"+fixture!.photo_id,"CNzh");
       previewRoot.render(<Detail key={fixture!.photo_id} tab="items" data={photoDetail} locale="CNzh"/>);
       await wait(()=>previewMount.querySelectorAll("#static-preview-select option").length===8);
-      await wait(()=>!!previewMount.querySelector('[aria-label="静态图片证据"] img'));
-      const firstImage=previewMount.querySelector('[aria-label="静态图片证据"] img')!;
+      await wait(()=>!!previewMount.querySelector<HTMLImageElement>('[aria-label="静态图片证据"] img'));
+      const firstImage=previewMount.querySelector<HTMLImageElement>('[aria-label="静态图片证据"] img')!;
       await firstImage.decode();
       check(firstImage.naturalWidth>0&&firstImage.naturalHeight>0,"static photo decode");
       const initial=firstImage.src;
@@ -316,14 +316,14 @@ async function runSmoke(){
       select.value="7";select.dispatchEvent(new Event("change",{bubbles:true}));
       // Different body selectors may share identical PNG bytes; compare to expected verified bytes.
       const expected=await loadVerifiedImage(str(photo.filter(v=>v.kind==="photo_static_preview")[7].path,""));
-      await wait(()=>previewMount.querySelector('[aria-label="静态图片证据"] img')?.src===expected);
-      await previewMount.querySelector('[aria-label="静态图片证据"] img')!.decode();
+      await wait(()=>previewMount.querySelector<HTMLImageElement>('[aria-label="静态图片证据"] img')?.src===expected);
+      await previewMount.querySelector<HTMLImageElement>('[aria-label="静态图片证据"] img')!.decode();
       check(!!initial,"initial photo missing");
       const uniqueDetail=await query("/v1/items/"+fixture!.unique_id,"CNzh");
       previewRoot.render(<Detail key={fixture!.unique_id} tab="items" data={uniqueDetail} locale="CNzh"/>);
       await wait(()=>previewMount.querySelectorAll("select option").length===1);
-      await wait(()=>!!previewMount.querySelector('[aria-label="静态图片证据"] img'));
-      await previewMount.querySelector('[aria-label="静态图片证据"] img')!.decode();
+      await wait(()=>!!previewMount.querySelector<HTMLImageElement>('[aria-label="静态图片证据"] img'));
+      await previewMount.querySelector<HTMLImageElement>('[aria-label="静态图片证据"] img')!.decode();
       check(previewMount.textContent!.includes("唯一名称候选"),"unique preview label");
     }finally{previewRoot.unmount();previewMount.remove();}
     const n=await invoke<Page>("catalog_query",{route:"/v1/npcs",query:{locale:"JPja",limit:1}});
