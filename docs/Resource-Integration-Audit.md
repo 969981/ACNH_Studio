@@ -49,3 +49,18 @@
 新增 native_item_fields、native_field_dictionary、catalog_item、recipe、recipe_material、image_path_candidate、item_image_candidate、integration_provenance 与 item_integrated 视图。图片仅为大小写敏感的文件 stem 等于 ResName 的候选，尚非原生纹理绑定；尺寸与改造引用不等于运行时几何验证。无匹配配方 ID 保留声明值和 NULL 外键。
 
 [独立 CI](../.github/workflows/item-integration.yml) 生成 item.sqlite3 和 manifest，保留固定提交、输入哈希、覆盖数量和未解析记录。后续单独验证原版 PNG 证据、变体和几何，不允许将 publication_ready 或 runtime_verified 直接设为 true。
+
+## ItemCapabilityCore 集成
+
+[能力集成构建器](../Scripts/build_capability_integration.py) 从原版归档读取 ItemKind、ItemParam BCSV，从历史转换归档读取对应 CSV 与 schema JSON，重新执行已迁入的 V1.4 静态能力解析器。与 ItemIntegrationCore 按 item_id + 原版行 SHA256 逐条匹配，保留静态旗标、堆叠候选、记录编码模型、特殊掉落候选、策略及证据。所有运行时能力字段仍未知，禁止把候选当作已授权派送 SKU。
+
+独立 capability 数据库保留原始 schema 和约束；联合数据库中的 cap_ 表是数据快照，重建 item_id 唯一索引和联合视图，但不声称复制了全部约束。最终哈希以 capability-integration.manifest.json 为准，item.manifest.json 为添加能力前的基线证据。
+
+## 历史家具研究来源
+
+- [ItemVariantCore](https://github.com/969981/ACNH_Resources/blob/3.0.3_Unpack/Scripts/acnh303_item_variant_core.py)：依赖 V1.8 能力库和原生参数域证据。
+- [ItemRemakeCore V1.8](https://github.com/969981/ACNH_Resources/blob/3.0.3_Unpack/Scripts/acnh303_item_capability_v18.py)：改造能力域和静态图案、围栏目录。
+- [FurniturePlacementCore R14T](https://github.com/969981/ACNH_Resources/blob/room-r14d-native-audit/Scripts/room_r14t_placement_core.py)：原版摆放参数与 enum 证据。
+- [FurnitureGeometryCore R14H](https://github.com/969981/ACNH_Resources/blob/room-r14d-native-audit/.github/workflows/room-r14h-support-geometry.yml)：原版模型几何和 GLB roundtrip 验收。
+
+上述后三类研究产物仍需取得实际 artifact 或重建，不以源码存在作为数据入库证明。
