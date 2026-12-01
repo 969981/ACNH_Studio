@@ -9,7 +9,7 @@ const DATABASE_SHA:&str="dc8920277a6a7b5435afe66800f7e3dedfd711bb597c23921b189f8
 const COMPRESSED_SHA:&str="49bf1da77d46581ac71aaab37d334d92b28aadd51455a758035a53ed8c5a1e36";
 const MAX_IMAGE_BYTES:u64=8*1024*1024;
 
-pub struct Session {root:PathBuf,catalog:Catalog,item_thumbs:HashMap<i64,Value>,npc_thumbs:HashMap<String,Value>,search:Mutex<Option<HybridSearch>>,search_status:AtomicU8,search_report:Mutex<Value>}
+pub struct Session {root:PathBuf,catalog:Catalog,item_thumbs:HashMap<i64,Value>,npc_thumbs:HashMap<String,Value>,clothing_pairs:HashMap<i64,Vec<Value>>,search:Mutex<Option<HybridSearch>>,search_status:AtomicU8,search_report:Mutex<Value>}
 fn sha_file(path:&Path)->Result<String>{
     let mut r=BufReader::new(File::open(path)?);
     let mut h=Sha256::new();let mut buf=[0u8;65536];
@@ -36,11 +36,23 @@ impl Session {
             let id=row["item_id"].as_i64().ok_or("invalid thumbnail item ID")?;
             if item_thumbs.insert(id,row).is_some(){return Err("duplicate item thumbnail".into());}
         }
+        let mut clothing_pairs:HashMap<i64,Vec<Value>>=HashMap::new();
+        for row in catalog.clothing_texture_pairs(None)?{
+            let id=row["item_id"].as_i64().ok_or("invalid clothing item ID")?;
+            if row["runtime_verified"]!=0{return Err("clothing runtime promotion".into());}
+            if row["family"]=="FtrIcon"{
+                let thumb=serde_json::json!({"item_id":id,"path":row["path"],"sha256":row["sha256"],
+                    "evidence":"clothing_ftr_static_family","family":"FtrIcon","runtime_verified":0});
+                if item_thumbs.insert(id,thumb).is_some(){return Err("clothing thumbnail overlaps baseline".into());}
+            }
+            clothing_pairs.entry(id).or_default().push(row);
+        }
+        if clothing_pairs.len()!=606||clothing_pairs.values().any(|v|v.len()!=2){return Err("clothing pair scope".into());}
         for row in npcs{
             let id=row["res_name"].as_str().ok_or("invalid thumbnail NPC ID")?.to_owned();
             if npc_thumbs.insert(id,row).is_some(){return Err("duplicate NPC thumbnail".into());}
         }
-        Ok(Self{root,catalog,item_thumbs,npc_thumbs,search:Mutex::new(None),search_status:AtomicU8::new(0),search_report:Mutex::new(Value::Null)})
+        Ok(Self{root,catalog,item_thumbs,npc_thumbs,clothing_pairs,search:Mutex::new(None),search_status:AtomicU8::new(0),search_report:Mutex::new(Value::Null)})
     }
     /// Run from a blocking worker. Do not hold the search mutex while building.
     pub fn initialize_search(&self,cache:&Path){
@@ -82,20 +94,21 @@ impl Session {
         let count=self.catalog.query("/v1/catalog",&Query::default())?;
         let items=count["counts"]["item_metadata"].as_u64().ok_or("item total")?;
         let npcs=count["counts"]["npc_npc_identity"].as_u64().ok_or("NPC total")?;
-        let mut native=0u64;let mut derived=0u64;let mut candidate=0u64;
+        let mut native=0u64;let mut derived=0u64;let mut candidate=0u64;let mut clothing=0u64;
         for v in self.item_thumbs.values(){
             match v["evidence"].as_str(){
                 Some("native_layout")=>native+=1,
                 Some("derived_blender_preview")=>derived+=1,
                 Some("exact_stem_candidate_not_native_binding")=>candidate+=1,
+                Some("clothing_ftr_static_family")=>clothing+=1,
                 _=>return Err("unexpected thumbnail evidence".into())
             }
         }
-        let mapped=native+derived+candidate;
+        let mapped=native+derived+candidate+clothing;
         let npc_mapped=self.npc_thumbs.len() as u64;
         if mapped>items||npc_mapped>npcs||self.npc_thumbs.values().any(|v|v["evidence"]!="npc_exact"){return Err("invalid thumbnail coverage".into());}
         Ok(serde_json::json!({"items":{"total":items,"mapped":mapped,"missing":items-mapped,
-            "native_layout":native,"derived_blender_preview":derived,"exact_stem_candidate_not_native_binding":candidate},
+            "native_layout":native,"derived_blender_preview":derived,"exact_stem_candidate_not_native_binding":candidate,"clothing_ftr_static_family":clothing},
             "npcs":{"total":npcs,"mapped":npc_mapped,"missing":npcs-npc_mapped,"npc_exact":npc_mapped},
             "scope":"catalog association coverage only; not all local file bytes verified"}))
     }
@@ -141,7 +154,8 @@ impl Session {
         self.catalog.static_preview_evidence(Some(item_id))
     }
     pub fn clothing_textures(&self,item_id:i64)->Result<Vec<Value>>{
-        self.catalog.clothing_texture_pairs(Some(item_id))
+        if item_id<0{return Err("invalid item ID".into());}
+        Ok(self.clothing_pairs.get(&item_id).cloned().unwrap_or_default())
     }
     pub fn image(&self,path:&str)->Result<String>{
         if !safe_image_path(path){return Err("invalid image path".into());}
@@ -203,6 +217,25 @@ mod tests {
         let coverage=s.thumbnail_coverage().unwrap();
         assert_eq!(coverage["items"]["mapped"],s.item_thumbs.len() as u64);
         assert_eq!(coverage["npcs"]["mapped"],s.npc_thumbs.len() as u64);
+        assert_eq!(coverage["items"]["mapped"],9772);
+        assert_eq!(coverage["items"]["missing"],1406);
+        assert_eq!(coverage["items"]["clothing_ftr_static_family"],606);
+        assert_eq!(coverage["items"]["native_layout"],1261);
+        assert_eq!(coverage["items"]["derived_blender_preview"],1);
+        assert_eq!(coverage["items"]["exact_stem_candidate_not_native_binding"],7904);
+        assert_eq!(s.clothing_pairs.len(),606);
+        for (id,pair) in &s.clothing_pairs{
+            let ftr=pair.iter().find(|v|v["family"]=="FtrIcon").unwrap();
+            let thumb=&s.item_thumbs[id];
+            assert_eq!(thumb["path"],ftr["path"]);
+            assert_eq!(thumb["sha256"],ftr["sha256"]);
+            assert_eq!(thumb["runtime_verified"],0);
+            assert_eq!(s.catalog.verified_image_digest(thumb["path"].as_str().unwrap()).unwrap(),thumb["sha256"].as_str().unwrap());
+        }
+        let q=Query{q:"148".into(),limit:50,..Default::default()};
+        let row=s.browser_page("/v1/items",&q).unwrap()["items"].as_array().unwrap().iter().find(|v|v["item_id"]==148).unwrap().clone();
+        assert_eq!(row["thumbnail"]["evidence"],"clothing_ftr_static_family");
+        assert_eq!(s.clothing_textures(148).unwrap(),s.catalog.clothing_texture_pairs(Some(148)).unwrap());
         println!("STUDIO_THUMBNAIL_COVERAGE {}",coverage);
         assert!(s.image("assets/images/../../README.md").is_err());
         assert!(s.image("assets/images/unverified-nonexistent.png").is_err());
