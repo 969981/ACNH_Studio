@@ -62,9 +62,15 @@ fn diagnose_remake(record_hex:String,context:InstanceContext,special_state:acnh_
     let guard=state.lock().map_err(|e|e.to_string())?;
     guard.as_ref().ok_or("Load a verified candidate first")?.instance.diagnose_remake_hex(&record_hex,context,special_state).map_err(|e|e.to_string())
 }
+#[tauri::command]
+fn preview_selected_variant(record_hex:String,item_id:u16,body:u8,fabric:u8,context:InstanceContext,state:State<'_,Shared>)->Result<PreviewResult,String>{
+    let guard=state.lock().map_err(|e|e.to_string())?;
+    let loaded=guard.as_ref().ok_or("Load a verified candidate first")?;
+    loaded.catalog.preview_selected_variant(&loaded.instance,&record_hex,item_id,body,fabric,context).map_err(|e|e.to_string())
+}
 fn main(){
     tauri::Builder::default()
         .manage(Arc::new(Mutex::new(None::<Loaded>)))
-        .invoke_handler(tauri::generate_handler![load_candidate,inspect_instance,preview_instance,search_items,item_detail,load_variant_png,ordinary_variant,preview_body,diagnose_remake])
+        .invoke_handler(tauri::generate_handler![load_candidate,inspect_instance,preview_instance,search_items,item_detail,load_variant_png,ordinary_variant,preview_body,diagnose_remake,preview_selected_variant])
         .run(tauri::generate_context!()).expect("failed to run offline instance editor");
 }
