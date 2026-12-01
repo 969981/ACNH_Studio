@@ -1,0 +1,85 @@
+name: Image evidence closure and database publication
+on:
+  pull_request:
+    paths:
+      - 'Scripts/close_image_evidence.py'
+      - '.github/workflows/image-evidence-closure.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: studio-image-evidence-closure
+  cancel-in-progress: false
+jobs:
+  closure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r Scripts/requirements-media.txt
+      - name: Verify source run identities
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/46557897896 --jq .head_sha)" = 4eda7188b86e09e794e43cd6042a289164acb947
+          test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/46557897896 --jq .conclusion)" = failure
+          test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/46558064232 --jq .head_sha)" = eb096377689c9e017b28d1ae71f14e674060b736
+          test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/46558064232 --jq .conclusion)" = success
+      - uses: actions/download-artifact@v4
+        with:
+          name: fresh-image-audit
+          run-id: 46557897896
+          github-token: ${{ github.token }}
+          path: inputs/audit
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: image-audit-*
+          run-id: 46557897896
+          github-token: ${{ github.token }}
+          path: inputs/shards
+      - uses: actions/download-artifact@v4
+        with:
+          name: unified-resource-database
+          run-id: 46558064232
+          github-token: ${{ github.token }}
+          path: inputs/unified
+      - name: Fetch fixed manifests
+        run: |
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --depth=1 --filter=blob:none origin eccd218726a0be44fdd309a2f008af696d431cce c8f2d1df84e4f0da0d260b997e7c1012fa34bceb
+      - name: Verify and close image evidence
+        run: python Scripts/close_image_evidence.py --audit inputs/audit --shards inputs/shards --unified inputs/unified --output closure
+      - uses: actions/upload-artifact@v4
+        with:
+          name: image-evidence-closure
+          path: closure/
+          if-no-files-found: error
+      - name: Archive verified fresh image and database files
+        if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          set -euo pipefail
+          dest=resource/fresh-images-3.0.3
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          cp -a closure/archive "$RUNNER_TEMP/fresh-image-archive"
+          if git ls-remote --exit-code --heads origin "$dest"; then
+            git fetch --depth=1 origin "$dest"
+            git switch -c "$dest" FETCH_HEAD
+          else
+            git fetch --depth=1 origin main
+            git switch -c "$dest" FETCH_HEAD
+          fi
+          cp -a "$RUNNER_TEMP/fresh-image-archive/." .
+          git add -- derived/studio/3.0.3/fresh-images
+          if ! git diff --cached --quiet; then
+            git commit -m 'Archive 419 fresh PNGs and full image provenance with unified SQLite V1.1'
+            git push origin "HEAD:refs/heads/$dest"
+          fi
