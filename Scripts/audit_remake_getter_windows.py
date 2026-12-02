@@ -1277,12 +1277,63 @@ def main():
         "no_manager_initializer_environment":True,"full_message_method_executed":False,
         "loaded_representative_initializer_verified":False,"promotion_authorized":False}
     print("REMAKE_SPECIAL_FORMATTER_ARGUMENTS",json.dumps({k:v for k,v in special_proof.items() if k!="cases"}),flush=True)
+    # Use the same accepted mapping and unmodified ItemKind rows to execute
+    # the type predicate. Its descriptor cache shares the name resolver's
+    # flag/cache pointers; the 0x18 slot is initialized to the native -1
+    # sentinel, not an invented field offset or return value.
+    assert "4C9BA961" in kcols
+    predicate_off,predicate_size=kcols["4C9BA961"]
+    assert predicate_size>=2
+    representative_value=struct.unpack("<h",field(krows[116],kcols,"4C9BA961")[:2])[0]
+    predicate_values=[struct.unpack("<h",field(row,kcols,"4C9BA961")[:2])[0] for row in krows]
+    print("REMAKE_PREDICATE_FIELD",json.dumps({"hash":"4C9BA961","offset":predicate_off,
+        "size":predicate_size,"bromide_value":representative_value,
+        "value_counts":dict(__import__("collections").Counter(predicate_values))}),flush=True)
+    assert got_at(0x01af010c,0x01af0114)==flag_got
+    assert got_at(0x01af0110,0x01af0118)==cache_got
+    for r in predicate_cfg["instructions"]:map_original(int(r["va"],16),4)
+    nested_predicate=bl_target(0x01af0294)
+    assert nested_predicate==bl_target(0x01af02a0)==0x01b032d0
+    nested_cfg=reachable(nested_predicate,nested_predicate+0x800)
+    print("REMAKE_NESTED_KIND_PREDICATE",json.dumps(nested_cfg),flush=True)
+    # For field values below 2 the original predicate must return false
+    # without the nested call. Test every actual photo resource row when
+    # that branch is supported by the original resource value.
+    predicate_cases=[]
+    if representative_value<2:
+        for cache_mode in ("cold","warm"):
+            for idx in photo_row_indices:
+                if cache_mode=="cold":
+                    emu.mem_write(cache_flag,b"\0")
+                    emu.mem_write(name_cache,b"\xff"*0x80)
+                pointer(wrapper+0x10,0x75000000+item_first+idx*len(irows[idx]))
+                u32(wrapper+8,photo_ids[0])
+                ret=execute(kind_predicate,wrapper,budget=2048)
+                assert ret==0,(idx,cache_mode,ret)
+                assert struct.unpack("<I",bytes(emu.mem_read(name_cache+0x18,4)))[0]==predicate_off
+                predicate_cases.append({"row":idx,"cache_mode":cache_mode,"result":ret})
+        assert len(predicate_cases)==958
+    predicate_proof["resource_field"]={"hash":"4C9BA961","offset":predicate_off,
+        "size":predicate_size,"bromide_value":representative_value}
+    predicate_proof["native_resource_cases"]=predicate_cases
+    predicate_proof["loaded_execution_verified"]=len(predicate_cases)==958
+    predicate_proof["nested_cfg"]=nested_cfg
+    print("REMAKE_PREDICATE_RESOURCE_EXECUTION",json.dumps({"cases":len(predicate_cases),
+        "bromide_value":representative_value,"field_offset":predicate_off,
+        "nested_call_required":representative_value>=2,
+        "original_mapping_artifact_verified":mapping_input_proof["native_artifact_verified"]}),flush=True)
+    # Capture the next original final-helper block after the predicate.
+    # Actual execution is conditional on the resource-backed return value,
+    # and no unknown helper is patched out.
+    next_final_window=window(0x0277f528,0x0277f780)
+    print("REMAKE_FINAL_INITIALIZER_SUFFIX",json.dumps(next_final_window),flush=True)
+    predicate_proof["final_initializer_suffix"]=next_final_window
     # Print concise native evidence to CI log for subsequent independent review.
     print("REMAKE_GETTERS",json.dumps({hex(x):window(x-8,x+24) for x in getter_addresses}))
     print("REMAKE_VTABLES",json.dumps(tables))
     print("REMAKE_CALLER_A",json.dumps(windows["caller_a"][:48]))
     print("REMAKE_CALLER_B",json.dumps(windows["caller_b"][:48]))
     a.out.mkdir(parents=True,exist_ok=False)
-    report={"schema":"acnh-remake-getter-proof-candidates-v25","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"id_path_proof":id_proof,"representative_flag_proof":flag_proof,"photo_kind_resource_proof":photo_kind_proof,"final_initializer_cfg":final_cfg_proof,"receiver_origin_analysis":origin_report,"representative_origin_proof":representative_proof,"native_emulator_proof":emulator_proof,"bcsv_row_geometry":geometry,"runtime_mapping_probe":runtime_mapping_probe,"initializer_fixture_proof":fixture_proof,"full_kind_resolver_proof":resolver_proof,"formatter_argument_proof":formatter_argument_proof,"final_loaded_prefix_proof":final_prefix_proof,"final_kind_predicate_proof":predicate_proof,"special_formatter_argument_proof":special_proof,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
+    report={"schema":"acnh-remake-getter-proof-candidates-v26","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"id_path_proof":id_proof,"representative_flag_proof":flag_proof,"photo_kind_resource_proof":photo_kind_proof,"final_initializer_cfg":final_cfg_proof,"receiver_origin_analysis":origin_report,"representative_origin_proof":representative_proof,"native_emulator_proof":emulator_proof,"bcsv_row_geometry":geometry,"runtime_mapping_probe":runtime_mapping_probe,"initializer_fixture_proof":fixture_proof,"full_kind_resolver_proof":resolver_proof,"formatter_argument_proof":formatter_argument_proof,"final_loaded_prefix_proof":final_prefix_proof,"final_kind_predicate_proof":predicate_proof,"special_formatter_argument_proof":special_proof,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
     (a.out/"native-getters.json").write_text(json.dumps(report,indent=2)+"\n")
 if __name__=="__main__":main()
