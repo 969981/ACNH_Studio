@@ -24,6 +24,7 @@ jobs:
       ACNH_REQUIRE_OUTFIT_PREVIEWS: "1"
       ACNH_STUDIO_FULL_MODEL_SMOKE: "1"
       ACNH_REQUIRE_NPC_PHOTOS: "1"
+      ACNH_REQUIRE_GENERAL_MODELS: "1"
     steps:
       - uses: actions/checkout@v4
         with:
