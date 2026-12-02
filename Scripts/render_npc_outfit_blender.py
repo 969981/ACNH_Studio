@@ -32,10 +32,13 @@ def light(scene,name,pos,target,power,size):
 
 def main():
     p=argparse.ArgumentParser();p.add_argument("--packed",type=Path,required=True);p.add_argument("--output",type=Path,required=True)
-    p.add_argument("--shard",type=int,default=0);p.add_argument("--shards",type=int,default=1);a=p.parse_args(sys.argv[sys.argv.index("--")+1:])
+    p.add_argument("--shard",type=int,default=0);p.add_argument("--shards",type=int,default=1);p.add_argument("--scope",choices=["independent","form"],default="independent");a=p.parse_args(sys.argv[sys.argv.index("--")+1:])
     root=a.packed.resolve();dst=a.output.resolve();dst.mkdir(parents=True,exist_ok=True)
     manifest=json.loads((root/"manifest.json").read_text("utf-8"))
-    assert manifest["summary"]["packed_models"]==128 and manifest["summary"]["packed_images"]==431
+    expected,images=(128,431) if a.scope=="independent" else (37,139)
+    assert manifest["summary"]["packed_models"]==expected and manifest["summary"]["packed_images"]==images
+    assert len(manifest["records"])==expected and len({r["item_id"] for r in manifest["records"]})==expected
+    if a.scope=="form":assert manifest["schema"]=="acnh-npc-outfit-form-composite-v1" and not manifest["errors"]
     assert 0<=a.shard<a.shards
     records=[];errors=[]
     for ordinal,r in enumerate(sorted(manifest["records"],key=lambda x:x["item_id"])):
