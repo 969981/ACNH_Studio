@@ -1,0 +1,84 @@
+name: Publish verified NPC outfit media V2
+on:
+  pull_request:
+    paths: ['.github/workflows/publish-npc-outfit-media-v2.yml']
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-npc-outfit-media-v2.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: npc-outfit-media-v2-publication
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: npc-outfit-media-v2-release-candidate
+          run-id: 46784606957
+          github-token: ${{ github.token }}
+          path: bundle
+      - name: Verify pinned full archive and every member
+        run: |
+          cd bundle
+          echo '8deda2ba09d46fbe4ec87a8620ac466a10d29f0c2cd1421d646b483e776cdc65  npc-outfit-media-v2.zip' | sha256sum -c -
+          python - <<'PY'
+          import json,zipfile,hashlib
+          prefix='derived/studio/3.0.3/npc-outfit-media-v2/'
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          with zipfile.ZipFile('npc-outfit-media-v2.zip') as z:
+              assert z.testzip() is None
+              raw=z.read(prefix+'manifest.json')
+              assert sha(raw)=='978c78fc296a24cf6e19776829396a8d8f666ccfaa3e1d2d2f425c929a4053e8'
+              m=json.loads(raw)
+              assert m['count']==165 and len(m['records'])==165
+              assert m['independent']==128 and m['form_composite']==37
+              assert not m['native_icon_verified'] and not m['runtime_verified']
+              paths={prefix+'manifest.json'}
+              for r in m['records']:
+                  i=r['item_id']
+                  assert r['path']==prefix+f'previews/{i}.png'
+                  assert r['model_path']==prefix+f'models/{i}.glb'
+                  assert sha(z.read(r['path']))==r['sha256']
+                  assert sha(z.read(r['model_path']))==r['source_glb_sha256']
+                  paths.update((r['path'],r['model_path']))
+              assert len(paths)==331 and set(z.namelist())==paths and len(z.namelist())==331
+          print('NPC_OUTFIT_V2_RELEASE_VERIFIED',len(paths))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-npc-outfit-release
+          path: bundle/
+          if-no-files-found: error
+  publish:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-npc-outfit-release
+          path: bundle
+      - name: Publish versioned resource release without overwriting
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: npc-outfit-media-v2
+        run: |
+          cd bundle
+          echo '8deda2ba09d46fbe4ec87a8620ac466a10d29f0c2cd1421d646b483e776cdc65  npc-outfit-media-v2.zip' | sha256sum -c -
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            mkdir check
+            gh release download "$TAG" --pattern npc-outfit-media-v2.zip --dir check
+            echo '8deda2ba09d46fbe4ec87a8620ac466a10d29f0c2cd1421d646b483e776cdc65  check/npc-outfit-media-v2.zip' | sha256sum -c -
+          else
+            gh release create "$TAG" npc-outfit-media-v2.zip SHA256SUMS.txt --target "$GITHUB_SHA" --title "NPC Outfit Media V2" --notes "165 verified GLB and 165 derived Blender previews. Native archive/form provenance; no native icon or runtime shader equivalence. Extract at the Studio resource root." --latest=false
+          fi
+          gh release view "$TAG" --json url,assets
