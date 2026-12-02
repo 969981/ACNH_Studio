@@ -1,0 +1,82 @@
+name: NPC outfit form composite render
+on:
+  pull_request:
+    paths: ['.github/workflows/npc-outfit-form-render.yml','Scripts/render_npc_outfit_blender.py','Scripts/validate_npc_outfit_renders.py','Scripts/build_npc_outfit_media_bundle.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: Scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: npc-outfit-model-inventory
+          run-id: 46780962337
+          github-token: ${{ github.token }}
+          path: audit
+      - name: Install and verify Blender
+        run: |
+          sudo apt-get update -o Acquire::Retries=3
+          sudo apt-get install -y blender python3-numpy -o Acquire::Retries=3
+          blender -b --python-exit-code 1 --python-expr "import bpy,numpy; print(bpy.app.version_string,numpy.__version__)"
+      - run: blender -b -t 2 --python-exit-code 1 --python Scripts/render_npc_outfit_blender.py -- --packed audit/form-composite --output renders --scope form --shard ${{ matrix.shard }} --shards 2
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: npc-form-render-${{ matrix.shard }}
+          path: renders/
+          if-no-files-found: error
+  render-audit:
+    needs: render
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: Scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: npc-outfit-model-inventory
+          run-id: 46780962337
+          github-token: ${{ github.token }}
+          path: audit
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: npc-form-render-*
+          path: shards
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r Scripts/requirements-media.txt
+      - run: python Scripts/validate_npc_outfit_renders.py --packed audit/form-composite --shards shards --output verified-previews --scope form
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npc-outfit-form-derived-previews
+          path: verified-previews/
+          if-no-files-found: error
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: npc-outfit-derived-previews
+          run-id: 46779512653
+          github-token: ${{ github.token }}
+          path: independent-renders
+      - name: Build versioned full media archive
+        run: python Scripts/build_npc_outfit_media_bundle.py --independent-renders independent-renders --form-renders verified-previews --independent-models audit/packed --form-models audit/form-composite --native-forms audit/native-form.json --output bundle
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npc-outfit-media-v2-release-candidate
+          path: |
+            bundle/npc-outfit-media-v2.zip
+            bundle/SHA256SUMS.txt
+          if-no-files-found: error
