@@ -307,6 +307,52 @@ def main():
     method_window=window(0x01c13270,0x01c135b8)
     dispatch=[r for r in method_window if r["op"].startswith(("blr ","br "))]
     print("REMAKE_MESSAGE_DISPATCH_WINDOW",json.dumps(method_window))
+    # The first method ends at the next observed function prologue; distinguish
+    # its two indirect calls from the adjacent method's tail dispatch.
+    message_core=window(0x01c13270,0x01c13540)
+    core_by_va={int(r["va"],16):r for r in message_core}
+    exact_dispatch={
+        0x01c1328c:"f30300aa", # mov x19,x0
+        0x01c132f0:"680240f9", # ldr x8,[x19]
+        0x01c132f4:"e00313aa", # mov x0,x19
+        0x01c132f8:"080940f9", # ldr x8,[x8,#16]
+        0x01c132fc:"00013fd6", # blr x8
+        0x01c13310:"f50300aa", # mov x21,x0 (return)
+        0x01c13510:"e403142a", # mov w4,w20 (index)
+        0x01c1351c:"60220091", # add x0,x19,#8
+        0x01c13534:"e85700a9", # stp x8,x21,[sp]
+    }
+    assert all(core_by_va[va]["raw"]==word for va,word in exact_dispatch.items())
+    dispatch_targets=[]
+    for domain,(table,getter,literal) in domains.items():
+        assert relative(table+16)==getter-BASE
+        dispatch_targets.append({"domain":domain,"stored_table":hex(table),"slot":16,
+            "slot_va":hex(table+16),"target":hex(getter),"literal_va":hex(literal)})
+    # Verify no explicit redefinition of the saved source or owner in each
+    # straight-line construction interval, and decode exact BL targets.
+    call_targets={}
+    for row in joined:
+        assert row["linear_register_preserved"] and not row["interval_branches"],row
+        for site in row["interval_calls"]:
+            pc=int(site["va"],16)
+            word=struct.unpack("<I",raw(pc-BASE,4))[0]
+            assert word&0xfc000000==0x94000000,(site,hex(word))
+            imm=word&0x3ffffff
+            if imm&(1<<25):imm-=1<<26
+            dest=pc+4*imm
+            call_targets.setdefault(dest,[]).append({"group":row["group"],"domain":row["domain"],"index":row["index"],"va":site["va"]})
+    assert sum(map(len,call_targets.values()))==28
+    callees=[{"target":hex(va),"sites":sites,"entry_window":window(va,va+0x100)} for va,sites in sorted(call_targets.items())]
+    dispatch_proof={"receiver_saved_at":hex(0x01c1328c),"vptr_load_at":hex(0x01c132f0),
+        "slot_load_at":hex(0x01c132f8),"indirect_call_at":hex(0x01c132fc),"slot":16,
+        "return_capture_at":hex(0x01c13310),"index_pass_at":hex(0x01c13510),
+        "result_pair_at":hex(0x01c13534),"instruction_checks":len(exact_dispatch),
+        "targets":dispatch_targets,"member_intervals":len(joined),
+        "callee_saved_abi_required":True,"callee_preservation_verified":False,
+        "enclosing_object_identity_verified":False}
+    print("REMAKE_VIRTUAL_GETTER_PROOF",json.dumps(dispatch_proof))
+    print("REMAKE_CONSTRUCTION_CALLEES",json.dumps(callees))
+
 
 
 
@@ -316,6 +362,6 @@ def main():
     print("REMAKE_CALLER_A",json.dumps(windows["caller_a"][:48]))
     print("REMAKE_CALLER_B",json.dumps(windows["caller_b"][:48]))
     a.out.mkdir(parents=True,exist_ok=False)
-    report={"schema":"acnh-remake-getter-proof-candidates-v4","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
+    report={"schema":"acnh-remake-getter-proof-candidates-v5","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
     (a.out/"native-getters.json").write_text(json.dumps(report,indent=2)+"\n")
 if __name__=="__main__":main()
