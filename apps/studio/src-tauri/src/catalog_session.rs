@@ -218,9 +218,12 @@ impl Session {
         if item_id<0{return Err("invalid item ID".into());}
         Ok(self.clothing_pairs.get(&item_id).cloned().unwrap_or_default())
     }
+    fn verified_image_digest(&self,path:&str)->Result<String>{
+        if let Some(d)=self.outfit_digests.get(path){Ok(d.clone())}else{self.catalog.verified_image_digest(path)}
+    }
     pub fn image(&self,path:&str)->Result<String>{
         if !safe_image_path(path){return Err("invalid image path".into());}
-        let digest=if let Some(d)=self.outfit_digests.get(path){d.clone()}else{self.catalog.verified_image_digest(path)?};
+        let digest=self.verified_image_digest(path)?;
         let local=within(&self.root,&self.root.join(path))?;
         let mut data=Vec::new();File::open(local)?.take(MAX_IMAGE_BYTES+1).read_to_end(&mut data)?;
         if data.len() as u64>MAX_IMAGE_BYTES || !data.starts_with(b"\x89PNG\r\n\x1a\n") ||
@@ -272,7 +275,7 @@ mod tests {
             assert!(safe_image_path(thumb["path"].as_str().unwrap()));
         }
         for thumb in s.item_thumbs.values().take(10).chain(s.npc_thumbs.values().take(10)){
-            assert_eq!(s.outfit_digests.get(thumb["path"].as_str().unwrap()).cloned().unwrap_or_else(||s.catalog.verified_image_digest(thumb["path"].as_str().unwrap()).unwrap()),thumb["sha256"].as_str().unwrap());
+            assert_eq!(s.verified_image_digest(thumb["path"].as_str().unwrap()).unwrap(),thumb["sha256"].as_str().unwrap());
         }
         assert!(s.browser_page("/v1/catalog",&Query::default()).is_err());
         let coverage=s.thumbnail_coverage().unwrap();
@@ -309,7 +312,7 @@ mod tests {
             assert_eq!(thumb["path"],expected["path"]);
             assert_eq!(thumb["sha256"],expected["sha256"]);
             assert_eq!(thumb["runtime_verified"],0);
-            assert_eq!(s.catalog.verified_image_digest(thumb["path"].as_str().unwrap()).unwrap(),thumb["sha256"].as_str().unwrap());
+            assert_eq!(s.verified_image_digest(thumb["path"].as_str().unwrap()).unwrap(),thumb["sha256"].as_str().unwrap());
         }
         for row in baseline{
             let id=row["item_id"].as_i64().unwrap();
@@ -327,7 +330,7 @@ mod tests {
             assert_eq!(thumb["path"],ftr["path"]);
             assert_eq!(thumb["sha256"],ftr["sha256"]);
             assert_eq!(thumb["runtime_verified"],0);
-            assert_eq!(s.catalog.verified_image_digest(thumb["path"].as_str().unwrap()).unwrap(),thumb["sha256"].as_str().unwrap());
+            assert_eq!(s.verified_image_digest(thumb["path"].as_str().unwrap()).unwrap(),thumb["sha256"].as_str().unwrap());
         }
         let q=Query{q:"148".into(),limit:50,..Default::default()};
         let row=s.browser_page("/v1/items",&q).unwrap()["items"].as_array().unwrap().iter().find(|v|v["item_id"]==148).unwrap().clone();
