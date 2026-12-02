@@ -555,6 +555,48 @@ def main():
         "ordinary_zero_flag_id_cases":len(photo_ids),
         "native_row_mapping_verified":False,"promotion_authorized":False}
     print("REMAKE_PHOTO_KIND_PROOF",json.dumps(photo_kind_proof))
+    # Conservative intraprocedural reachability: follow both sides of every
+    # conditional branch, fall through calls, stop at returns/indirect exits.
+    # Do not treat the arbitrary exploration bound as a function boundary.
+    from capstone.arm64_const import ARM64_OP_IMM
+    def reachable(entry,limit):
+        pending=[entry];visited={};edges=[];exits=[];calls=[]
+        while pending:
+            va=pending.pop()
+            if va in visited:continue
+            if not entry<=va<limit or va%4:
+                exits.append({"target":hex(va),"reason":"outside_probe_bound"});continue
+            ins=decode_at(va);m=ins.mnemonic
+            visited[va]={"va":hx(va-BASE),"raw":bytes(ins.bytes).hex(),"op":m+" "+ins.op_str}
+            if m in ("ret","eret","br","brk","udf"):
+                exits.append({"site":hex(va),"reason":m});continue
+            targets=[va+4]
+            if m=="bl":
+                calls.append({"site":hex(va),"target":hex(bl_target(va))})
+            elif m=="blr":
+                calls.append({"site":hex(va),"target":None})
+            elif m=="b" or m.startswith(("b.","cb","tb")):
+                op=ins.operands[-1];assert op.type==ARM64_OP_IMM,(hex(va),m)
+                dest=op.imm+BASE
+                targets=[dest] if m=="b" else [dest,va+4]
+            for target in targets:
+                edges.append([hex(va),hex(target)])
+                if target not in visited:pending.append(target)
+        return {"entry":hex(entry),"limit":hex(limit),"instructions":[visited[x] for x in sorted(visited)],
+            "edges":edges,"exits":exits,"calls":calls}
+    cfg=reachable(final_init,final_init+0x1000)
+    direct_receiver_stores=[]
+    for r in cfg["instructions"]:
+        i=decode_at(int(r["va"],16));ops=i.operands
+        if i.mnemonic.startswith(("str","stur","stp")) and ops and ops[-1].type==ARM64_OP_MEM:
+            mem=ops[-1].mem
+            if i.reg_name(mem.base)=="x19":direct_receiver_stores.append(r|{"offset":mem.disp,"indexed":bool(mem.index)})
+    final_cfg_proof={"reachable_instruction_count":len(cfg["instructions"]),"edges":len(cfg["edges"]),
+        "exits":cfg["exits"],"calls":cfg["calls"],"direct_x19_store_candidates":direct_receiver_stores,
+        "all_path_receiver_alias_proven":False,"representative_path_proven":False,
+        "cfg":cfg}
+    print("REMAKE_FINAL_INIT_CFG",json.dumps({k:v for k,v in final_cfg_proof.items() if k!="cfg"}))
+
 
 
 
@@ -571,6 +613,6 @@ def main():
     print("REMAKE_CALLER_A",json.dumps(windows["caller_a"][:48]))
     print("REMAKE_CALLER_B",json.dumps(windows["caller_b"][:48]))
     a.out.mkdir(parents=True,exist_ok=False)
-    report={"schema":"acnh-remake-getter-proof-candidates-v11","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"id_path_proof":id_proof,"representative_flag_proof":flag_proof,"photo_kind_resource_proof":photo_kind_proof,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
+    report={"schema":"acnh-remake-getter-proof-candidates-v12","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"id_path_proof":id_proof,"representative_flag_proof":flag_proof,"photo_kind_resource_proof":photo_kind_proof,"final_initializer_cfg":final_cfg_proof,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
     (a.out/"native-getters.json").write_text(json.dumps(report,indent=2)+"\n")
 if __name__=="__main__":main()
