@@ -352,6 +352,55 @@ def main():
         "enclosing_object_identity_verified":False}
     print("REMAKE_VIRTUAL_GETTER_PROOF",json.dumps(dispatch_proof))
     print("REMAKE_CONSTRUCTION_CALLEES",json.dumps(callees))
+    # Resolve the actual imported symbol via original NSO dynamic tables.
+    def cstring(va,limit):
+        for seg,b in mapped:
+            if seg<=va<seg+len(b):
+                off=va-seg;end=b.find(b"\0",off,min(off+limit,len(b)))
+                assert end>=off,(hex(va),limit)
+                return b[off:end].decode("utf-8")
+        raise ValueError(hex(va))
+    assert len(callees)==1 and int(callees[0]["target"],16)==0x04004450
+    plt=0x04004450-BASE
+    words=struct.unpack("<IIII",raw(plt,16))
+    assert words==(0x90005ef0,0xf944f211,0x91278210,0xd61f0220)
+    got=adrp_target(words[0],plt)+((words[1]>>10)&4095)*8
+    assert add_imm(words[2])=={"rd":16,"rn":16,"imm":0x9e0}
+    relocation=rel[got]
+    assert relocation["table"]=="JMPREL" and relocation["type"]==1026 and relocation["symbol"]>0
+    dynsym=tags[6][0];dynstr=tags[5][0];strsz=tags[10][0]
+    assert tags.get(11,[24])[0]==24
+    name_off,info,other,section,value,size=struct.unpack("<IBBHQQ",raw(dynsym+24*relocation["symbol"],24))
+    assert name_off<strsz
+    symbol=cstring(dynstr+name_off,strsz-name_off)
+    plt_proof={"plt":hx(plt),"got":hx(got),"relocation":relocation,"symbol":symbol,
+        "symbol_info":info,"symbol_other":other,"symbol_section":section,"symbol_value":hex(value),
+        "symbol_size":size,"call_count":28,"import_abi_assumed":True,"implementation_verified":False}
+    print("REMAKE_CONSTRUCTION_IMPORT",json.dumps(plt_proof))
+    # Recover the exact original format bytes and the actual argument-producing
+    # instructions in both branches, including the special representative path.
+    def literal_pair(adrp_va,add_va):
+        w,q=(struct.unpack("<I",raw(v-BASE,4))[0] for v in (adrp_va,add_va))
+        add=add_imm(q);assert add and add["rd"]==add["rn"]==1 and w&31==1
+        va=adrp_target(w,adrp_va-BASE)+add["imm"]
+        return {"adrp":hex(adrp_va),"add":hex(add_va),"literal_va":hx(va),"literal":cstring(va,256)}
+    formats=[literal_pair(0x01c134e8,0x01c134ec),literal_pair(0x01c134fc,0x01c13500)]
+    assert formats[0]["literal_va"]==formats[1]["literal_va"]
+    def bl_target(va):
+        w=struct.unpack("<I",raw(va-BASE,4))[0];assert w&0xfc000000==0x94000000
+        imm=w&0x3ffffff
+        if imm&(1<<25):imm-=1<<26
+        return va+imm*4
+    formatter=bl_target(0x01c13514);lookup=bl_target(0x01c13538)
+    format_proof={"formats":formats,"formatter":hex(formatter),"lookup":hex(lookup),
+        "formatter_window":window(formatter,formatter+0x180),"lookup_window":window(lookup,lookup+0x180),
+        "ordinary_arguments":window(0x01c134fc,0x01c13518),
+        "special_arguments":window(0x01c134cc,0x01c134fc),
+        "special_kind_compare":window(0x01c134a4,0x01c134cc),
+        "lookup_arguments":window(0x01c13518,0x01c1353c),
+        "key_formula_verified":False,"runtime_verified":False}
+    print("REMAKE_FORMAT_PROOF",json.dumps(format_proof))
+
 
 
 
@@ -362,6 +411,6 @@ def main():
     print("REMAKE_CALLER_A",json.dumps(windows["caller_a"][:48]))
     print("REMAKE_CALLER_B",json.dumps(windows["caller_b"][:48]))
     a.out.mkdir(parents=True,exist_ok=False)
-    report={"schema":"acnh-remake-getter-proof-candidates-v5","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
+    report={"schema":"acnh-remake-getter-proof-candidates-v6","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
     (a.out/"native-getters.json").write_text(json.dumps(report,indent=2)+"\n")
 if __name__=="__main__":main()
