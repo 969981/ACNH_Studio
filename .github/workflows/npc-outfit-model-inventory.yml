@@ -75,8 +75,9 @@ jobs:
       - name: Install Blender
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender python3-numpy
           blender --version
+          blender -b --python-exit-code 1 --python-expr "import sys, numpy; print('NPC_BLENDER_DEPENDENCIES', sys.version, numpy.__version__)"
       - name: Render derived outfit previews
         run: |
           blender -b -t 2 --python-exit-code 1 --python Scripts/render_npc_outfit_blender.py -- --packed audit/packed --output renders --shard ${{ matrix.shard }} --shards 4
