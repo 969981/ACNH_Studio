@@ -2,7 +2,7 @@
 """Independent ItemKind mapping producer reference audit; candidate evidence only.
 
 Run with the same pinned upstream checkout as audit_remake_getter_windows.py.
-This tool is deliberately not wired to automatic CI while that queue is blocked.
+The independent CI retains candidate evidence without authorizing promotion.
 """
 import argparse
 import hashlib
@@ -78,13 +78,99 @@ def main():
         refs.append({"site":fmt(va),"address":fmt(dest),"address_role":watched[dest],
             "access":access,"register":q&31,"context":context})
     assert any(r["site"]==fmt(anchor) and r["access"]=="load_pointer" for r in refs)
-    report={"schema":"acnh-itemkind-mapping-producer-candidates-v1","elf_sha256":ELF_SHA,
+    # Classify exact straight-line consumers of mapping base pointers.
+    # Never follow through an unknown call, a load or a branch merge.
+    from collections import Counter, defaultdict
+    from capstone.arm64 import ARM64_OP_REG, ARM64_OP_MEM, ARM64_OP_IMM
+    def norm(n):
+        if n in ("fp","lr","wsp"):return {"fp":"x29","lr":"x30","wsp":"sp"}[n]
+        return "x"+n[1:] if n.startswith("w") and n[1:].isdigit() else n
+    access_counts=Counter()
+    producers=[]
+    escapes=[]
+    reads=[]
+    site_records=[]
+    for ref in refs:
+        va=int(ref["site"],16)-BASE
+        if ref["address_role"]=="mapping_got" and ref["access"]=="load_pointer":
+            initial_offset=0
+        elif ref["address_role"]=="relocated_mapping_address" and ref["access"]=="address_materialization":
+            initial_offset=0
+        else:
+            continue
+        reg="x"+str(ref["register"])
+        origins={reg:initial_offset}
+        evidence=[]
+        for ins in md.disasm(raw(va+8,min(128,start+len(code)-(va+8))),va+8):
+            m=ins.mnemonic;o=ins.operands
+            prev=origins.copy()
+            def rn(op):return norm(ins.reg_name(op.reg)) if op.type==ARM64_OP_REG else None
+            if m in ("bl","blr"):
+                args={r:prev[r] for r in prev if r in {"x"+str(i) for i in range(8)}}
+                if args:
+                    event={"anchor":ref["site"],"site":fmt(ins.address),"kind":"call_escape",
+                        "op":m+" "+ins.op_str,"mapping_argument_offsets":args,
+                        "context":window(ins.address-24,ins.address+24)}
+                    escapes.append(event);evidence.append(event);access_counts["call_escape"]+=1
+                break
+            if m.startswith(("b.","cb","tb")) or m in ("b","br","ret","eret"):break
+            for op in o:
+                if op.type!=ARM64_OP_MEM:continue
+                base=norm(ins.reg_name(op.mem.base))
+                if base not in prev:continue
+                off=prev[base]+op.mem.disp
+                indexed=bool(op.mem.index)
+                kind="unknown_memory_access"
+                if m.startswith(("str","stur","stp","stnp","stlr","stxr","stlxr")):kind="write"
+                elif m.startswith(("ldr","ldur","ldp","ldnp","ldar","ldxr","ldaxr")):kind="read"
+                event={"anchor":ref["site"],"site":fmt(ins.address),"kind":kind,
+                    "op":m+" "+ins.op_str,"offset":off,"indexed":indexed,
+                    "base":base,"context":window(ins.address-20,ins.address+24)}
+                evidence.append(event);access_counts[kind]+=1
+                if kind=="write":
+                    producers.append(event)
+                elif kind=="read":reads.append(event)
+            # Kill explicit register destinations. Retain base aliases only
+            # for full-width MOV / immediate ADD / SUB; no load-derived alias.
+            for r in ins.regs_access()[1]:origins.pop(norm(ins.reg_name(r)),None)
+            if len(o)>=2 and o[0].type==ARM64_OP_REG:
+                dst=rn(o[0]);src=rn(o[1])
+                full=ins.reg_name(o[0].reg).startswith("x") or ins.reg_name(o[0].reg) in ("fp","lr","sp")
+                if full and src in prev:
+                    if m=="mov" and len(o)==2:origins[dst]=prev[src]
+                    elif m in ("add","sub") and len(o)==3 and o[2].type==ARM64_OP_IMM:
+                        imm=o[2].imm
+                        if o[2].shift.value:imm<<=o[2].shift.value
+                        origins[dst]=prev[src]+(imm if m=="add" else -imm)
+            if not origins:break
+        if evidence:site_records.append({"anchor":ref["site"],"events":evidence})
+    # Deduplicate the same instruction reached from more than one anchor.
+    def unique(rows):
+        by={}
+        for row in rows:
+            key=(row["site"],row.get("offset"),row.get("indexed"),row["kind"])
+            by.setdefault(key,row)
+        return list(by.values())
+    producers=unique(producers);reads=unique(reads);escapes=unique(escapes)
+    exact_field_writes=[r for r in producers if not r["indexed"] and r["offset"] in (0,8)]
+    # Prove that the known consumer was recovered by the new scanner.
+    assert any(r["site"]=="0x01AE1F5C" and r["offset"]==0 for r in reads)
+    assert any(r["site"]=="0x01AE1F68" and r["offset"]==8 for r in reads)
+    classification={"reference_access_counts":dict(Counter(r["access"] for r in refs)),
+        "observed_access_counts":dict(access_counts),"unique_read_sites":len(reads),
+        "unique_write_sites":len(producers),"unique_escape_sites":len(escapes),
+        "exact_count_or_pointer_write_candidates":exact_field_writes,
+        "all_write_candidates":producers,"call_escape_candidates":escapes,
+        "read_candidates":reads,"straight_line_evidence":site_records,
+        "cross_branch_aliases_verified":False,"producer_verified":False}
+    report={"schema":"acnh-itemkind-mapping-producer-candidates-v2","elf_sha256":ELF_SHA,
         "nso_sha256":NSO_SHA,"reader_anchor":fmt(anchor),"got":fmt(got),
         "relocation":relocation,"relocated_target":fmt(target) if isinstance(target,int) else None,
-        "relocation_aliases":aliases,"adjacent_references":refs,
+        "relocation_aliases":aliases,"adjacent_references":refs,"consumer_classification":classification,
         "producer_verified":False,"runtime_mapping_verified":False,"promotion_authorized":False}
     a.out.parent.mkdir(parents=True,exist_ok=True)
     a.out.write_text(json.dumps(report,indent=2)+"\n",encoding="utf8")
+    print("REMAKE_MAPPING_PRODUCER_CLASSIFICATION",json.dumps({k:v for k,v in classification.items() if k not in ("all_write_candidates","call_escape_candidates","read_candidates","straight_line_evidence")}))
     print(json.dumps({"got":report["got"],"target":report["relocated_target"],
         "references":len(refs),"aliases":len(aliases),"producer_verified":False}))
 
