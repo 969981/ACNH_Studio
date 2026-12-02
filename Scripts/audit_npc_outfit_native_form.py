@@ -41,7 +41,18 @@ def main():
     require(len(gaps)==37,"gap scope")
     records=[];counts=Counter();cache={}
     for r in native["records"]:
-        item=r["item"]["item_id"];v=vals[item];value=str(v);matches={k:idx.get(value,[]) for k,idx in indexes.items()}
+        item=r["item"]["item_id"];v=vals[item];value=str(v)
+        numeric=None
+        try:
+            numeric=int(value,16) if value.lower().startswith("0x") else int(value,10)
+            require(0<=numeric<=0xffffffff,"native form uint32")
+        except (ValueError,TypeError):pass
+        matches={"exact_name":indexes["exact_name"].get(value,[])}
+        for mode in ("numeric_id","name_crc32","row_index"):
+            matches[mode]=indexes[mode].get(str(numeric),[]) if numeric is not None else []
+        # hshCstringRef is a name hash, not a numeric form ID or row index.
+        if item in gaps:
+            require(len(matches["name_crc32"])==1,f"missing or ambiguous native form CRC {item}: {v}")
         # Exact names and raw numeric matches are kept separate; row index and CRC are hypotheses.
         if item in gaps:
             counts["gap_items"]+=1
@@ -52,7 +63,7 @@ def main():
                 if len(group)==1:counts["geometry_control_unique_"+k]+=1
         candidates=[]
         for mode,group in matches.items():
-            if len(group)!=1:continue
+            if mode!="name_crc32" or len(group)!=1:continue
             form=group[0]
             names={form["hash_13AB5198"],form["hash_48EF0398"]}
             for name in sorted(names-{""}):
@@ -67,7 +78,8 @@ def main():
         has_geometry=any(l["fmdl"] and l["fshp"] and l["fvtx"] for c in candidates for l in c["leaves"])
         if item in gaps and has_geometry:counts["gap_geometry_header_candidate"]+=1
         records.append({"item":r["item"],"missing_geometry":item in gaps,"native_form_value":v,"matches":matches,"archive_candidates":candidates,"selected_geometry":None,"runtime_verified":False})
-    result={"schema":"acnh-npc-outfit-native-form-table-v1","source_sha256":BASELINE,"upstream_commit":UPSTREAM,"form_table_sha256":hashlib.sha256(table).hexdigest(),"form_rows":len(forms),"summary":dict(counts),"records":records,"runtime_verified":False}
+    require(counts["gap_unique_name_crc32"]==37,"all missing forms must resolve uniquely")
+    result={"schema":"acnh-npc-outfit-native-form-table-v2","source_sha256":BASELINE,"upstream_commit":UPSTREAM,"form_table_sha256":hashlib.sha256(table).hexdigest(),"form_rows":len(forms),"summary":dict(counts),"records":records,"runtime_verified":False}
     a.output.parent.mkdir(parents=True,exist_ok=True);a.output.write_text(json.dumps(result,ensure_ascii=False,indent=2)+"\n","utf-8")
     print(json.dumps({k:v for k,v in result.items() if k!="records"},ensure_ascii=True))
     print("NPC_NATIVE_FORM_EXAMPLES",json.dumps([{"item":r["item"]["item_id"],"value":r["native_form_value"],"matches":{k:[v["hash_13AB5198"] for v in vs] for k,vs in r["matches"].items()},"archives":[c["path"] for c in r["archive_candidates"]]} for r in records if r["missing_geometry"]][:10],ensure_ascii=True))
