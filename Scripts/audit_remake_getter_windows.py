@@ -489,6 +489,50 @@ def main():
         "kind_helper_extended_window":kind_rows,"representative_post_init_flags_verified":False,
         "kind_prefix_verified":False,"runtime_verified":False}
     print("REMAKE_ID_PATH_PROOF",json.dumps(id_proof))
+    # Pin the exact observed flag normalization, then examine the final
+    # initializer helper before asserting the representative's post-init ID.
+    assert table_values==list(range(7699,7715))+[13793]
+    init_by_va={int(r["va"],16):r for r in init_rows}
+    norm_checks={0x0277d698:"680e4039",0x0277d69c:"08011912",
+        0x0277d6a0:"680e0039",0x0277d6a4:"e00313aa",
+        0x0277d6a8:"e8060094",0x0277d6c0:"c0035fd6"}
+    assert all(init_by_va[va]["raw"]==word for va,word in norm_checks.items())
+    assert {int(r["va"],16) for r in receiver_writes}=={0x0277d64c,0x0277d6a0}
+    final_init=bl_target(0x0277d6a8);assert final_init==0x0277f248
+    # Follow the known alternate ID branch without conflating the next function.
+    secondary_adrp,secondary_add=struct.unpack("<II",raw(0x0277d77c-BASE,8))
+    a2=add_imm(secondary_add);assert a2 and a2["rd"]==a2["rn"]==9
+    secondary_table=adrp_target(secondary_adrp,0x0277d77c-BASE)+a2["imm"]
+    secondary_values=list(struct.unpack("<4I",raw(secondary_table,16)))
+    # The kind-name resolver uses the same field hash as the archived ItemKind
+    # schema, but its runtime row mapping and final return still need proof.
+    kind_by_va={int(r["va"],16):r for r in kind_rows}
+    assert kind_by_va[0x01ae1ff4]["raw"]=="111d8052"
+    assert kind_by_va[0x01ae1ff8]["raw"]=="f1f7b072"
+    assert kind_by_va[0x01ae2084]["raw"]=="3f00116b"
+    _,kc,ks,_=__import__("acnh303_item_resource_v12",fromlist=["table"]).table(a.upstream,"ItemKind")
+    from acnh303_item_resource_v12 import field,text
+    assert len(ks)==189
+    kind_name=text(field(ks[0x74],kc,"87BF00E8"))
+    assert kind_name=="Bromide"
+    final_rows=window(final_init,final_init+0x300)
+    final_calls=[{"site":r["va"],"target":hex(bl_target(int(r["va"],16)))} for r in final_rows if r["op"].startswith("bl ")]
+    final_stores=[r for r in final_rows if r["op"].startswith(("str","stur","stp","stb","sth"))]
+    flag_proof={"normalization_instruction_checks":len(norm_checks),
+        "normalization_mask":128,"all_input_byte_values_checked":256,
+        "normalized_low_two_bits_zero":all((v&128)&3==0 for v in range(256)),
+        "direct_initializer_writes":receiver_writes,
+        "final_helper":hex(final_init),"final_helper_window":final_rows,
+        "final_helper_calls":final_calls,"final_helper_store_candidates":final_stores,
+        "secondary_id_table_va":hx(secondary_table),"secondary_id_table_values":secondary_values,
+        "alternate_id_helper":helper_probe(bl_target(0x0277d768)),
+        "kind_field_hash":"87BF00E8","original_kind_row_count":len(ks),
+        "original_kind_index":0x74,"original_kind_field_text":kind_name,
+        "kind_return_window":window(0x01ae2148,0x01ae2180),
+        "representative_post_init_flags_verified":False,"runtime_kind_row_mapping_verified":False,
+        "promotion_authorized":False}
+    print("REMAKE_REPRESENTATIVE_FLAG_PROOF",json.dumps(flag_proof))
+
 
 
 
@@ -503,6 +547,6 @@ def main():
     print("REMAKE_CALLER_A",json.dumps(windows["caller_a"][:48]))
     print("REMAKE_CALLER_B",json.dumps(windows["caller_b"][:48]))
     a.out.mkdir(parents=True,exist_ok=False)
-    report={"schema":"acnh-remake-getter-proof-candidates-v9","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"id_path_proof":id_proof,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
+    report={"schema":"acnh-remake-getter-proof-candidates-v10","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"id_path_proof":id_proof,"representative_flag_proof":flag_proof,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
     (a.out/"native-getters.json").write_text(json.dumps(report,indent=2)+"\n")
 if __name__=="__main__":main()
