@@ -976,22 +976,80 @@ def main():
     map_original(stack_vptr,8)
     # No called function is replaced. Stop at the exact final-helper entry;
     # this tests only the original initial normalization path.
+    from unicorn import UC_HOOK_CODE, UC_HOOK_MEM_INVALID, UcError
+    from collections import deque
     def execute_prefix(entry,end,arg):
-        emu.reg_write(UC_ARM64_REG_X0,arg)
-        emu.reg_write(UC_ARM64_REG_SP,sp)
-        emu.reg_write(UC_ARM64_REG_X30,stop)
-        emu.emu_start(entry,end,count=1024)
-        assert emu.reg_read(UC_ARM64_REG_PC)==end
+        # Stop via a code hook as well as the requested address. Do not
+        # reuse translated blocks compiled for a previous end address.
+        trace=deque(maxlen=48);hit=[];fault=[]
+        def on_code(uc,addr,size,user):
+            trace.append(hex(addr))
+            if addr==end:
+                hit.append(addr);uc.emu_stop()
+        def on_invalid(uc,access,addr,size,value,user):
+            fault.append({"access":access,"address":hex(addr),"size":size,
+                "pc":hex(uc.reg_read(UC_ARM64_REG_PC)),
+                "lr":hex(uc.reg_read(UC_ARM64_REG_X30))})
+            return False
+        emu.ctl_flush_tb()
+        code_hook=emu.hook_add(UC_HOOK_CODE,on_code)
+        mem_hook=emu.hook_add(UC_HOOK_MEM_INVALID,on_invalid)
+        try:
+            emu.reg_write(UC_ARM64_REG_X0,arg)
+            emu.reg_write(UC_ARM64_REG_X19,0x1919191919191919)
+            emu.reg_write(UC_ARM64_REG_X29,0x2929292929292929)
+            emu.reg_write(UC_ARM64_REG_SP,sp)
+            emu.reg_write(UC_ARM64_REG_X30,stop)
+            emu.emu_start(entry,stop,count=1024)
+            assert hit==[end] and emu.reg_read(UC_ARM64_REG_PC)==end
+        except (UcError,AssertionError):
+            print("REMAKE_INITIALIZER_FAULT",json.dumps({"entry":hex(entry),
+                "expected_stop":hex(end),"trace":list(trace),"fault":fault,
+                "pc":hex(emu.reg_read(UC_ARM64_REG_PC)),"item":bytes(emu.mem_read(arg,8)).hex()}),flush=True)
+            raise
+        finally:
+            emu.hook_del(code_hook);emu.hook_del(mem_hook)
+            emu.ctl_flush_tb()
+        return list(trace)
     prefix_cases=[]
     for flag in (0,4,0x80,0xfc):
         original=struct.pack("<HBBI",6426,0x5a,flag,0x12345678)
         emu.mem_write(item,original)
-        execute_prefix(init_helper,final_init,item)
+        trace=execute_prefix(init_helper,final_init,item)
         assert emu.reg_read(UC_ARM64_REG_X0)==item
         expected=struct.pack("<HBBI",6426,0x5a,flag&0x80,0x12345678)
         after=bytes(emu.mem_read(item,8))
         assert after==expected,(flag,after.hex(),expected.hex())
-        prefix_cases.append({"initial":original.hex(),"before_final_helper":after.hex()})
+        prefix_cases.append({"initial":original.hex(),"before_final_helper":after.hex(),"trace_tail":trace})
+    # The prior row geometry acceptance established that the real BCSV
+    # row backreference requires no mutation. Use the original 6426 row
+    # and the CRC-derived mapping table as an explicitly synthetic loader.
+    representative_index=next(idx for idx,b in enumerate(irows)
+        if int.from_bytes(field(b,icols,"54706054"),"little")==6426)
+    real_row=0x75000000+item_first+representative_index*len(irows[representative_index])
+    assert bytes(emu.mem_read(real_row,len(irows[representative_index])))==irows[representative_index]
+    mapping_adrp,mapping_add=struct.unpack("<II",raw(0x0277d5e0-BASE,8))
+    mapping_info=add_imm(mapping_add);assert mapping_info
+    direct_mapping=BASE+adrp_target(mapping_adrp,0x0277d5e0-BASE)+mapping_info["imm"]
+    assert direct_mapping==0x05326ec0
+    direct_page=direct_mapping&~4095
+    if direct_page not in mapped_pages:
+        emu.mem_map(direct_page,page_size,UC_PROT_READ|UC_PROT_WRITE)
+        mapped_pages.add(direct_page)
+    emu.mem_write(direct_mapping,struct.pack("<IIQ",len(irows),0,mapping_rows))
+    pointer(primary_rows,real_row)
+    pointer(secondary_rows,real_row)
+    loaded_prefix_cases=[]
+    for flag in (0,4,0x80,0xfc):
+        original=struct.pack("<HBBI",6426,0x5a,flag,0x12345678)
+        emu.mem_write(item,original)
+        trace=execute_prefix(init_helper,final_init,item)
+        expected=struct.pack("<HBBI",6426,0x5a,flag&0x80,0x12345678)
+        after=bytes(emu.mem_read(item,8))
+        assert after==expected,(flag,after.hex(),expected.hex())
+        assert "0x277d5fc" in trace,(flag,trace)
+        loaded_prefix_cases.append({"initial":original.hex(),"before_final_helper":after.hex(),
+            "original_row_index":representative_index,"trace_tail":trace})
     # Execute the exact four virtual dispatch instructions with a relocated
     # original vtable address point. Stop just after the BLR returns.
     dispatch_cases=[]
@@ -1012,6 +1070,8 @@ def main():
         "secondary_resource_row_missing":True,"production_resource_environment_verified":False,
         "full_loaded_resource_initializer_verified":False,"promotion_authorized":False}
     fixture_proof["stack_copy_vptr"]=hex(stack_vptr)
+    fixture_proof["loaded_original_row_prefix_cases"]=loaded_prefix_cases
+    fixture_proof["mapping_table_fixture_synthetic"]=True
     print("REMAKE_INITIALIZER_FIXTURE_PROOF",json.dumps(fixture_proof))
 
 
@@ -1034,6 +1094,6 @@ def main():
     print("REMAKE_CALLER_A",json.dumps(windows["caller_a"][:48]))
     print("REMAKE_CALLER_B",json.dumps(windows["caller_b"][:48]))
     a.out.mkdir(parents=True,exist_ok=False)
-    report={"schema":"acnh-remake-getter-proof-candidates-v19","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"id_path_proof":id_proof,"representative_flag_proof":flag_proof,"photo_kind_resource_proof":photo_kind_proof,"final_initializer_cfg":final_cfg_proof,"receiver_origin_analysis":origin_report,"representative_origin_proof":representative_proof,"native_emulator_proof":emulator_proof,"bcsv_row_geometry":geometry,"runtime_mapping_probe":runtime_mapping_probe,"initializer_fixture_proof":fixture_proof,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
+    report={"schema":"acnh-remake-getter-proof-candidates-v20","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"id_path_proof":id_proof,"representative_flag_proof":flag_proof,"photo_kind_resource_proof":photo_kind_proof,"final_initializer_cfg":final_cfg_proof,"receiver_origin_analysis":origin_report,"representative_origin_proof":representative_proof,"native_emulator_proof":emulator_proof,"bcsv_row_geometry":geometry,"runtime_mapping_probe":runtime_mapping_probe,"initializer_fixture_proof":fixture_proof,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
     (a.out/"native-getters.json").write_text(json.dumps(report,indent=2)+"\n")
 if __name__=="__main__":main()
