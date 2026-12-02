@@ -1073,6 +1073,88 @@ def main():
     fixture_proof["loaded_original_row_prefix_cases"]=loaded_prefix_cases
     fixture_proof["mapping_table_fixture_synthetic"]=True
     print("REMAKE_INITIALIZER_FIXTURE_PROOF",json.dumps(fixture_proof))
+    # Execute the complete original kind-name resolver with unchanged BCSV
+    # rows and a synthetic registry/cache. No internal instruction or call
+    # is replaced. X8 is the AAPCS64 indirect-result address.
+    from unicorn.arm64_const import UC_ARM64_REG_X8
+    resolver_cfg=reachable(kind_entry,0x01ae2170)
+    assert all(e["reason"]=="ret" for e in resolver_cfg["exits"]),resolver_cfg["exits"]
+    assert not resolver_cfg["calls"],resolver_cfg["calls"]
+    for r in resolver_cfg["instructions"]:map_original(int(r["va"],16),4)
+    registry_slot=got_at(0x01ae1f90,0x01ae1f94)
+    flag_got=got_at(0x01ae1fd0,0x01ae1fd8)
+    cache_got=got_at(0x01ae1fd4,0x01ae1fdc)
+    default_got=got_at(0x01ae20b8,0x01ae20c0)
+    string_vptr_got=got_at(0x01ae2148,0x01ae214c)
+    for addr in (flag_got,cache_got,default_got,string_vptr_got):
+        map_original(addr,8)
+    registry_page=registry_slot&~4095
+    if registry_page not in mapped_pages:
+        emu.mem_map(registry_page,page_size,UC_PROT_READ|UC_PROT_WRITE)
+        mapped_pages.add(registry_page)
+    registry=fixture+0x70000
+    kind_ptrs=fixture+0x71000
+    cache_flag=fixture+0x72000
+    name_cache=fixture+0x72100
+    default_global=fixture+0x72200
+    default_string=fixture+0x72300
+    wrapper=fixture+0x72400
+    output=fixture+0x72500
+    string_base=fixture+0x72600
+    pointer(registry_slot,registry)
+    u32(registry+0x1c0,len(krows))
+    u32(registry+0x1b0,len(krows))
+    pointer(registry+0x1b8,kind_ptrs)
+    for idx,row in enumerate(krows):
+        pointer(kind_ptrs+8*idx,0x74000000+kind_first+idx*len(row))
+    pointer(flag_got,cache_flag)
+    pointer(cache_got,name_cache)
+    pointer(default_got,default_global)
+    pointer(default_global,default_string)
+    emu.mem_write(default_string,b"\0")
+    # Preserve the actual relocated string-wrapper address point if known.
+    string_target=relative(string_vptr_got)
+    if isinstance(string_target,int):
+        string_base=BASE+string_target
+    pointer(string_vptr_got,string_base)
+    expected_pointer=0x74000000+kind_first+116*len(krows[116])+kcols["87BF00E8"][0]
+    expected_bytes=b"Bromide\0"
+    assert bytes(emu.mem_read(expected_pointer,len(expected_bytes)))==expected_bytes
+    resolver_cases=[]
+    for cache_mode in ("cold","warm"):
+        if cache_mode=="warm":assert struct.unpack("<I",bytes(emu.mem_read(name_cache+0x70,4)))[0]==53
+        for idx in photo_row_indices:
+            if cache_mode=="cold":
+                emu.mem_write(cache_flag,b"\0")
+                emu.mem_write(name_cache,b"\0"*0x80)
+            pointer(wrapper+0x10,0x75000000+item_first+idx*len(irows[idx]))
+            emu.mem_write(output,b"\xff"*16)
+            emu.reg_write(UC_ARM64_REG_X8,output)
+            execute(kind_entry,wrapper)
+            actual_vptr,actual_pointer=struct.unpack("<QQ",bytes(emu.mem_read(output,16)))
+            assert actual_vptr==string_base+16
+            assert actual_pointer==expected_pointer,(idx,cache_mode,hex(actual_pointer),hex(expected_pointer))
+            assert bytes(emu.mem_read(actual_pointer,len(expected_bytes)))==expected_bytes
+            assert struct.unpack("<I",bytes(emu.mem_read(name_cache+0x70,4)))[0]==53
+            resolver_cases.append({"row":idx,"cache_mode":cache_mode,"pointer":hex(actual_pointer)})
+    assert len(resolver_cases)==958
+    # Negative control: with a null input row the original code chooses
+    # the sentinel kind 188, rather than the representative photo kind.
+    pointer(wrapper+0x10,0)
+    emu.reg_write(UC_ARM64_REG_X8,output)
+    execute(kind_entry,wrapper)
+    neg_vptr,neg_pointer=struct.unpack("<QQ",bytes(emu.mem_read(output,16)))
+    neg_expected=0x74000000+kind_first+188*len(krows[188])+kcols["87BF00E8"][0]
+    assert neg_vptr==string_base+16 and neg_pointer==neg_expected and neg_pointer!=expected_pointer
+    resolver_proof={"original_code_executed":True,"original_bcsv_rows_unmodified":True,
+        "cold_cache_cases":479,"warm_cache_cases":479,"null_row_control_cases":1,
+        "kind_resolver_cfg_instruction_count":len(resolver_cfg["instructions"]),
+        "registry_slot":hex(registry_slot),"cache_offset":53,"expected_name":"Bromide",
+        "returned_name_pointer":hex(expected_pointer),"cases":resolver_cases,
+        "synthetic_registry_and_mapping":True,"string_wrapper_relocation_backed":isinstance(string_target,int),
+        "production_loader_verified":False,"promotion_authorized":False}
+    print("REMAKE_FULL_KIND_RESOLVER_PROOF",json.dumps({k:v for k,v in resolver_proof.items() if k!="cases"}))
+
 
 
 
@@ -1094,6 +1176,6 @@ def main():
     print("REMAKE_CALLER_A",json.dumps(windows["caller_a"][:48]))
     print("REMAKE_CALLER_B",json.dumps(windows["caller_b"][:48]))
     a.out.mkdir(parents=True,exist_ok=False)
-    report={"schema":"acnh-remake-getter-proof-candidates-v20","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"id_path_proof":id_proof,"representative_flag_proof":flag_proof,"photo_kind_resource_proof":photo_kind_proof,"final_initializer_cfg":final_cfg_proof,"receiver_origin_analysis":origin_report,"representative_origin_proof":representative_proof,"native_emulator_proof":emulator_proof,"bcsv_row_geometry":geometry,"runtime_mapping_probe":runtime_mapping_probe,"initializer_fixture_proof":fixture_proof,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
+    report={"schema":"acnh-remake-getter-proof-candidates-v21","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"id_path_proof":id_proof,"representative_flag_proof":flag_proof,"photo_kind_resource_proof":photo_kind_proof,"final_initializer_cfg":final_cfg_proof,"receiver_origin_analysis":origin_report,"representative_origin_proof":representative_proof,"native_emulator_proof":emulator_proof,"bcsv_row_geometry":geometry,"runtime_mapping_probe":runtime_mapping_probe,"initializer_fixture_proof":fixture_proof,"full_kind_resolver_proof":resolver_proof,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
     (a.out/"native-getters.json").write_text(json.dumps(report,indent=2)+"\n")
 if __name__=="__main__":main()
