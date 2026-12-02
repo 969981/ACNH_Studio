@@ -360,11 +360,88 @@ def main():
         result=struct.unpack("<I",bytes(emu.mem_read(frame-12,4)))[0]
         assert result==expected,(wanted,stored,index,result,expected)
         hash_cases.append({"wanted":hex(wanted),"stored":hex(stored),"source_index":index,"actual":result})
-    execution_proof={"zero_loop_cases":zero_cases,"hash_record_cases":hash_cases,
+    # Expand the verified hash-result and physical-row publication paths
+    # to every original ItemParam row.  The hash registry is built from
+    # CRC32 of original ItemKind name bytes; it is still a synthetic registry,
+    # not a claim that the original registry constructor was executed.
+    import zlib
+    nca=a.upstream/"e10617820db06889e1638499478da0de_NCA"/"1"/"Bcsv"
+    def bcsv_table(path):
+        blob=path.read_bytes()
+        count,stride,n=struct.unpack_from("<IIH",blob)
+        header=28 if blob[10] else 12
+        descriptors=dict(struct.unpack_from("<II",blob,header+8*i) for i in range(n))
+        first=header+n*8
+        assert first+count*stride<=len(blob)
+        return blob,count,stride,descriptors,first
+    kb,kcount,kstride,kfields,kfirst=bcsv_table(nca/"ItemKind.bcsv")
+    ib,icount,istride,ifields,ifirst=bcsv_table(nca/"ItemParam.bcsv")
+    assert sha(kb)=="5c0f6c574422ddd71e26d7fcc5b8ec80305c606d8f7d4216ea3d2a74f28ce9df"
+    assert sha(ib)=="9f31230158ab9ace881fe6e5c64579e206f5318646d8d77d8ac7c197abed3609"
+    assert (kcount,kstride,icount,istride)==(189,152,11178,548)
+    assert kfields[0x87bf00e8]==53
+    hashes={}
+    for idx in range(kcount):
+        off=kfirst+idx*kstride+kfields[0x87bf00e8]
+        name=kb[off:kfirst+(idx+1)*kstride].split(b"\0",1)[0]
+        h=zlib.crc32(name)
+        assert h not in hashes,(idx,h)
+        hashes[h]=idx
+    assert hashes[0xa173137d]==116
+    bcsv_addr=0x71000000
+    emu.mem_map(bcsv_addr,(len(ib)+4095)&~4095)
+    emu.mem_write(bcsv_addr,ib)
+    got_mapping_page=0x04bc0000
+    emu.mem_map(got_mapping_page,4096)
+    put64(got_mapping_page+0xc8,mapping)
+    emu.mem_write(array-8,b"\xa5"*8+b"\0"*(2*icount)+b"\xa5"*8)
+    emu.mem_write(mapping,struct.pack("<IIQ",icount,0x12345678,array))
+    # Read the original field bytes directly, then execute both the
+    # hash-result handling and the original row-index/write instructions.
+    # This deliberately does not simulate the earlier descriptor lookup
+    # or native hash registry search/constructor.
+    sp=mem+0x1f000
+    emu.reg_write(UC_ARM64_REG_SP,sp)
+    expected_indices=[];unknown=[];photo_count=0
+    for idx in range(icount):
+        off=ifirst+idx*istride
+        row=bcsv_addr+off
+        assert struct.unpack_from("<I",ib,off)[0]==off
+        h=struct.unpack_from("<I",ib,off+ifields[0x5270eb75])[0]
+        expected=hashes.get(h,0)
+        if h not in hashes:unknown.append({"row":idx,"hash":f"{h:08X}"})
+        if h==0xa173137d:photo_count+=1
+        put64(query,entries);put32(entries,h if h in hashes else h^0xffffffff);put32(entries+4,expected)
+        emu.reg_write(UC_ARM64_REG_X8,query)
+        emu.reg_write(UC_ARM64_REG_X25,h)
+        emu.reg_write(UC_ARM64_REG_X29,frame)
+        emu.reg_write(UC_ARM64_REG_X19,mem+0x20000)
+        emu.reg_write(UC_ARM64_REG_X20,mem+0x20000)
+        emu.reg_write(UC_ARM64_REG_X14,row)
+        put64(sp+8,row)
+        emu.emu_start(0x01a74520,0x01a7461c,count=256)
+        assert emu.reg_read(UC_ARM64_REG_PC)==0x01a7461c,(idx,h)
+        actual=struct.unpack("<H",bytes(emu.mem_read(array+idx*2,2)))[0]
+        assert actual==expected,(idx,h,actual,expected)
+        expected_indices.append(expected)
+    result_bytes=bytes(emu.mem_read(array,icount*2))
+    assert result_bytes==struct.pack("<"+"H"*icount,*expected_indices)
+    assert photo_count==479
+    assert bytes(emu.mem_read(array-8,8))==bytes(emu.mem_read(array+2*icount,8))==b"\xa5"*8
+    assert bytes(emu.mem_read(bcsv_addr,len(ib)))==ib
+    mapping_execution={"rows":icount,"photo_rows":photo_count,"registry_records":kcount,
+        "unknown_crc_rows":unknown,"all_output_indices_equal":True,
+        "output_sha256":sha(result_bytes),"original_bcsv_bytes_unchanged":True,
+        "array_guards_unchanged":True,"synthetic_crc_registry":True,
+        "original_hash_registry_constructor_verified":False,"promotion_authorized":False}
+    print("REMAKE_MAPPING_ALL_ROWS",json.dumps({k:v for k,v in mapping_execution.items() if k!="unknown_crc_rows"}))
+    a.out.parent.mkdir(parents=True,exist_ok=True)
+    (a.out.parent/"mapping-indices.u16le").write_bytes(result_bytes)
+    execution_proof={"zero_loop_cases":zero_cases,"hash_record_cases":hash_cases,"all_rows_mapping":mapping_execution,
         "original_instructions":True,"synthetic_query_registry":True,
         "full_loader_verified":False,"promotion_authorized":False}
     print("REMAKE_MAPPING_PRODUCER_EMULATION",json.dumps(execution_proof))
-    report={"schema":"acnh-itemkind-mapping-producer-candidates-v5","elf_sha256":ELF_SHA,
+    report={"schema":"acnh-itemkind-mapping-producer-candidates-v6","elf_sha256":ELF_SHA,
         "nso_sha256":NSO_SHA,"reader_anchor":fmt(anchor),"got":fmt(got),
         "relocation":relocation,"relocated_target":fmt(target) if isinstance(target,int) else None,
         "relocation_aliases":aliases,"adjacent_references":refs,"consumer_classification":classification,"page_origin_classification":page_proof,"lifecycle_proof":lifecycle_proof,"producer_execution_proof":execution_proof,
