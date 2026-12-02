@@ -731,14 +731,14 @@ def main():
     emu.mem_map(item,page_size,UC_PROT_READ|UC_PROT_WRITE)
     emu.mem_map(stack,0x4000,UC_PROT_READ|UC_PROT_WRITE)
     sp=stack+0x3000
-    def execute(entry,arg):
+    def execute(entry,arg,budget=128):
         emu.reg_write(UC_ARM64_REG_X0,arg)
         emu.reg_write(UC_ARM64_REG_X19,0x1919191919191919)
         emu.reg_write(UC_ARM64_REG_X29,0x2929292929292929)
         emu.reg_write(UC_ARM64_REG_X30,stop)
         emu.reg_write(UC_ARM64_REG_SP,sp)
-        emu.emu_start(entry,stop,count=128)
-        assert emu.reg_read(UC_ARM64_REG_PC)==stop,(hex(entry),"did not return")
+        emu.emu_start(entry,stop,count=budget)
+        assert emu.reg_read(UC_ARM64_REG_PC)==stop,(hex(entry),"did not return",hex(emu.reg_read(UC_ARM64_REG_PC)),budget)
         assert emu.reg_read(UC_ARM64_REG_SP)==sp
         assert emu.reg_read(UC_ARM64_REG_X19)==0x1919191919191919
         assert emu.reg_read(UC_ARM64_REG_X29)==0x2929292929292929
@@ -1120,6 +1120,8 @@ def main():
     expected_pointer=0x74000000+kind_first+116*len(krows[116])+kcols["87BF00E8"][0]
     expected_bytes=b"Bromide\0"
     assert bytes(emu.mem_read(expected_pointer,len(expected_bytes)))==expected_bytes
+    # Cold BCSV descriptor scans can exceed the original leaf-function
+    # allowance of 128 instructions. Retain a bounded resolver-specific budget.
     resolver_cases=[]
     for cache_mode in ("cold","warm"):
         if cache_mode=="warm":assert struct.unpack("<I",bytes(emu.mem_read(name_cache+0x70,4)))[0]==53
@@ -1130,7 +1132,7 @@ def main():
             pointer(wrapper+0x10,0x75000000+item_first+idx*len(irows[idx]))
             emu.mem_write(output,b"\xff"*16)
             emu.reg_write(UC_ARM64_REG_X8,output)
-            execute(kind_entry,wrapper)
+            execute(kind_entry,wrapper,budget=2048)
             actual_vptr,actual_pointer=struct.unpack("<QQ",bytes(emu.mem_read(output,16)))
             assert actual_vptr==string_base+16
             assert actual_pointer==expected_pointer,(idx,cache_mode,hex(actual_pointer),hex(expected_pointer))
@@ -1142,11 +1144,11 @@ def main():
     # the sentinel kind 188, rather than the representative photo kind.
     pointer(wrapper+0x10,0)
     emu.reg_write(UC_ARM64_REG_X8,output)
-    execute(kind_entry,wrapper)
+    execute(kind_entry,wrapper,budget=2048)
     neg_vptr,neg_pointer=struct.unpack("<QQ",bytes(emu.mem_read(output,16)))
     neg_expected=0x74000000+kind_first+188*len(krows[188])+kcols["87BF00E8"][0]
     assert neg_vptr==string_base+16 and neg_pointer==neg_expected and neg_pointer!=expected_pointer
-    resolver_proof={"original_code_executed":True,"original_bcsv_rows_unmodified":True,
+    resolver_proof={"instruction_budget_per_call":2048,"original_code_executed":True,"original_bcsv_rows_unmodified":True,
         "cold_cache_cases":479,"warm_cache_cases":479,"null_row_control_cases":1,
         "kind_resolver_cfg_instruction_count":len(resolver_cfg["instructions"]),
         "registry_slot":hex(registry_slot),"cache_offset":53,"expected_name":"Bromide",
@@ -1176,6 +1178,6 @@ def main():
     print("REMAKE_CALLER_A",json.dumps(windows["caller_a"][:48]))
     print("REMAKE_CALLER_B",json.dumps(windows["caller_b"][:48]))
     a.out.mkdir(parents=True,exist_ok=False)
-    report={"schema":"acnh-remake-getter-proof-candidates-v21","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"id_path_proof":id_proof,"representative_flag_proof":flag_proof,"photo_kind_resource_proof":photo_kind_proof,"final_initializer_cfg":final_cfg_proof,"receiver_origin_analysis":origin_report,"representative_origin_proof":representative_proof,"native_emulator_proof":emulator_proof,"bcsv_row_geometry":geometry,"runtime_mapping_probe":runtime_mapping_probe,"initializer_fixture_proof":fixture_proof,"full_kind_resolver_proof":resolver_proof,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
+    report={"schema":"acnh-remake-getter-proof-candidates-v22","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"id_path_proof":id_proof,"representative_flag_proof":flag_proof,"photo_kind_resource_proof":photo_kind_proof,"final_initializer_cfg":final_cfg_proof,"receiver_origin_analysis":origin_report,"representative_origin_proof":representative_proof,"native_emulator_proof":emulator_proof,"bcsv_row_geometry":geometry,"runtime_mapping_probe":runtime_mapping_probe,"initializer_fixture_proof":fixture_proof,"full_kind_resolver_proof":resolver_proof,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
     (a.out/"native-getters.json").write_text(json.dumps(report,indent=2)+"\n")
 if __name__=="__main__":main()
