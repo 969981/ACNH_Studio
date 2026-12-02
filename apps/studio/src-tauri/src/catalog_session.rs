@@ -9,6 +9,8 @@ const DATABASE_SHA:&str="dc8920277a6a7b5435afe66800f7e3dedfd711bb597c23921b189f8
 const COMPRESSED_SHA:&str="49bf1da77d46581ac71aaab37d334d92b28aadd51455a758035a53ed8c5a1e36";
 const MAX_IMAGE_BYTES:u64=8*1024*1024;
 const OUTFIT_PREVIEWS:&str="derived/studio/3.0.3/npc-outfit-previews-v1";
+const OUTFIT_MEDIA_V2:&str="derived/studio/3.0.3/npc-outfit-media-v2";
+const OUTFIT_V2_SHA:&str="978c78fc296a24cf6e19776829396a8d8f666ccfaa3e1d2d2f425c929a4053e8";
 const OUTFIT_MANIFEST_SHA:&str="38e755566e6518cac0dc4c0493925f2fc4f67bb030d5fb8cb9f9fed4b7a81a9d";
 
 pub struct Session {root:PathBuf,catalog:Catalog,item_thumbs:HashMap<i64,Value>,npc_thumbs:HashMap<String,Value>,clothing_pairs:HashMap<i64,Vec<Value>>,static_previews:HashMap<i64,Vec<Value>>,outfit_digests:HashMap<String,String>,search:Mutex<Option<HybridSearch>>,search_status:AtomicU8,search_report:Mutex<Value>}
@@ -78,26 +80,35 @@ impl Session {
         }
         // Optional, independently pinned derived preview pack; no base database edits.
         let mut outfit_digests=HashMap::new();
-        let outfit_dir=root.join(OUTFIT_PREVIEWS);
+        let v2=root.join(OUTFIT_MEDIA_V2).exists();
+        let (prefix,manifest_sha,schema,count)=if v2{(OUTFIT_MEDIA_V2,OUTFIT_V2_SHA,"acnh-npc-outfit-media-bundle-v2",165)}else{(OUTFIT_PREVIEWS,OUTFIT_MANIFEST_SHA,"acnh-npc-outfit-preview-sidecar-v1",128)};
+        let outfit_dir=root.join(prefix);
         if outfit_dir.exists(){
             let manifest=within(&root,&outfit_dir.join("manifest.json"))?;
-            if sha_file(&manifest)?!=OUTFIT_MANIFEST_SHA{return Err("outfit preview manifest digest mismatch".into());}
+            if sha_file(&manifest)?!=manifest_sha{return Err("outfit preview manifest digest mismatch".into());}
             let m:Value=serde_json::from_reader(File::open(manifest)?)?;
-            if m["schema"]!="acnh-npc-outfit-preview-sidecar-v1"||m["source_sha256"]!=DATABASE_SHA||m["count"]!=128{
+            if m["schema"]!=schema||m["source_sha256"]!=DATABASE_SHA||m["count"]!=count{
                 return Err("unsupported outfit preview pack".into());
             }
             let records=m["records"].as_array().ok_or("outfit preview records")?;
-            if records.len()!=128{return Err("outfit preview scope".into());}
+            if records.len()!=count{return Err("outfit preview scope".into());}
             for row in records{
                 let id=row["item_id"].as_i64().ok_or("outfit item ID")?;
                 let path=row["path"].as_str().ok_or("outfit path")?;
                 let digest=row["sha256"].as_str().ok_or("outfit digest")?;
-                if id<0||path!=format!("{OUTFIT_PREVIEWS}/{id}.png")||!safe_image_path(path)||
+                let expected_path=if v2{format!("{prefix}/previews/{id}.png")}else{format!("{prefix}/{id}.png")};
+                if id<0||path!=expected_path||!safe_image_path(path)||
                     row["kind"]!="derived_blender_npc_outfit_preview"||row["native_icon_verified"]!=false||row["runtime_verified"]!=false{
                     return Err("invalid outfit preview evidence".into());
                 }
                 let local=within(&root,&root.join(path))?;
                 if fs::metadata(&local)?.len()>MAX_IMAGE_BYTES||sha_file(&local)?!=digest{return Err("invalid outfit preview PNG bytes".into());}
+                if v2{
+                    let model=row["model_path"].as_str().ok_or("outfit GLB path")?;
+                    if model!=format!("{prefix}/models/{id}.glb"){return Err("invalid outfit model path".into());}
+                    let local_model=within(&root,&root.join(model))?;
+                    if fs::metadata(&local_model)?.len()>64*1024*1024||sha_file(&local_model)?!=row["source_glb_sha256"].as_str().ok_or("model digest")?{return Err("outfit GLB digest mismatch".into());}
+                }
                 if outfit_digests.insert(path.to_owned(),digest.to_owned()).is_some(){return Err("duplicate outfit preview path".into());}
                 let thumb=serde_json::json!({"item_id":id,"path":path,"sha256":digest,"evidence":"derived_blender_npc_outfit_preview","runtime_verified":0,"native_icon_verified":0,"source_glb_sha256":row["source_glb_sha256"]});
                 let detail=serde_json::json!({"item_id":id,"path":path,"sha256":digest,"kind":"derived_blender_npc_outfit_preview","runtime_verified":0,"native_icon_verified":0,"wall_state_verified":0,"source_glb_sha256":row["source_glb_sha256"]});
@@ -293,8 +304,8 @@ mod tests {
         assert_eq!(coverage["items"]["photo_body0_static_preview"],new_photos);
         assert_eq!(coverage["items"]["unique_name_static_candidate"],new_unique);
         let outfits=s.outfit_digests.len();
-        assert!(outfits==0||outfits==128);
-        if std::env::var("ACNH_REQUIRE_OUTFIT_PREVIEWS").as_deref()==Ok("1"){assert_eq!(outfits,128);}
+        assert!(outfits==0||outfits==128||outfits==165);
+        if std::env::var("ACNH_REQUIRE_OUTFIT_PREVIEWS").as_deref()==Ok("1"){assert_eq!(outfits,165);}
         assert_eq!(coverage["items"]["derived_blender_npc_outfit_preview"],outfits);
         assert_eq!(coverage["items"]["mapped"],9772+new_photos+new_unique+43+outfits);
         assert_eq!(coverage["items"]["missing"],1406-new_photos-new_unique-43-outfits);

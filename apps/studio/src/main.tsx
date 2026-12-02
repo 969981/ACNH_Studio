@@ -285,7 +285,7 @@ async function runSmoke(){
     const coverage=summary.thumbnail_coverage!;
     check(coverage.items.total===11178&&coverage.npcs.total===489,"thumbnail coverage totals");
     check(coverage.items.clothing_ftr_static_family===606&&coverage.items.photo_body0_static_preview===479&&coverage.items.unique_name_static_candidate>0,"static thumbnail coverage");
-    check(coverage.items.mapped===10919&&coverage.items.missing===259&&coverage.items.derived_blender_npc_outfit_preview===128&&coverage.items.remake_zero_static_preview===43,"remake-zero thumbnail partition");
+    check(coverage.items.mapped===10956&&coverage.items.missing===222&&coverage.items.derived_blender_npc_outfit_preview===165&&coverage.items.remake_zero_static_preview===43,"remake-zero thumbnail partition");
     check(coverage.items.mapped+coverage.items.missing===11178&&coverage.npcs.mapped+coverage.npcs.missing===489,"thumbnail coverage partition");
     const range=windowRange(11178,4,194,100000,500);
     check(range.end-range.first<=40&&range.first>0,"virtual window bounds");
