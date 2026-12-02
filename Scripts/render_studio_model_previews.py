@@ -3,6 +3,8 @@ import argparse,json,sys,math
 from pathlib import Path
 import bpy
 from mathutils import Vector
+# Blender --python does not add the script directory to sys.path.
+sys.path.insert(0,str(Path(__file__).resolve().parent))
 from render_npc_outfit_blender import reset,aim,light,sha
 BASELINE="dc8920277a6a7b5435afe66800f7e3dedfd711bb597c23921b189f85ab7017cb"
 UPSTREAM="8070bdffdaf57066e76b022e2f0b18d8220510f5"
