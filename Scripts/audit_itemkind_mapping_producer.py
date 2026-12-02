@@ -306,6 +306,42 @@ def main():
     print("REMAKE_MAPPING_LIFECYCLE",json.dumps({k:v for k,v in lifecycle_proof.items() if k!="windows"}))
     print("REMAKE_MAPPING_ELEMENT_SOURCE",json.dumps(lifecycle["array_element_producer"][-120:]))
     print("REMAKE_MAPPING_ALLOCATION_WINDOW",json.dumps(lifecycle["allocate_and_publish"]))
+    # Recover the upstream hash-field access, registry construction and
+    # cache fast path before the previously verified result/store window.
+    upstream_windows={
+        "kind_field_descriptor":(0x01a73f80,0x01a74194),
+        "registry_preparation":(0x01a74194,0x01a74340),
+        "registry_ordering":(0x01a74340,0x01a74520),
+        "registry_external_entry_a":(0x01a82a40,0x01a82a88),
+        "registry_external_entry_b":(0x01a836c0,0x01a83710),
+        "lookup_helper_entry":(0x01a88150,0x01a88280)}
+    source_windows={k:window(lo-BASE,hi-BASE) for k,(lo,hi) in upstream_windows.items()}
+    w25_writes=[];stack_writes=[];registry_stores=[];field_reads=[]
+    for label in ("kind_field_descriptor","registry_preparation","registry_ordering"):
+        lo,hi=upstream_windows[label]
+        for ins in md.disasm(raw(lo-BASE,hi-lo),lo-BASE):
+            m=ins.mnemonic;o=ins.operands
+            writes={norm(ins.reg_name(r)) for r in ins.regs_access()[1]}
+            r={"site":fmt(ins.address),"raw":bytes(ins.bytes).hex(),"op":m+" "+ins.op_str,"window":label}
+            if "x25" in writes:w25_writes.append(r)
+            for op in o:
+                if op.type!=ARM64_OP_MEM:continue
+                base=norm(ins.reg_name(op.mem.base))
+                if m.startswith(("str","stur","stp","stnp")):
+                    q={**r,"base":base,"offset":op.mem.disp,"indexed":bool(op.mem.index)}
+                    if base in ("sp","x29"):stack_writes.append(q)
+                    else:registry_stores.append(q)
+                elif m.startswith(("ldr","ldur","ldp")):
+                    field_reads.append({**r,"base":base,"offset":op.mem.disp,"indexed":bool(op.mem.index)})
+    assert any(r["hash"]=="5270EB75" for r in hash_candidates)
+    source_proof={"windows":source_windows,"w25_write_candidates":w25_writes,
+        "stack_write_candidates":stack_writes,"registry_store_candidates":registry_stores,
+        "field_read_candidates":field_reads,"w25_full_reaching_definition_verified":False,
+        "native_registry_constructor_verified":False}
+    print("REMAKE_MAPPING_HASH_SOURCE",json.dumps({"w25_writes":w25_writes,
+        "stack_writes":stack_writes,"registry_stores":registry_stores}))
+    for name,rows in source_windows.items():
+        print("REMAKE_MAPPING_UPSTREAM_WINDOW",name,json.dumps(rows))
     # Verify the native allocation-zeroing loop and hash-result publication
     # using original instructions with bounded synthetic memory.
     from unicorn import Uc, UC_ARCH_ARM64, UC_MODE_ARM
@@ -441,10 +477,10 @@ def main():
         "original_instructions":True,"synthetic_query_registry":True,
         "full_loader_verified":False,"promotion_authorized":False}
     print("REMAKE_MAPPING_PRODUCER_EMULATION",json.dumps(execution_proof))
-    report={"schema":"acnh-itemkind-mapping-producer-candidates-v6","elf_sha256":ELF_SHA,
+    report={"schema":"acnh-itemkind-mapping-producer-candidates-v7","elf_sha256":ELF_SHA,
         "nso_sha256":NSO_SHA,"reader_anchor":fmt(anchor),"got":fmt(got),
         "relocation":relocation,"relocated_target":fmt(target) if isinstance(target,int) else None,
-        "relocation_aliases":aliases,"adjacent_references":refs,"consumer_classification":classification,"page_origin_classification":page_proof,"lifecycle_proof":lifecycle_proof,"producer_execution_proof":execution_proof,
+        "relocation_aliases":aliases,"adjacent_references":refs,"consumer_classification":classification,"page_origin_classification":page_proof,"lifecycle_proof":lifecycle_proof,"hash_source_proof":source_proof,"producer_execution_proof":execution_proof,
         "producer_verified":False,"runtime_mapping_verified":False,"promotion_authorized":False}
     a.out.parent.mkdir(parents=True,exist_ok=True)
     a.out.write_text(json.dumps(report,indent=2)+"\n",encoding="utf8")
