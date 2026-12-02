@@ -4,6 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 import "./style.css";
 import {VirtualBrowser,windowRange} from "./VirtualBrowser";
 import {loadVerifiedImage,resetImageCache} from "./imageCache";
+import {OutfitModel} from "./OutfitModel";
 
 type Row = Record<string, unknown>;
 type Page = { total: number; limit: number; offset: number; items: Row[] };
@@ -147,7 +148,7 @@ function Detail({ tab, data, locale }: { tab: Tab; data: Row; locale: string }) 
         {selected?.kind === "derived_blender_preview" && <p className="notice">Blender 派生预览，不是已验证的原版复合图标。</p>}
       </>}
     </>}
-    {tab==="items" && typeof base.item_id==="number" && <><StaticPreview key={'static-'+base.item_id} itemId={base.item_id}/><ClothingTextures key={'clothing-'+base.item_id} itemId={base.item_id}/></>}
+    {tab==="items" && typeof base.item_id==="number" && <><StaticPreview key={'static-'+base.item_id} itemId={base.item_id}/><ClothingTextures key={'clothing-'+base.item_id} itemId={base.item_id}/><OutfitModel key={'model-'+base.item_id} itemId={base.item_id}/></>}
     <dl>{Object.entries(base).filter(([k,v]) => k !== "data" && v !== null && typeof v !== "object").map(([k,v]) => <div key={k}><dt>{k}</dt><dd>{str(v)}</dd></div>)}</dl>
     {tab === "items" && <dl>{["original_kind","base_kind","width_tiles","depth_or_height_tiles"].map(k => <div key={k}><dt>{k}</dt><dd>{str(meta[k])}</dd></div>)}</dl>}
     {tab === "recipes" && <section><h3>材料</h3>{records(data.materials).map((m,i) => <div className="material" key={i}><span>{str(m.name, str(m.item_id))}</span><b>× {str(m.quantity)}</b></div>)}</section>}
