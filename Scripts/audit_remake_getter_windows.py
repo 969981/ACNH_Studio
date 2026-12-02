@@ -707,6 +707,81 @@ def main():
         "zero_flag_expected_id":6426,"final_initializer_post_state_verified":False,
         "other_argument_aliases_verified":False,"promotion_authorized":False}
     print("REMAKE_FRAME_ORIGIN_PROOF",json.dumps(representative_proof))
+    # Execute the actual NSO instruction bytes in a bounded ARM64 emulator.
+    # No OS or game services are stubbed. Only self-contained paths are tested.
+    from unicorn import Uc, UC_ARCH_ARM64, UC_MODE_ARM, UC_PROT_READ, UC_PROT_EXEC, UC_PROT_WRITE
+    from unicorn.arm64_const import UC_ARM64_REG_X0, UC_ARM64_REG_X19, UC_ARM64_REG_X29, UC_ARM64_REG_X30, UC_ARM64_REG_SP, UC_ARM64_REG_PC
+    import unicorn
+    emu=Uc(UC_ARCH_ARM64,UC_MODE_ARM)
+    page_size=4096
+    mapped_pages=set()
+    def map_original(va,length):
+        for page in range(va&~4095,(va+length+4095)&~4095,4096):
+            if page in mapped_pages:continue
+            emu.mem_map(page,page_size,UC_PROT_READ|UC_PROT_EXEC)
+            emu.mem_write(page,raw(page-BASE,page_size))
+            mapped_pages.add(page)
+    map_original(id_helper,0x100)
+    map_original(id_table+BASE,68)
+    for name,(table_va,getter,literal) in domains.items():
+        map_original(getter,12)
+        map_original(literal,len("STR_Remake_"+name)+1)
+    stop=0x70000000;item=0x71000000;stack=0x72000000
+    emu.mem_map(stop,page_size,UC_PROT_READ|UC_PROT_EXEC)
+    emu.mem_map(item,page_size,UC_PROT_READ|UC_PROT_WRITE)
+    emu.mem_map(stack,0x4000,UC_PROT_READ|UC_PROT_WRITE)
+    sp=stack+0x3000
+    def execute(entry,arg):
+        emu.reg_write(UC_ARM64_REG_X0,arg)
+        emu.reg_write(UC_ARM64_REG_X19,0x1919191919191919)
+        emu.reg_write(UC_ARM64_REG_X29,0x2929292929292929)
+        emu.reg_write(UC_ARM64_REG_X30,stop)
+        emu.reg_write(UC_ARM64_REG_SP,sp)
+        emu.emu_start(entry,stop,count=128)
+        assert emu.reg_read(UC_ARM64_REG_PC)==stop,(hex(entry),"did not return")
+        assert emu.reg_read(UC_ARM64_REG_SP)==sp
+        assert emu.reg_read(UC_ARM64_REG_X19)==0x1919191919191919
+        assert emu.reg_read(UC_ARM64_REG_X29)==0x2929292929292929
+        return emu.reg_read(UC_ARM64_REG_X0)
+    def test_id(ident,flag,expected):
+        payload=struct.pack("<HBBI",ident,0x5a,flag,0x12345678)
+        emu.mem_protect(item,page_size,UC_PROT_READ|UC_PROT_WRITE)
+        emu.mem_write(item,payload)
+        emu.mem_protect(item,page_size,UC_PROT_READ)
+        actual=execute(id_helper,item)
+        assert actual==expected,(ident,flag,expected,actual)
+        assert bytes(emu.mem_read(item,8))==payload
+    cases=0
+    assert not {0x16a1,0x3100}&set(photo_ids)
+    for ident in photo_ids:
+        for flag in range(0,256,4):
+            test_id(ident,flag,ident)
+            cases+=1
+    assert cases==479*64
+    extra_cases=0
+    for high in (0,0x40,0x80,0xc0):
+        for idx in range(16):
+            test_id(6426,high|(idx<<2)|1,table_values[idx]);extra_cases+=1
+            test_id(6426,high|(idx<<2)|2,0x1180);extra_cases+=1
+        test_id(6426,high|0x3f,table_values[16]);extra_cases+=1
+    for ident in (0x16a1,0x3100):
+        for flag in range(256):
+            test_id(ident,flag,ident);extra_cases+=1
+    getter_results=[]
+    for name,(table_va,getter,literal) in domains.items():
+        result=execute(getter,item)
+        assert result==literal
+        token=bytes(emu.mem_read(result,len("STR_Remake_"+name)+1))
+        assert token==("STR_Remake_"+name).encode()+b"\0"
+        getter_results.append({"domain":name,"getter":hex(getter),"returned_pointer":hex(result),"literal":token[:-1].decode()})
+    emulator_proof={"emulator":"Unicorn","version":unicorn.__version__,
+        "original_instruction_bytes":True,"photo_zero_flag_cases_passed":cases,
+        "other_id_cases_passed":extra_cases,"getter_cases_passed":len(getter_results),
+        "getter_results":getter_results,"receiver_memory_read_only":True,
+        "return_and_saved_registers_checked":True,"full_game_runtime_verified":False,
+        "representative_full_initializer_emulated":False,"promotion_authorized":False}
+    print("REMAKE_NATIVE_EMULATOR_PROOF",json.dumps(emulator_proof))
+
 
 
 
@@ -726,6 +801,6 @@ def main():
     print("REMAKE_CALLER_A",json.dumps(windows["caller_a"][:48]))
     print("REMAKE_CALLER_B",json.dumps(windows["caller_b"][:48]))
     a.out.mkdir(parents=True,exist_ok=False)
-    report={"schema":"acnh-remake-getter-proof-candidates-v14","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"id_path_proof":id_proof,"representative_flag_proof":flag_proof,"photo_kind_resource_proof":photo_kind_proof,"final_initializer_cfg":final_cfg_proof,"receiver_origin_analysis":origin_report,"representative_origin_proof":representative_proof,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
+    report={"schema":"acnh-remake-getter-proof-candidates-v15","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"id_path_proof":id_proof,"representative_flag_proof":flag_proof,"photo_kind_resource_proof":photo_kind_proof,"final_initializer_cfg":final_cfg_proof,"receiver_origin_analysis":origin_report,"representative_origin_proof":representative_proof,"native_emulator_proof":emulator_proof,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
     (a.out/"native-getters.json").write_text(json.dumps(report,indent=2)+"\n")
 if __name__=="__main__":main()
