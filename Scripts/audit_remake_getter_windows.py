@@ -798,12 +798,18 @@ def main():
     primary_got=got_at(0x0277d4c4,0x0277d4cc)
     secondary_got=got_at(0x0277d54c,0x0277d554)
     assert primary_got==got_at(0x0277f278,0x0277f280)
-    for addr in (primary_got,secondary_got,0x05150358):
+    for addr in (primary_got,secondary_got):
         map_original(addr,8)
     # The fallback singleton address is directly materialized by ADRP/ADD.
     w,q=struct.unpack("<II",raw(0x0277f3dc-BASE,8))
     fallback=BASE+adrp_target(w,0x0277f3dc-BASE)+add_imm(q)["imm"]
     assert fallback==0x05150358
+    # This writable singleton may be in zero-fill storage, outside the
+    # original NSO file-backed ranges. Use a dedicated synthetic data page.
+    fallback_page=fallback&~4095
+    if fallback_page not in mapped_pages:
+        emu.mem_map(fallback_page,page_size,UC_PROT_READ|UC_PROT_WRITE)
+        mapped_pages.add(fallback_page)
     fixture=0x73000000
     emu.mem_map(fixture,0x100000,UC_PROT_READ|UC_PROT_WRITE)
     primary_global=fixture
