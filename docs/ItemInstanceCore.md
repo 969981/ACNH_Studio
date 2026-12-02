@@ -136,3 +136,6 @@ Run 46640358424 passed: 32 direct BL calls verified; original RELR slots 04A3FAD
 
 ## V6.4 final special name and vtable scanner repair
 Run 46694078020 passed: ItemParam 13352 (EventObjFtr) and 4086 share ItemRemake 1157; reverse ID 4086. Four original Ftr_04086_0..3 body names in 14 locales (56 records), CNzh 橘色 / 黄色 / 绿色 / 单色配色. This closes candidate coverage, not the runtime reverse identity selector. Run 46693961468 failed in report printing due to shadowing integer getter addresses with a dict keyed by strings; all five getter assertions had passed before that failure. Preserve separate variables and scan GOT RELR/RELA pointer slots to both address points and potential Itanium vtable headers (-16/-8), exact ADR/ADRP+ADD and LDR candidates. Offset and call ownership remain separately unverified. New CI pending.
+
+### V6.4 special name client query
+RemakeNameCore exposes the four verified source texts for ItemRemake 1157 under shared_remake_candidates only, restricted to ordinary catalog item 13352 / EventObjFtr, representative 4086. The original body_name remains null for 13352; the UI labels the candidate and Remake ID explicitly, not a verified runtime fallback. Pinned actual archive acceptance now checks all 14 locales for the four candidates and CNzh representative text. No SQLite mutation or runtime authorization.

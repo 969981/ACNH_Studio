@@ -67,9 +67,10 @@ function clearVariants(){clearNames();clearPreview();hideImage();selectedItem=nu
 function showNameEvidence(){
     const row=nameResult?.body?.find(x=>String(x.selector_index)===$("body-name-select").value);
     const rep=nameResult?.photo_representative_candidates?.find(x=>String(x.selector_index)===$("body-name-select").value);
+    const shared=nameResult?.shared_remake_candidates?.find(x=>String(x.selector_index)===$("body-name-select").value);
     const fabric=nameResult?.fabric?.find(x=>String(x.selector_index)===$("fabric-name-select").value);
     $("name-evidence").textContent=[
-        row?.name?("主体原版键："+row.label+" · "+row.msbt_sha256):rep?.candidate_name?("照片代表名称候选（未确认调用归属）："+rep.candidate_name+" · "+rep.label):"主体名称未恢复",
+        row?.name?("主体原版键："+row.label+" · "+row.msbt_sha256):rep?.candidate_name?("照片代表名称候选（未确认调用归属）："+rep.candidate_name+" · "+rep.label):shared?.candidate_name?("共享改造名称候选（未确认调用归属）："+shared.candidate_name+" · "+shared.label+" · Remake "+shared.remake_id):"主体名称未恢复",
         fabric?.candidate_name?("布料候选："+fabric.candidate_name+" · "+fabric.label):"布料名称未恢复"
     ].join("；");
 }

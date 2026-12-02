@@ -32,7 +32,12 @@ impl RemakeNameCore{
         let representative=if kind["native_index"]==116 && id!=6426{
             rows(&db,"SELECT s.index_value AS selector_index,n.text AS candidate_name,n.label,n.member,n.msbt_sha256,6426 AS representative_item_id FROM remake_slot s JOIN body_name n ON n.item_id=6426 AND n.selector='body' AND n.index_value=s.index_value AND n.locale=? WHERE s.item_id=? AND s.selector='body' AND s.status='missing_expected_body_label' ORDER BY s.index_value",&[&locale,&id])?
         }else{Vec::new()};
-        Ok(json!({"item_id":id,"locale":locale,"kind":kind,"body":body,"fabric":fabric,"photo_representative_candidates":representative,"scope":"ordinary_static_identity","runtime_verified":false,"write_allowed":false,"evidence_sqlite_sha256":PINNED_SHA}))
+        // Pinned original ItemRemake 1157 has parents 4086 and 13352.
+        // The original reverse ID is 4086; caller selection is not yet proven.
+        let shared=if id==13352 && kind["kind"]=="EventObjFtr"{
+            rows(&db,"SELECT s.index_value AS selector_index,n.text AS candidate_name,n.label,n.member,n.msbt_sha256,4086 AS representative_item_id,1157 AS remake_id FROM remake_slot s JOIN body_name n ON n.item_id=4086 AND n.selector='body' AND n.index_value=s.index_value AND n.locale=? WHERE s.item_id=? AND s.selector='body' AND s.status='missing_expected_body_label' ORDER BY s.index_value",&[&locale,&id])?
+        }else{Vec::new()};
+        Ok(json!({"item_id":id,"locale":locale,"kind":kind,"body":body,"fabric":fabric,"photo_representative_candidates":representative,"shared_remake_candidates":shared,"scope":"ordinary_static_identity","runtime_verified":false,"write_allowed":false,"evidence_sqlite_sha256":PINNED_SHA}))
     }
 }
 #[cfg(test)]
@@ -54,6 +59,12 @@ mod tests{
             assert_eq!(r["write_allowed"],false);
             let r=core.query(79,locale).unwrap();
             assert!(r["fabric"].as_array().unwrap().iter().any(|v|v["candidate_name"].is_string()));
+            let r=core.query(13352,locale).unwrap();
+            assert_eq!(r["kind"]["kind"],"EventObjFtr");
+            assert_eq!(r["shared_remake_candidates"].as_array().unwrap().len(),4);
+            assert!(r["body"].as_array().unwrap().iter().all(|v|v["name"].is_null()));
+            assert!(r["shared_remake_candidates"].as_array().unwrap().iter().all(|v|v["representative_item_id"]==4086 && v["remake_id"]==1157));
+            if locale=="CNzh"{assert_eq!(r["shared_remake_candidates"][0]["candidate_name"],"橘色");}
             total+=1;
         }
         assert_eq!(total,14);

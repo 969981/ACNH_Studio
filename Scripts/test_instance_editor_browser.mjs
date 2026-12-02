@@ -17,7 +17,7 @@ try {
      if(name==="load_candidate"||name==="load_remake_names")return;
      if(name==="search_items")return {offset:0,total:1,items:[{item_id:2100,name:"fixture"}]};
      if(name==="item_detail")return {variants:[]};
-     if(name==="remake_names")return {item_id:args.itemId,locale:args.locale,runtime_verified:false,write_allowed:false,body:[{selector_index:0,name:args.locale==="CNzh"?"白色":"White",label:"Ftr_02100_0",msbt_sha256:"fixture"},{selector_index:1,name:null}],fabric:[{selector_index:0,candidate_name:"候选布料",label:"Ftr_02100_0"}],photo_representative_candidates:[{selector_index:1,candidate_name:"候选照片",label:"Bromide_06426_1"}]};
+     if(name==="remake_names")return {item_id:args.itemId,locale:args.locale,runtime_verified:false,write_allowed:false,body:[{selector_index:0,name:args.locale==="CNzh"?"白色":"White",label:"Ftr_02100_0",msbt_sha256:"fixture"},{selector_index:1,name:null}],fabric:[{selector_index:0,candidate_name:"候选布料",label:"Ftr_02100_0"}],photo_representative_candidates:[{selector_index:1,candidate_name:"候选照片",label:"Bromide_06426_1"}],shared_remake_candidates:[]};
      if(name==="common_remake"){
        const local=texts.filter(t=>t.locale===args.locale);
        return {patterns,categories:categories.map(c=>({...c,name:local.find(t=>t.member.endsWith("CmnFabricCategory.msbt")&&t.label==="Cmn_"+String(c.category_id).padStart(4,"0"))?.text_plain??null}))};
