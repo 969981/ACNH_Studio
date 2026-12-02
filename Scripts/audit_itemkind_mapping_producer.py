@@ -255,10 +255,61 @@ def main():
         "escape_candidates":page_escapes,"all_events":events,
         "local_fallthrough_only":True,"interprocedural_producer_verified":False}
     print("REMAKE_MAPPING_PAGE_PRODUCER",json.dumps({k:v for k,v in page_proof.items() if k!="all_events"}))
-    report={"schema":"acnh-itemkind-mapping-producer-candidates-v3","elf_sha256":ELF_SHA,
+    # Pin exact publication and element stores, then recover local CFG
+    # windows, direct callers and candidate entry boundaries independently.
+    from capstone.arm64 import ARM64_OP_IMM
+    anchors={"count_publish":0x01a65248,"pointer_publish":0x01a65250,
+        "element_publish":0x01a74618,"pointer_clear":0x01a684c8,"count_clear":0x01a684cc}
+    encodings={"count_publish":"940300b9","pointer_publish":"800700f9",
+        "element_publish":"48d92978","pointer_clear":"bf0600f9","count_clear":"bf0200b9"}
+    for name,va in anchors.items():assert raw(va-BASE,4).hex()==encodings[name],name
+    assert {(r["site"],r["offset"]) for r in page_proof["global_write_candidates"]}>={("0x01A65248",0),("0x01A65250",8)}
+    assert any(r["site"]=="0x01A74618" and r["indexed"] for r in page_proof["array_write_candidates"])
+    lifecycle_windows={"allocate_and_publish":(0x01a65150,0x01a65330),
+        "array_element_producer":(0x01a74000,0x01a74640),
+        "release_and_clear":(0x01a68488,0x01a684d4)}
+    lifecycle={k:window(lo-BASE,hi-BASE) for k,(lo,hi) in lifecycle_windows.items()}
+    # Record every nearby direct call and incoming B/BL, without guessing
+    # function boundaries from the nearest prologue.
+    incoming=defaultdict(list);outgoing=defaultdict(list)
+    for i,(w,) in enumerate(struct.iter_unpack("<I",code)):
+        va=start+4*i
+        if w&0x7c000000!=0x14000000:continue
+        imm=w&0x3ffffff
+        if imm&0x2000000:imm-=0x4000000
+        dest=va+imm*4
+        for name,(lo,hi) in lifecycle_windows.items():
+            if lo<=dest+BASE<hi and not lo<=va+BASE<hi:
+                incoming[name].append({"site":fmt(va),"target":fmt(dest),"kind":"bl" if w&0x80000000 else "b"})
+            if lo<=va+BASE<hi and w&0x80000000:
+                outgoing[name].append({"site":fmt(va),"target":fmt(dest)})
+    # Identify concrete field-hash constructions in the producer's window.
+    # This is a candidate source until the reaching value of W8 is proven.
+    hash_candidates=[]
+    ops=lifecycle["array_element_producer"]
+    for i,r in enumerate(ops):
+        w=int.from_bytes(bytes.fromhex(r["raw"]),"little")
+        if w&0x7f800000!=0x52800000:continue
+        shift=(w>>21)&3
+        if shift>1:continue
+        for q in ops[i+1:i+9]:
+            t=int.from_bytes(bytes.fromhex(q["raw"]),"little")
+            if t&31!=w&31:continue
+            if t&0x7f800000==0x72800000 and ((t>>21)&3)==1-shift:
+                value=((w>>5)&65535)<<(16*shift)|((t>>5)&65535)<<(16*(1-shift))
+                hash_candidates.append({"first":r["va"],"second":q["va"],"hash":f"{value:08X}","register":w&31})
+                break
+    lifecycle_proof={"verified_store_encodings":encodings,"store_addresses":{k:hex(v) for k,v in anchors.items()},
+        "windows":lifecycle,"incoming_direct_branches":dict(incoming),"outgoing_direct_calls":dict(outgoing),
+        "candidate_hash_constructions":hash_candidates,"producer_value_semantics_verified":False,
+        "release_cfg_identity_verified":False,"production_loader_verified":False,"promotion_authorized":False}
+    print("REMAKE_MAPPING_LIFECYCLE",json.dumps({k:v for k,v in lifecycle_proof.items() if k!="windows"}))
+    print("REMAKE_MAPPING_ELEMENT_SOURCE",json.dumps(lifecycle["array_element_producer"][-120:]))
+    print("REMAKE_MAPPING_ALLOCATION_WINDOW",json.dumps(lifecycle["allocate_and_publish"]))
+    report={"schema":"acnh-itemkind-mapping-producer-candidates-v4","elf_sha256":ELF_SHA,
         "nso_sha256":NSO_SHA,"reader_anchor":fmt(anchor),"got":fmt(got),
         "relocation":relocation,"relocated_target":fmt(target) if isinstance(target,int) else None,
-        "relocation_aliases":aliases,"adjacent_references":refs,"consumer_classification":classification,"page_origin_classification":page_proof,
+        "relocation_aliases":aliases,"adjacent_references":refs,"consumer_classification":classification,"page_origin_classification":page_proof,"lifecycle_proof":lifecycle_proof,
         "producer_verified":False,"runtime_mapping_verified":False,"promotion_authorized":False}
     a.out.parent.mkdir(parents=True,exist_ok=True)
     a.out.write_text(json.dumps(report,indent=2)+"\n",encoding="utf8")
