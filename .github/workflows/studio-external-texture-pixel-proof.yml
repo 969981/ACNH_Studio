@@ -1,0 +1,50 @@
+name: Studio external texture pixel proof
+on:
+  pull_request:
+    paths: ['Scripts/prove_studio_external_texture_pixels.py','.github/workflows/studio-external-texture-pixel-proof.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: Scripts
+      - uses: actions/checkout@v4
+        with:
+          repository: 969981/ACNH_Resources
+          ref: 8070bdffdaf57066e76b022e2f0b18d8220510f5
+          path: upstream
+          filter: blob:none
+          sparse-checkout: Scripts
+          lfs: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r Scripts/requirements-media.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: studio-external-texture-inventory
+          run-id: 46815700645
+          github-token: ${{ github.token }}
+          path: audit
+      - name: Verify pinned original decoder
+        run: |
+          curl -fLsS --retry 3 https://github.com/quatric/nintoolbox/releases/download/v1.2/nintoolbox-linux-x86_64.tar.gz -o /tmp/nintoolbox.tar.gz
+          echo '7000aa867e1e78cf462d66405c3478559cd1d4149b1d2cbddb2afe813a6f0cfd  /tmp/nintoolbox.tar.gz' | sha256sum -c -
+          mkdir /tmp/nintoolbox
+          tar -xzf /tmp/nintoolbox.tar.gz -C /tmp/nintoolbox
+          find /tmp/nintoolbox -type f -name wimgt -print -quit > /tmp/wimgt.path
+          test -s /tmp/wimgt.path
+          chmod +x "$(cat /tmp/wimgt.path)"
+      - run: python Scripts/prove_studio_external_texture_pixels.py --upstream upstream --inventory audit/external-textures.json --wimgt "$(cat /tmp/wimgt.path)" --output audit/pixel-proof
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: studio-external-texture-pixel-proof
+          path: audit/pixel-proof/
+          if-no-files-found: error
