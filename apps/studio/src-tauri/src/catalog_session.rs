@@ -13,7 +13,7 @@ const OUTFIT_MEDIA_V2:&str="derived/studio/3.0.3/npc-outfit-media-v2";
 const OUTFIT_V2_SHA:&str="978c78fc296a24cf6e19776829396a8d8f666ccfaa3e1d2d2f425c929a4053e8";
 const OUTFIT_MANIFEST_SHA:&str="38e755566e6518cac0dc4c0493925f2fc4f67bb030d5fb8cb9f9fed4b7a81a9d";
 
-pub struct Session {root:PathBuf,catalog:Catalog,item_thumbs:HashMap<i64,Value>,npc_thumbs:HashMap<String,Value>,clothing_pairs:HashMap<i64,Vec<Value>>,static_previews:HashMap<i64,Vec<Value>>,outfit_digests:HashMap<String,String>,search:Mutex<Option<HybridSearch>>,search_status:AtomicU8,search_report:Mutex<Value>}
+pub struct Session {root:PathBuf,catalog:Catalog,item_thumbs:HashMap<i64,Value>,npc_thumbs:HashMap<String,Value>,clothing_pairs:HashMap<i64,Vec<Value>>,static_previews:HashMap<i64,Vec<Value>>,outfit_digests:HashMap<String,String>,outfit_models:HashMap<i64,Value>,search:Mutex<Option<HybridSearch>>,search_status:AtomicU8,search_report:Mutex<Value>}
 fn sha_file(path:&Path)->Result<String>{
     let mut r=BufReader::new(File::open(path)?);
     let mut h=Sha256::new();let mut buf=[0u8;65536];
@@ -80,6 +80,7 @@ impl Session {
         }
         // Optional, independently pinned derived preview pack; no base database edits.
         let mut outfit_digests=HashMap::new();
+        let mut outfit_models=HashMap::new();
         let v2=root.join(OUTFIT_MEDIA_V2).exists();
         let (prefix,manifest_sha,schema,count)=if v2{(OUTFIT_MEDIA_V2,OUTFIT_V2_SHA,"acnh-npc-outfit-media-bundle-v2",165)}else{(OUTFIT_PREVIEWS,OUTFIT_MANIFEST_SHA,"acnh-npc-outfit-preview-sidecar-v1",128)};
         let outfit_dir=root.join(prefix);
@@ -108,6 +109,9 @@ impl Session {
                     if model!=format!("{prefix}/models/{id}.glb"){return Err("invalid outfit model path".into());}
                     let local_model=within(&root,&root.join(model))?;
                     if fs::metadata(&local_model)?.len()>64*1024*1024||sha_file(&local_model)?!=row["source_glb_sha256"].as_str().ok_or("model digest")?{return Err("outfit GLB digest mismatch".into());}
+                    let kind=row["geometry_kind"].as_str().ok_or("model geometry kind")?;
+                    if !matches!(kind,"native_form_composite"|"independent_archive"){return Err("unsupported model kind".into());}
+                    if outfit_models.insert(id,serde_json::json!({"item_id":id,"path":model,"sha256":row["source_glb_sha256"],"geometry_kind":kind,"runtime_verified":0,"native_icon_verified":0})).is_some(){return Err("duplicate outfit model".into());}
                 }
                 if outfit_digests.insert(path.to_owned(),digest.to_owned()).is_some(){return Err("duplicate outfit preview path".into());}
                 let thumb=serde_json::json!({"item_id":id,"path":path,"sha256":digest,"evidence":"derived_blender_npc_outfit_preview","runtime_verified":0,"native_icon_verified":0,"source_glb_sha256":row["source_glb_sha256"]});
@@ -119,7 +123,7 @@ impl Session {
             let id=row["res_name"].as_str().ok_or("invalid thumbnail NPC ID")?.to_owned();
             if npc_thumbs.insert(id,row).is_some(){return Err("duplicate NPC thumbnail".into());}
         }
-        Ok(Self{root,catalog,item_thumbs,npc_thumbs,clothing_pairs,static_previews,outfit_digests,search:Mutex::new(None),search_status:AtomicU8::new(0),search_report:Mutex::new(Value::Null)})
+        Ok(Self{root,catalog,item_thumbs,npc_thumbs,clothing_pairs,static_previews,outfit_digests,outfit_models,search:Mutex::new(None),search_status:AtomicU8::new(0),search_report:Mutex::new(Value::Null)})
     }
     /// Run from a blocking worker. Do not hold the search mutex while building.
     pub fn initialize_search(&self,cache:&Path){
@@ -221,6 +225,23 @@ impl Session {
         Self::new(root,catalog)
     }
     pub fn query(&self,route:&str,q:&Query)->Result<Value>{Ok(self.query_plan(route,q)?.0)}
+    pub fn outfit_model_info(&self,item_id:i64)->Result<Option<Value>>{
+        if item_id<0{return Err("invalid item ID".into());}
+        Ok(self.outfit_models.get(&item_id).cloned())
+    }
+    pub fn outfit_model_bytes(&self,item_id:i64)->Result<Vec<u8>>{
+        let row=self.outfit_models.get(&item_id).ok_or("no verified model for item")?;
+        let path=row["path"].as_str().ok_or("model path")?;
+        let local=within(&self.root,&self.root.join(path))?;
+        let mut data=Vec::new();File::open(local)?.take(64*1024*1024+1).read_to_end(&mut data)?;
+        if data.len()<20||data.len()>64*1024*1024||&data[..4]!=b"glTF"||
+            u32::from_le_bytes(data[4..8].try_into()?)!=2||
+            u32::from_le_bytes(data[8..12].try_into()?) as usize!=data.len()||
+            format!("{:x}",Sha256::digest(&data))!=row["sha256"].as_str().ok_or("model digest")?{
+            return Err("invalid or modified verified GLB".into());
+        }
+        Ok(data)
+    }
     pub fn static_preview(&self,item_id:i64)->Result<Vec<Value>>{
         if item_id<0{return Err("invalid item ID".into());}
         Ok(self.static_previews.get(&item_id).cloned().unwrap_or_default())
@@ -354,6 +375,14 @@ mod tests {
             assert_eq!(s.item_thumbs[&id]["sha256"],row["sha256"]);
         }
         for path in s.outfit_digests.keys(){assert!(s.image(path).is_ok());}
+        if outfits==165{
+            assert_eq!(s.outfit_models.len(),165);
+            assert_eq!(s.outfit_models.values().filter(|r|r["geometry_kind"]=="native_form_composite").count(),37);
+            for id in s.outfit_models.keys(){assert!(s.outfit_model_bytes(*id).is_ok());}
+        }else{assert!(s.outfit_models.is_empty());}
+        assert!(s.outfit_model_info(-1).is_err());
+        assert!(s.outfit_model_bytes(-1).is_err());
+        assert!(s.outfit_model_info(14735).unwrap().is_none());
         println!("STUDIO_THUMBNAIL_COVERAGE {}",coverage);
         assert!(s.image("assets/images/../../README.md").is_err());
         assert!(s.image("assets/images/unverified-nonexistent.png").is_err());
