@@ -22,6 +22,7 @@ jobs:
     env:
       ACNH_RESOURCE_ROOT: ${{ github.workspace }}
       ACNH_REQUIRE_OUTFIT_PREVIEWS: "1"
+      ACNH_STUDIO_FULL_MODEL_SMOKE: "1"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -30,12 +31,14 @@ jobs:
             Scripts
             crates/catalog-core
             derived/studio/3.0.3/final-release
-      - uses: actions/download-artifact@v4
-        with:
-          name: npc-outfit-media-v2-release-candidate
-          run-id: 46784606957
-          github-token: ${{ github.token }}
-          path: outfit-bundle
+      - name: Download permanent verified resource release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          mkdir -p outfit-bundle
+          gh release download npc-outfit-media-v2 --pattern npc-outfit-media-v2.zip --dir outfit-bundle
       - name: Verify and extract versioned resource bundle
         shell: bash
         run: |
