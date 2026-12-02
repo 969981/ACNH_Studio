@@ -104,7 +104,12 @@ def preview_fixture():
         if data is not None:
             publish(im,data);remake_id=row["item"]["item_id"];break
     if remake_id is None:raise RuntimeError("no committed digest-verified remake-zero PNG")
-    fixture={"photo_id":photo_id,"unique_id":unique_id,"ambiguous_id":ambiguous_id,"remake_id":remake_id}
+    outfit_manifest=ROOT/"derived/studio/3.0.3/npc-outfit-previews-v1/manifest.json"
+    data=outfit_manifest.read_bytes()
+    if hashlib.sha256(data).hexdigest()!="38e755566e6518cac0dc4c0493925f2fc4f67bb030d5fb8cb9f9fed4b7a81a9d":raise RuntimeError("outfit sidecar manifest mismatch")
+    outfit=json.loads(data)["records"][0]
+    if hashlib.sha256((ROOT/outfit["path"]).read_bytes()).hexdigest()!=outfit["sha256"]:raise RuntimeError("outfit fixture mismatch")
+    fixture={"photo_id":photo_id,"unique_id":unique_id,"ambiguous_id":ambiguous_id,"remake_id":remake_id,"outfit_id":outfit["item_id"]}
     print("STATIC_PREVIEW_SMOKE_FIXTURE",json.dumps(fixture),flush=True)
     return fixture
 
