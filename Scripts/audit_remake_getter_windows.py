@@ -833,6 +833,71 @@ def main():
         "item":row_geometry_probe("ItemParam",0x75000000,item_raw,icols,irows,item_first,photo_row_indices),
         "native_arithmetic_only":True,"production_row_loader_verified":False,"promotion_authorized":False}
     print("REMAKE_BCSV_ROW_GEOMETRY",json.dumps({k:({a:b for a,b in v.items() if a!="records"} if isinstance(v,dict) else v) for k,v in geometry.items()}))
+    # Test the original indexed-u16 reader using a CRC-derived synthetic
+    # table. Physical row order is not asserted to be the live loader order.
+    from unicorn.arm64_const import UC_ARM64_REG_X10, UC_ARM64_REG_X11, UC_ARM64_REG_X17, UC_ARM64_REG_X18
+    crc_rows=defaultdict(list)
+    for idx,row in enumerate(krows):
+        label=text(field(row,kcols,"87BF00E8"))
+        crc_rows[zlib.crc32(label.encode("utf8"))].append(idx)
+    candidate_indices=[]
+    unresolved_rows=[]
+    for idx,row in enumerate(irows):
+        h=int.from_bytes(field(row,icols,"5270EB75"),"little")
+        matches=crc_rows.get(h,[])
+        if len(matches)==1:candidate_indices.append(matches[0])
+        else:
+            candidate_indices.append(0xffff)
+            unresolved_rows.append({"row":idx,"crc32":f"{h:08X}","matches":matches})
+    assert all(candidate_indices[idx]==116 for idx in photo_row_indices)
+    mapping_base=0x76000000
+    emu.mem_map(mapping_base,0x10000,UC_PROT_READ|UC_PROT_WRITE)
+    mapping_rows=mapping_base+0x100
+    emu.mem_write(mapping_base,struct.pack("<IIQ",len(irows),0,mapping_rows))
+    emu.mem_write(mapping_rows,struct.pack("<"+"H"*len(candidate_indices),*candidate_indices))
+    aw,lw=struct.unpack("<II",raw(0x01ae1f50-BASE,8))
+    mapping_got=BASE+adrp_target(aw,0x01ae1f50-BASE)+((lw>>10)&4095)*8
+    assert lw&0xffc00000==0xf9400000
+    map_original(mapping_got,8)
+    emu.mem_write(mapping_got,struct.pack("<Q",mapping_base))
+    map_original(0x01ae1f4c,0x3c)
+    mapping_cases=[]
+    for idx in photo_row_indices+[len(irows),len(irows)+1]:
+        emu.reg_write(UC_ARM64_REG_X9,idx)
+        emu.reg_write(UC_ARM64_REG_X10,len(irows))
+        emu.emu_start(0x01ae1f4c,0x01ae1f88,count=32)
+        assert emu.reg_read(UC_ARM64_REG_PC)==0x01ae1f88
+        actual=emu.reg_read(UC_ARM64_REG_X9)
+        expected=116 if idx<len(irows) else 0
+        assert actual==expected,(idx,actual,expected)
+        mapping_cases.append({"row":idx,"result":actual})
+    # Execute the native descriptor scan against unchanged original BCSV
+    # header bytes. The cache is synthetic; the hash and offset are not.
+    header_size=28 if kind_raw[10]==1 else 12
+    cache=mapping_base+0x8000
+    descriptor_base=0x74000000+header_size
+    field_count=struct.unpack_from("<H",kind_raw,8)[0]
+    field_offset,field_span=kcols["87BF00E8"]
+    emu.reg_write(UC_ARM64_REG_X0,descriptor_base)
+    emu.reg_write(UC_ARM64_REG_X11,cache)
+    emu.reg_write(UC_ARM64_REG_X17,0x87bf00e8)
+    emu.reg_write(UC_ARM64_REG_X18,field_count)
+    map_original(0x01ae2078,0x34)
+    emu.emu_start(0x01ae2078,0x01ae20ac,count=field_count*6+32)
+    assert emu.reg_read(UC_ARM64_REG_PC)==0x01ae20ac
+    actual_offset=struct.unpack("<I",bytes(emu.mem_read(cache+0x70,4)))[0]
+    assert actual_offset==field_offset,(actual_offset,field_offset)
+    original_prefix=bytes(emu.mem_read(0x74000000+kind_first+116*len(krows[116])+actual_offset,field_span))
+    assert text(original_prefix)=="Bromide"
+    runtime_mapping_probe={"mapping_got":hx(mapping_got-BASE),
+        "candidate_table_rows":len(candidate_indices),"unresolved_crc_rows":unresolved_rows,
+        "photo_mapping_cases_passed":479,"out_of_range_cases_passed":2,
+        "mapping_cases":mapping_cases,"synthetic_crc_mapping":True,
+        "descriptor_hash":"87BF00E8","descriptor_offset":actual_offset,
+        "descriptor_original_bytes_verified":True,"original_prefix":text(original_prefix),
+        "live_loader_mapping_verified":False,"full_kind_resolver_emulated":False,"promotion_authorized":False}
+    print("REMAKE_RUNTIME_MAPPING_PROBE",json.dumps({k:v for k,v in runtime_mapping_probe.items() if k not in ("mapping_cases","unresolved_crc_rows")}))
+
 
     # Use an explicitly synthetic resource environment, not a claimed game
     # snapshot. First execute the full no-manager path, then the successful
@@ -959,6 +1024,6 @@ def main():
     print("REMAKE_CALLER_A",json.dumps(windows["caller_a"][:48]))
     print("REMAKE_CALLER_B",json.dumps(windows["caller_b"][:48]))
     a.out.mkdir(parents=True,exist_ok=False)
-    report={"schema":"acnh-remake-getter-proof-candidates-v17","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"id_path_proof":id_proof,"representative_flag_proof":flag_proof,"photo_kind_resource_proof":photo_kind_proof,"final_initializer_cfg":final_cfg_proof,"receiver_origin_analysis":origin_report,"representative_origin_proof":representative_proof,"native_emulator_proof":emulator_proof,"bcsv_row_geometry":geometry,"initializer_fixture_proof":fixture_proof,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
+    report={"schema":"acnh-remake-getter-proof-candidates-v18","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"id_path_proof":id_proof,"representative_flag_proof":flag_proof,"photo_kind_resource_proof":photo_kind_proof,"final_initializer_cfg":final_cfg_proof,"receiver_origin_analysis":origin_report,"representative_origin_proof":representative_proof,"native_emulator_proof":emulator_proof,"bcsv_row_geometry":geometry,"runtime_mapping_probe":runtime_mapping_probe,"initializer_fixture_proof":fixture_proof,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
     (a.out/"native-getters.json").write_text(json.dumps(report,indent=2)+"\n")
 if __name__=="__main__":main()
