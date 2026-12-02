@@ -1,0 +1,40 @@
+name: Studio external texture inventory
+on:
+  pull_request:
+    paths: ['Scripts/audit_studio_external_texture_inventory.py','.github/workflows/studio-external-texture-inventory.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: Scripts
+      - uses: actions/checkout@v4
+        with:
+          repository: 969981/ACNH_Resources
+          ref: 8070bdffdaf57066e76b022e2f0b18d8220510f5
+          path: upstream
+          filter: blob:none
+          sparse-checkout: Scripts
+          lfs: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r Scripts/requirements-media.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: studio-model-material-proof
+          run-id: 46812395708
+          github-token: ${{ github.token }}
+          path: audit/material-proof
+      - run: python Scripts/audit_studio_external_texture_inventory.py --upstream upstream --materials audit/material-proof --output audit/external-textures.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studio-external-texture-inventory
+          path: audit/external-textures.json
+          if-no-files-found: error
