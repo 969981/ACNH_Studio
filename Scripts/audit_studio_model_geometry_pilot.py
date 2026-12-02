@@ -26,10 +26,12 @@ def main():
     require(m["source_sha256"]==BASELINE and m["upstream_commit"]==UPSTREAM and len(m["records"])==11178,"index scope")
     gaps=[r for r in m["records"] if r["remaining_thumbnail_gap"]];require(len(gaps)==222,"gap scope")
     single=[r for r in gaps if r["classification"]=="single_exact_archive"]
-    # Select reproducible coverage across base kinds; only exact Ftr archive stems.
+    require(len(single)==167 and sum(r["classification"]=="multiple_exact_archives" for r in gaps)==1,"accepted gap partition")
+    require(sum(r["item"]["base_kind"]=="Ftr" and r["classification"]=="single_exact_archive" for r in m["records"])==1630,"accepted furniture scope")
+    # Select the first 32 distinct exact ordinary furniture archives; gap models are audited separately.
     buckets=defaultdict(list)
     for r in m["records"]:
-        if not r["remaining_thumbnail_gap"] and r["classification"]=="single_exact_archive" and r["archive_candidates"][0]["stem"].startswith("Ftr"):
+        if r["item"]["base_kind"]=="Ftr" and not r["remaining_thumbnail_gap"] and r["classification"]=="single_exact_archive":
             buckets[str(r["item"]["base_kind"])].append(r)
     selected=[];used=set()
     while len(selected)<32 and any(buckets.values()):
