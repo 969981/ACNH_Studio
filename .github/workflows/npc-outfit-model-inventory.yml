@@ -1,7 +1,7 @@
 name: NPC outfit original model inventory
 on:
   pull_request:
-    paths: ['Scripts/audit_npc_outfit_model_inventory.py','Scripts/audit_npc_outfit_bfres_bntx.py','Scripts/export_npc_outfit_media.py','Scripts/audit_npc_outfit_shared_models.py','Scripts/audit_npc_outfit_isolated_brti.py','Scripts/pack_npc_outfit_glb.py','Scripts/render_npc_outfit_blender.py','Scripts/validate_npc_outfit_renders.py','.github/workflows/npc-outfit-model-inventory.yml']
+    paths: ['Scripts/audit_npc_outfit_model_inventory.py','Scripts/audit_npc_outfit_bfres_bntx.py','Scripts/export_npc_outfit_media.py','Scripts/audit_npc_outfit_shared_models.py','Scripts/audit_npc_outfit_isolated_brti.py','Scripts/pack_npc_outfit_glb.py','Scripts/compose_npc_outfit_form_glb.py','Scripts/audit_npc_outfit_native_form.py','Scripts/render_npc_outfit_blender.py','Scripts/validate_npc_outfit_renders.py','.github/workflows/npc-outfit-model-inventory.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -49,6 +49,10 @@ jobs:
         run: python Scripts/audit_npc_outfit_isolated_brti.py --upstream upstream --native audit/npc-outfit-bfres-bntx.json --media audit/media --wimgt "$(cat /tmp/wimgt.path)" --output audit/isolated-brti-proof.json
       - name: Pack independent textured GLB with strict readback
         run: python Scripts/pack_npc_outfit_glb.py --media audit/media --proof audit/isolated-brti-proof.json --output audit/packed
+      - name: Resolve original form table for 37 missing models
+        run: python Scripts/audit_npc_outfit_native_form.py --upstream upstream --native audit/npc-outfit-bfres-bntx.json --output audit/native-form.json
+      - name: Compose remaining 37 exact form geometry and outfit textures
+        run: python Scripts/compose_npc_outfit_form_glb.py --upstream upstream --forms audit/native-form.json --proof audit/isolated-brti-proof.json --media audit/media --packed audit/packed --wmdlt "$(cat /tmp/wmdlt.path)" --output audit/form-composite
       - uses: actions/upload-artifact@v4
         if: always()
         with:
