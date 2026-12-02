@@ -878,6 +878,11 @@ def main():
     descriptor_base=0x74000000+header_size
     field_count=struct.unpack_from("<H",kind_raw,8)[0]
     field_offset,field_span=kcols["87BF00E8"]
+    # 2078 increments X0 by four, and 2080 reads [X0-4].
+    # Enter before that ADD with the descriptor start, then verify both
+    # instructions and the exact descriptor walk in CI.
+    assert raw(0x01ae2078-BASE,4).hex()=="00100091"
+    assert raw(0x01ae2080-BASE,4).hex()=="01c05fb8"
     emu.reg_write(UC_ARM64_REG_X0,descriptor_base)
     emu.reg_write(UC_ARM64_REG_X11,cache)
     emu.reg_write(UC_ARM64_REG_X17,0x87bf00e8)
@@ -963,8 +968,12 @@ def main():
     pointer(primary_rows,opaque_row)
     pointer(secondary_rows,0)
     # Materialize the original relocated vptr used for the stack Item copy.
-    stack_got=got_at(0x0277d54c,0x0277d554)
-    assert stack_got==secondary_got
+    # The stack vptr comes from a direct ADRP/ADD, not the secondary GOT.
+    vptr_adrp,vptr_add=struct.unpack("<II",raw(0x0277d50c-BASE,8))
+    vptr_info=add_imm(vptr_add);assert vptr_info and vptr_info["rd"]==vptr_info["rn"]==8
+    stack_vptr=BASE+adrp_target(vptr_adrp,0x0277d50c-BASE)+vptr_info["imm"]+16
+    assert stack_vptr==0x04a36b50
+    map_original(stack_vptr,8)
     # No called function is replaced. Stop at the exact final-helper entry;
     # this tests only the original initial normalization path.
     def execute_prefix(entry,end,arg):
@@ -1002,6 +1011,7 @@ def main():
         "virtual_dispatch_cases":dispatch_cases,"manager_resource_hit_fixture":True,
         "secondary_resource_row_missing":True,"production_resource_environment_verified":False,
         "full_loaded_resource_initializer_verified":False,"promotion_authorized":False}
+    fixture_proof["stack_copy_vptr"]=hex(stack_vptr)
     print("REMAKE_INITIALIZER_FIXTURE_PROOF",json.dumps(fixture_proof))
 
 
@@ -1024,6 +1034,6 @@ def main():
     print("REMAKE_CALLER_A",json.dumps(windows["caller_a"][:48]))
     print("REMAKE_CALLER_B",json.dumps(windows["caller_b"][:48]))
     a.out.mkdir(parents=True,exist_ok=False)
-    report={"schema":"acnh-remake-getter-proof-candidates-v18","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"id_path_proof":id_proof,"representative_flag_proof":flag_proof,"photo_kind_resource_proof":photo_kind_proof,"final_initializer_cfg":final_cfg_proof,"receiver_origin_analysis":origin_report,"representative_origin_proof":representative_proof,"native_emulator_proof":emulator_proof,"bcsv_row_geometry":geometry,"runtime_mapping_probe":runtime_mapping_probe,"initializer_fixture_proof":fixture_proof,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
+    report={"schema":"acnh-remake-getter-proof-candidates-v19","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"id_path_proof":id_proof,"representative_flag_proof":flag_proof,"photo_kind_resource_proof":photo_kind_proof,"final_initializer_cfg":final_cfg_proof,"receiver_origin_analysis":origin_report,"representative_origin_proof":representative_proof,"native_emulator_proof":emulator_proof,"bcsv_row_geometry":geometry,"runtime_mapping_probe":runtime_mapping_probe,"initializer_fixture_proof":fixture_proof,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
     (a.out/"native-getters.json").write_text(json.dumps(report,indent=2)+"\n")
 if __name__=="__main__":main()
