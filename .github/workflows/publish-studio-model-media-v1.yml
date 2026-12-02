@@ -1,0 +1,96 @@
+name: Publish verified Studio model media V1
+on:
+  pull_request:
+    paths: ['.github/workflows/publish-studio-model-media-v1.yml']
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-studio-model-media-v1.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: studio-model-media-v1-publication
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: studio-model-media-v1-release-candidate
+          run-id: 46824379745
+          github-token: ${{ github.token }}
+          path: bundle
+      - name: Verify pinned full archive and every member
+        run: |
+          cd bundle
+          echo '936d8e51741abf2e405489de2cf980c47c767056fab165b96d846912e4504801  studio-model-media-v1.zip' | sha256sum -c -
+          python - <<'PY'
+          import json,zipfile,hashlib,struct
+          prefix='derived/studio/3.0.3/model-media-v1/'
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          with zipfile.ZipFile('studio-model-media-v1.zip') as z:
+              assert z.testzip() is None
+              raw=z.read(prefix+'manifest.json')
+              assert sha(raw)=='39f6548196093822ee5878e1110cd8891ce275a61d273ead5a8165092870f90f'
+              m=json.loads(raw)
+              assert m['schema']=='acnh-studio-model-media-v1'
+              assert m['count']==119 and len(m['records'])==119
+              assert m['new_thumbnail_candidates']==113 and m['furniture_samples']==6
+              assert not m['native_icon_verified'] and not m['runtime_verified'] and not m['native_material_binding_verified']
+              paths={prefix+'manifest.json'}
+              ids=set()
+              counts={'remaining_gap':0,'furniture_pilot':0}
+              for r in m['records']:
+                  i=r['item_id']
+                  assert type(i) is int and i>=0 and i not in ids
+                  ids.add(i)
+                  counts[r['scope']]+=1
+                  assert r['path']==prefix+f'previews/{i}.png'
+                  assert r['model_path']==prefix+f'models/{i}.glb'
+                  png=z.read(r['path'])
+                  glb=z.read(r['model_path'])
+                  assert sha(png)==r['sha256'] and sha(glb)==r['source_glb_sha256']
+                  assert png.startswith(bytes.fromhex('89504e470d0a1a0a')) and png[12:16]==b'IHDR'
+                  assert struct.unpack('>II',png[16:24])==(256,256)
+                  assert glb[:4]==b'glTF' and struct.unpack('<II',glb[4:12])==(2,len(glb))
+                  assert not r['native_icon_verified'] and not r['native_material_binding_verified'] and not r['runtime_verified']
+                  paths.update((r['path'],r['model_path']))
+              assert counts=={'remaining_gap':113,'furniture_pilot':6}
+              assert len(paths)==239 and set(z.namelist())==paths and len(z.namelist())==239
+          print('STUDIO_MODEL_V1_RELEASE_VERIFIED',len(paths),counts)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-studio-model-release
+          path: bundle/
+          if-no-files-found: error
+  publish:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-studio-model-release
+          path: bundle
+      - name: Publish versioned resource release without overwriting
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: studio-model-media-v1
+        run: |
+          cd bundle
+          echo '936d8e51741abf2e405489de2cf980c47c767056fab165b96d846912e4504801  studio-model-media-v1.zip' | sha256sum -c -
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            mkdir check
+            gh release download "$TAG" --pattern studio-model-media-v1.zip --dir check
+            echo '936d8e51741abf2e405489de2cf980c47c767056fab165b96d846912e4504801  check/studio-model-media-v1.zip' | sha256sum -c -
+          else
+            gh release create "$TAG" studio-model-media-v1.zip SHA256SUMS.txt --target "$GITHUB_SHA" --title "Studio Model Media V1" --notes "119 independently verified textured GLB and 119 Blender derived previews, including 113 new thumbnail candidates. No native runtime icon or shader equivalence. Extract at the Studio resource root." --latest=false
+          fi
+          gh release view "$TAG" --json url,assets

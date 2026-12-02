@@ -48,7 +48,7 @@ function ImageView({path,lazy=false}:{path:string;lazy?:boolean}){
   return <div className="preview" ref={container}>{url?<img src={url} alt="资源预览" decoding="async"/>:<span>{failed?"图片校验失败":!path?"无已验证图片":visible?"读取图片…":"等待加载"}</span>}</div>;
 }
 function evidenceLabel(v:unknown){
-  return v==="derived_blender_npc_outfit_preview"?"NPC 服装派生预览":v==="remake_zero_static_preview"?"零号改造静态预览":v==="photo_body0_static_preview"?"照片静态预览":v==="unique_name_static_candidate"?"唯一名称候选":v==="clothing_ftr_static_family"?"FtrIcon 静态资源":v==="derived_blender_preview"?"派生预览":v==="exact_stem_candidate_not_native_binding"?"名称候选":v==="native_layout"||v==="npc_exact"?"原版证据":"无关联";
+  return v==="derived_blender_model_preview"?"通用模型派生预览":v==="derived_blender_npc_outfit_preview"?"NPC 服装派生预览":v==="remake_zero_static_preview"?"零号改造静态预览":v==="photo_body0_static_preview"?"照片静态预览":v==="unique_name_static_candidate"?"唯一名称候选":v==="clothing_ftr_static_family"?"FtrIcon 静态资源":v==="derived_blender_preview"?"派生预览":v==="exact_stem_candidate_not_native_binding"?"名称候选":v==="native_layout"||v==="npc_exact"?"原版证据":"无关联";
 }
 
 function GridPicture({thumb}:{thumb:Row}){
@@ -92,9 +92,9 @@ function StaticPreview({itemId}:{itemId:number}){
     <ImageView path={str(selected?.path,"")}/>
     <label htmlFor="static-preview-select">证据图片</label>
     <select id="static-preview-select" value={index} onChange={e=>setIndex(Number(e.target.value))}>
-      {images.map((v,i)=><option key={i} value={i}>{v.kind==="photo_static_preview"?"照片静态变体 "+str(v.body_index):v.kind==="remake_zero_static_preview"?"零号改造静态预览":v.kind==="derived_blender_npc_outfit_preview"?"NPC 服装派生预览":"唯一名称候选"}</option>)}
+      {images.map((v,i)=><option key={i} value={i}>{v.kind==="photo_static_preview"?"照片静态变体 "+str(v.body_index):v.kind==="remake_zero_static_preview"?"零号改造静态预览":v.kind==="derived_blender_model_preview"?"通用模型派生预览":v.kind==="derived_blender_npc_outfit_preview"?"NPC 服装派生预览":"唯一名称候选"}</option>)}
     </select>
-    <p className="muted">{selected?.kind==="photo_static_preview"?"历史图片与原版名称摘要一致":selected?.kind==="derived_blender_npc_outfit_preview"?"原版模型及材质的 Blender 派生渲染；非原版图标":selected?.kind==="remake_zero_static_preview"?"原版 FtrIcon 0/0 及历史摘要一致；不代表运行时默认变体":"唯一名称匹配，不代表原版选择规则"}</p>
+    <p className="muted">{selected?.kind==="photo_static_preview"?"历史图片与原版名称摘要一致":(selected?.kind==="derived_blender_npc_outfit_preview"||selected?.kind==="derived_blender_model_preview")?"原版模型及材质的 Blender 派生渲染；非原版图标":selected?.kind==="remake_zero_static_preview"?"原版 FtrIcon 0/0 及历史摘要一致；不代表运行时默认变体":"唯一名称匹配，不代表原版选择规则"}</p>
   </section>;
 }
 
@@ -248,7 +248,7 @@ function App(){
     <aside>
       <div className="brand"><span className="brand-mark">A</span><div>ACNH Studio<small>STATIC CATALOG · V1.3</small></div></div>
       <nav>{tabs.map(t=><button className={tab===t.id?"active":""} key={t.id} onClick={()=>chooseTab(t.id)} disabled={!summary}>{t.title}<span>{summary?.counts[t.count]?.toLocaleString() ?? "—"}</span></button>)}</nav>
-      <footer>{summary?.thumbnail_coverage&&<details><summary>缩略图关联统计</summary><p>道具：{summary.thumbnail_coverage.items.mapped} / {summary.thumbnail_coverage.items.total}</p><p>原版：{summary.thumbnail_coverage.items.native_layout} · 派生：{summary.thumbnail_coverage.items.derived_blender_preview} · 名称候选：{summary.thumbnail_coverage.items.exact_stem_candidate_not_native_binding} · FtrIcon 静态资源：{summary.thumbnail_coverage.items.clothing_ftr_static_family} · 照片静态预览：{summary.thumbnail_coverage.items.photo_body0_static_preview} · 唯一名称候选：{summary.thumbnail_coverage.items.unique_name_static_candidate} · 零号改造静态预览：{summary.thumbnail_coverage.items.remake_zero_static_preview} · NPC 服装派生预览：{summary.thumbnail_coverage.items.derived_blender_npc_outfit_preview}</p><p>NPC：{summary.thumbnail_coverage.npcs.mapped} / {summary.thumbnail_coverage.npcs.total}</p><p>关联统计不等于磁盘文件验收。</p></details>}本地只读数据库<br/>原版图标与派生预览分开标记。<br/>模型、房间几何与运行时未完成验收。</footer>
+      <footer>{summary?.thumbnail_coverage&&<details><summary>缩略图关联统计</summary><p>道具：{summary.thumbnail_coverage.items.mapped} / {summary.thumbnail_coverage.items.total}</p><p>原版：{summary.thumbnail_coverage.items.native_layout} · 派生：{summary.thumbnail_coverage.items.derived_blender_preview} · 名称候选：{summary.thumbnail_coverage.items.exact_stem_candidate_not_native_binding} · FtrIcon 静态资源：{summary.thumbnail_coverage.items.clothing_ftr_static_family} · 照片静态预览：{summary.thumbnail_coverage.items.photo_body0_static_preview} · 唯一名称候选：{summary.thumbnail_coverage.items.unique_name_static_candidate} · 零号改造静态预览：{summary.thumbnail_coverage.items.remake_zero_static_preview} · NPC 服装派生预览：{summary.thumbnail_coverage.items.derived_blender_npc_outfit_preview} · 通用模型派生预览：{summary.thumbnail_coverage.items.derived_blender_model_preview}</p><p>NPC：{summary.thumbnail_coverage.npcs.mapped} / {summary.thumbnail_coverage.npcs.total}</p><p>关联统计不等于磁盘文件验收。</p></details>}本地只读数据库<br/>原版图标与派生预览分开标记。<br/>模型、房间几何与运行时未完成验收。</footer>
     </aside>
     <main>
       <header><form onSubmit={open}><label htmlFor="root">资源仓库目录</label><div className="root-field"><input id="root" value={root} onChange={e=>setRoot(e.target.value)} placeholder="D:\ACNH_Studio" disabled={opening}/><button type="submit" className="primary" disabled={opening||!root.trim()}>{opening?"校验中…":"打开资源库"}</button></div></form>
@@ -305,7 +305,8 @@ async function runSmoke(){
     const coverage=summary.thumbnail_coverage!;
     check(coverage.items.total===11178&&coverage.npcs.total===489,"thumbnail coverage totals");
     check(coverage.items.clothing_ftr_static_family===606&&coverage.items.photo_body0_static_preview===479&&coverage.items.unique_name_static_candidate>0,"static thumbnail coverage");
-    check(coverage.items.mapped===10956&&coverage.items.missing===222&&coverage.items.derived_blender_npc_outfit_preview===165&&coverage.items.remake_zero_static_preview===43,"remake-zero thumbnail partition");
+    const general=coverage.items.derived_blender_model_preview??0;
+    check((general===0||general===113)&&coverage.items.mapped===10956+general&&coverage.items.missing===222-general&&coverage.items.derived_blender_npc_outfit_preview===165&&coverage.items.remake_zero_static_preview===43,"remake-zero thumbnail partition");
     check(coverage.items.mapped+coverage.items.missing===11178&&coverage.npcs.mapped+coverage.npcs.missing===489,"thumbnail coverage partition");
     const range=windowRange(11178,4,194,100000,500);
     check(range.end-range.first<=40&&range.first>0,"virtual window bounds");
@@ -343,7 +344,7 @@ async function runSmoke(){
       const image=new Image();image.src=src;await image.decode();
       check(image.naturalWidth===1024&&image.naturalHeight===1024,"WebView PNG decode");
     }
-    const fixture=await invoke<{photo_id:number;unique_id:number;ambiguous_id:number;remake_id:number;outfit_id:number;outfit_models?:import("./outfitViewerAudit.mjs").OutfitAuditRecord[];npc_photos?:Row[]}|null>("smoke_preview_fixture");
+    const fixture=await invoke<{photo_id:number;unique_id:number;ambiguous_id:number;remake_id:number;outfit_id:number;outfit_models?:import("./outfitViewerAudit.mjs").OutfitAuditRecord[];npc_photos?:Row[];general_models?:(import("./outfitViewerAudit.mjs").OutfitAuditRecord&{scope:string;path:string;sha256:string;model_path:string})[]}|null>("smoke_preview_fixture");
     check(!!fixture,"missing independent static preview smoke fixture");
     const photo=await invoke<Row[]>("catalog_static_preview",{itemId:fixture!.photo_id});
     const unique=await invoke<Row[]>("catalog_static_preview",{itemId:fixture!.unique_id});
@@ -478,6 +479,42 @@ async function runSmoke(){
         fullAudit="; FULL_OUTFIT_WEBGL "+JSON.stringify(result);
       }finally{controller.abort();auditHost.remove();}
     }
+    let generalAudit="";
+    if(fixture!.general_models){
+      const models=fixture!.general_models;
+      check(models.length===119&&general===113&&coverage.items.mapped===11069&&coverage.items.missing===109,"required general model coverage");
+      const host=document.createElement("div");
+      host.style.cssText="position:fixed;top:0;left:0;width:128px;height:128px;z-index:104";
+      document.body.appendChild(host);
+      const controller=new AbortController();
+      try{
+        let gaps=0,samples=0;
+        for(const r of models){
+          const info=await invoke<Row|null>("catalog_model_info",{itemId:r.item_id});
+          check(!!info&&info!.sha256===r.source_glb_sha256&&info!.path===r.model_path&&info!.geometry_kind==="verified_textured_archive","general model metadata");
+          check(await invoke<Row|null>("catalog_outfit_model_info",{itemId:r.item_id})===null,"legacy outfit scope");
+          const previews=await invoke<Row[]>("catalog_static_preview",{itemId:r.item_id});
+          check(previews.some(v=>v.kind==="derived_blender_model_preview"&&v.path===r.path&&v.sha256===r.sha256&&v.runtime_verified===0),"general static preview");
+          const src=await invoke<string>("catalog_image",{path:r.path});
+          const raw=Uint8Array.from(atob(src.split(",")[1]),ch=>ch.charCodeAt(0));
+          const digest=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",raw))).map(v=>v.toString(16).padStart(2,"0")).join("");
+          check(digest===r.sha256,"general PNG IPC digest");
+          const img=new Image();img.src=src;await img.decode();
+          check(img.naturalWidth===256&&img.naturalHeight===256,"general PNG WebView decode");
+          const page=await invoke<Page>("catalog_browser_page",{route:"/v1/items",query:{q:String(r.item_id),limit:50}});
+          const thumb=object(page.items.find(v=>v.item_id===r.item_id)?.thumbnail);
+          if(r.scope==="remaining_gap"){
+            check(thumb.evidence==="derived_blender_model_preview"&&thumb.path===r.path&&thumb.sha256===r.sha256,"new gap grid association");gaps++;
+          }else{
+            check(r.scope==="furniture_pilot"&&typeof thumb.path==="string"&&thumb.evidence!=="derived_blender_model_preview","furniture original thumbnail preserved");samples++;
+          }
+        }
+        const mod=await import("./outfitViewerAudit.mjs");
+        const result=await mod.auditOutfitModels(host,models,id=>invoke<ArrayBuffer>("catalog_model_bytes",{itemId:id}),controller.signal,"general");
+        check(result.passed===119&&result.general===119&&gaps===113&&samples===6,"full general model partition");
+        generalAudit="; GENERAL_MODEL_WEBGL "+JSON.stringify({...result,new_thumbnails:gaps,existing_thumbnails_preserved:samples,png_decoded:119});
+      }finally{controller.abort();host.remove();}
+    }
     let npcAudit="";
     if(fixture!.npc_photos){
       const expected=fixture!.npc_photos;
@@ -532,7 +569,7 @@ async function runSmoke(){
     check(recipe.total===924&&recipe.items.length===1,"recipe query");
     let rejected=false;try{await invoke<string>("catalog_image",{path:"assets/images/../../README.md"});}catch{rejected=true;}
     check(rejected,"invalid path must be rejected");
-    await invoke("smoke_finish",{passed:true,message:"React mounted; actual virtual first/last item and bounded DOM; coverage "+JSON.stringify(coverage)+"; item/NPC/recipe IPC, grid provenance, coalesced cache, two derived PNG decodes, static photo selector and unique PNG WebView decode, ambiguity excluded from unique API, dual family selector and both original PNG decodes, FtrIcon/photo/unique/remake-zero/outfit grid decode and provenance, binary GLB SHA256 readback, actual textured WebGL2 pixels and viewer disposal, traversal rejected"+fullAudit+npcAudit});
+    await invoke("smoke_finish",{passed:true,message:"React mounted; actual virtual first/last item and bounded DOM; coverage "+JSON.stringify(coverage)+"; item/NPC/recipe IPC, grid provenance, coalesced cache, two derived PNG decodes, static photo selector and unique PNG WebView decode, ambiguity excluded from unique API, dual family selector and both original PNG decodes, FtrIcon/photo/unique/remake-zero/outfit grid decode and provenance, binary GLB SHA256 readback, actual textured WebGL2 pixels and viewer disposal, traversal rejected"+fullAudit+generalAudit+npcAudit});
   }catch(e){await invoke("smoke_finish",{passed:false,message:String(e)});}
 }
 createRoot(document.getElementById("root")!).render(<App/>);

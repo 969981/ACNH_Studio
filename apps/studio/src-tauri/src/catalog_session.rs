@@ -1,5 +1,6 @@
 use acnh_catalog_core::{Catalog,HybridSearch,Query,Result};
 use crate::npc_photos::NpcPhotos;
+use crate::model_media::ModelMedia;
 use base64::{engine::general_purpose::STANDARD,Engine};
 use serde_json::Value;
 use sha2::{Sha256,Digest};
@@ -14,7 +15,7 @@ const OUTFIT_MEDIA_V2:&str="derived/studio/3.0.3/npc-outfit-media-v2";
 const OUTFIT_V2_SHA:&str="978c78fc296a24cf6e19776829396a8d8f666ccfaa3e1d2d2f425c929a4053e8";
 const OUTFIT_MANIFEST_SHA:&str="38e755566e6518cac0dc4c0493925f2fc4f67bb030d5fb8cb9f9fed4b7a81a9d";
 
-pub struct Session {npc_photos:NpcPhotos,root:PathBuf,catalog:Catalog,item_thumbs:HashMap<i64,Value>,npc_thumbs:HashMap<String,Value>,clothing_pairs:HashMap<i64,Vec<Value>>,static_previews:HashMap<i64,Vec<Value>>,outfit_digests:HashMap<String,String>,outfit_models:HashMap<i64,Value>,search:Mutex<Option<HybridSearch>>,search_status:AtomicU8,search_report:Mutex<Value>}
+pub struct Session {model_media:ModelMedia,npc_photos:NpcPhotos,root:PathBuf,catalog:Catalog,item_thumbs:HashMap<i64,Value>,npc_thumbs:HashMap<String,Value>,clothing_pairs:HashMap<i64,Vec<Value>>,static_previews:HashMap<i64,Vec<Value>>,outfit_digests:HashMap<String,String>,outfit_models:HashMap<i64,Value>,search:Mutex<Option<HybridSearch>>,search_status:AtomicU8,search_report:Mutex<Value>}
 fn sha_file(path:&Path)->Result<String>{
     let mut r=BufReader::new(File::open(path)?);
     let mut h=Sha256::new();let mut buf=[0u8;65536];
@@ -124,8 +125,18 @@ impl Session {
             let id=row["res_name"].as_str().ok_or("invalid thumbnail NPC ID")?.to_owned();
             if npc_thumbs.insert(id,row).is_some(){return Err("duplicate NPC thumbnail".into());}
         }
+        let model_media=ModelMedia::open(&root)?;
+        if !model_media.models.is_empty(){
+            for (&id,preview) in &model_media.previews{
+                if outfit_models.contains_key(&id){return Err("model media overlaps outfit model".into());}
+                if preview["scope"]=="remaining_gap"{
+                    if item_thumbs.insert(id,preview.clone()).is_some(){return Err("new model preview overlaps existing thumbnail".into());}
+                }else if !item_thumbs.contains_key(&id){return Err("furniture sample lacks existing thumbnail".into());}
+                static_previews.entry(id).or_default().push(preview.clone());
+            }
+        }
         let npc_photos=NpcPhotos::open(&root)?;
-        Ok(Self{npc_photos,root,catalog,item_thumbs,npc_thumbs,clothing_pairs,static_previews,outfit_digests,outfit_models,search:Mutex::new(None),search_status:AtomicU8::new(0),search_report:Mutex::new(Value::Null)})
+        Ok(Self{model_media,npc_photos,root,catalog,item_thumbs,npc_thumbs,clothing_pairs,static_previews,outfit_digests,outfit_models,search:Mutex::new(None),search_status:AtomicU8::new(0),search_report:Mutex::new(Value::Null)})
     }
     /// Run from a blocking worker. Do not hold the search mutex while building.
     pub fn initialize_search(&self,cache:&Path){
@@ -167,7 +178,7 @@ impl Session {
         let count=self.catalog.query("/v1/catalog",&Query::default())?;
         let items=count["counts"]["item_metadata"].as_u64().ok_or("item total")?;
         let npcs=count["counts"]["npc_npc_identity"].as_u64().ok_or("NPC total")?;
-        let mut native=0u64;let mut derived=0u64;let mut candidate=0u64;let mut clothing=0u64;let mut photo=0u64;let mut unique=0u64;let mut remake=0u64;let mut outfit=0u64;
+        let mut native=0u64;let mut derived=0u64;let mut candidate=0u64;let mut clothing=0u64;let mut photo=0u64;let mut unique=0u64;let mut remake=0u64;let mut outfit=0u64;let mut model=0u64;
         for v in self.item_thumbs.values(){
             match v["evidence"].as_str(){
                 Some("native_layout")=>native+=1,
@@ -178,15 +189,17 @@ impl Session {
                 Some("unique_name_static_candidate")=>unique+=1,
                 Some("remake_zero_static_preview")=>remake+=1,
                 Some("derived_blender_npc_outfit_preview")=>outfit+=1,
+                Some("derived_blender_model_preview")=>model+=1,
                 _=>return Err("unexpected thumbnail evidence".into())
             }
         }
-        let mapped=native+derived+candidate+clothing+photo+unique+remake+outfit;
+        let mapped=native+derived+candidate+clothing+photo+unique+remake+outfit+model;
         let npc_mapped=self.npc_thumbs.len() as u64;
         if mapped>items||npc_mapped>npcs||self.npc_thumbs.values().any(|v|v["evidence"]!="npc_exact"){return Err("invalid thumbnail coverage".into());}
         Ok(serde_json::json!({"items":{"total":items,"mapped":mapped,"missing":items-mapped,
-            "native_layout":native,"derived_blender_preview":derived,"exact_stem_candidate_not_native_binding":candidate,"clothing_ftr_static_family":clothing,"photo_body0_static_preview":photo,"unique_name_static_candidate":unique,"remake_zero_static_preview":remake,"derived_blender_npc_outfit_preview":outfit},
-            "npcs":{"total":npcs,"mapped":npc_mapped,"missing":npcs-npc_mapped,"npc_exact":npc_mapped},
+            "native_layout":native,"derived_blender_preview":derived,"exact_stem_candidate_not_native_binding":candidate,"clothing_ftr_static_family":clothing,"photo_body0_static_preview":photo,"unique_name_static_candidate":unique,"remake_zero_static_preview":remake,"derived_blender_npc_outfit_preview":outfit,"derived_blender_model_preview":model},
+            "models":{"outfit":self.outfit_models.len(),"general":self.model_media.models.len(),"total":self.outfit_models.len()+self.model_media.models.len()},
+            "npcs":{"total":npcs,"mapped":npc_mapped,"missing":npcs-npc_mapped,"npc_exact":npc_mapped,"original_photo_res_names":self.npc_photos.by_npc.len(),"original_photo_source_rows":self.npc_photos.by_npc.values().map(|v|v.len()).sum::<usize>()},
             "scope":"catalog association coverage only; not all local file bytes verified"}))
     }
     pub fn browser_page(&self,route:&str,q:&Query)->Result<Value>{
@@ -237,8 +250,19 @@ impl Session {
         if item_id<0{return Err("invalid item ID".into());}
         Ok(self.outfit_models.get(&item_id).cloned())
     }
+    pub fn model_info(&self,item_id:i64)->Result<Option<Value>>{
+        if item_id<0{return Err("invalid item ID".into());}
+        Ok(self.outfit_models.get(&item_id).or_else(||self.model_media.models.get(&item_id)).cloned())
+    }
+    pub fn model_bytes(&self,item_id:i64)->Result<Vec<u8>>{
+        let row=self.outfit_models.get(&item_id).or_else(||self.model_media.models.get(&item_id)).ok_or("no verified model for item")?;
+        self.read_model(row)
+    }
     pub fn outfit_model_bytes(&self,item_id:i64)->Result<Vec<u8>>{
-        let row=self.outfit_models.get(&item_id).ok_or("no verified model for item")?;
+        let row=self.outfit_models.get(&item_id).ok_or("no verified outfit model for item")?;
+        self.read_model(row)
+    }
+    fn read_model(&self,row:&Value)->Result<Vec<u8>>{
         let path=row["path"].as_str().ok_or("model path")?;
         let local=within(&self.root,&self.root.join(path))?;
         let mut data=Vec::new();File::open(local)?.take(64*1024*1024+1).read_to_end(&mut data)?;
@@ -259,7 +283,7 @@ impl Session {
         Ok(self.clothing_pairs.get(&item_id).cloned().unwrap_or_default())
     }
     fn verified_image_digest(&self,path:&str)->Result<String>{
-        if let Some(d)=self.outfit_digests.get(path).or_else(||self.npc_photos.digests.get(path)){Ok(d.clone())}else{self.catalog.verified_image_digest(path)}
+        if let Some(d)=self.outfit_digests.get(path).or_else(||self.npc_photos.digests.get(path)).or_else(||self.model_media.digests.get(path)){Ok(d.clone())}else{self.catalog.verified_image_digest(path)}
     }
     pub fn image(&self,path:&str)->Result<String>{
         if !safe_image_path(path){return Err("invalid image path".into());}
@@ -319,6 +343,12 @@ mod tests {
         }
         assert!(s.browser_page("/v1/catalog",&Query::default()).is_err());
         let coverage=s.thumbnail_coverage().unwrap();
+        let model_gaps=if s.model_media.models.is_empty(){0}else{113};
+        if std::env::var("ACNH_REQUIRE_GENERAL_MODELS").as_deref()==Ok("1"){assert_eq!(s.model_media.models.len(),119);assert_eq!(coverage["models"]["total"],284);}
+        for path in s.model_media.digests.keys(){assert!(s.image(path).is_ok());}
+        assert_eq!(coverage["items"]["derived_blender_model_preview"],model_gaps);
+        for (&id,row) in &s.model_media.models{assert_eq!(s.model_info(id).unwrap().as_ref(),Some(row));assert!(s.model_bytes(id).is_ok());assert!(s.outfit_model_info(id).unwrap().is_none());}
+        assert!(s.model_info(-1).is_err());assert!(s.model_bytes(-1).is_err());
         assert_eq!(coverage["items"]["mapped"],s.item_thumbs.len() as u64);
         assert_eq!(coverage["npcs"]["mapped"],s.npc_thumbs.len() as u64);
         let (baseline,_)=s.catalog.browser_thumbnails().unwrap();
@@ -336,18 +366,21 @@ mod tests {
         assert!(outfits==0||outfits==128||outfits==165);
         if std::env::var("ACNH_REQUIRE_OUTFIT_PREVIEWS").as_deref()==Ok("1"){assert_eq!(outfits,165);}
         assert_eq!(coverage["items"]["derived_blender_npc_outfit_preview"],outfits);
-        assert_eq!(coverage["items"]["mapped"],9772+new_photos+new_unique+43+outfits);
-        assert_eq!(coverage["items"]["missing"],1406-new_photos-new_unique-43-outfits);
+        assert_eq!(coverage["items"]["mapped"],9772+new_photos+new_unique+43+outfits+model_gaps);
+        assert_eq!(coverage["items"]["missing"],1406-new_photos-new_unique-43-outfits-model_gaps);
         assert_eq!(coverage["items"]["remake_zero_static_preview"],43);
-        assert_eq!(coverage["items"]["mapped"],10791+outfits);
-        assert_eq!(coverage["items"]["missing"],387-outfits);
-        assert_eq!(s.static_previews.values().map(Vec::len).sum::<usize>(),4372+outfits);
+        assert_eq!(coverage["items"]["mapped"],10791+outfits+model_gaps);
+        assert_eq!(coverage["items"]["missing"],387-outfits-model_gaps);
+        assert_eq!(s.static_previews.values().map(Vec::len).sum::<usize>(),4372+outfits+s.model_media.previews.len());
         for (id,rows) in &s.static_previews{
             if prior.contains(id){continue;}
+            // Furniture pilot previews must never displace an existing thumbnail.
+            if s.model_media.previews.get(id).is_some_and(|v|v["scope"]=="furniture_pilot"){assert_ne!(s.item_thumbs[id]["evidence"],"derived_blender_model_preview");continue;}
             let expected=rows.iter().find(|r|r["kind"]=="photo_static_preview"&&r["body_index"]==0)
                 .or_else(||rows.iter().find(|r|r["kind"]=="unique_name_candidate"))
                 .or_else(||rows.iter().find(|r|r["kind"]=="remake_zero_static_preview"))
-                .or_else(||rows.iter().find(|r|r["kind"]=="derived_blender_npc_outfit_preview")).unwrap();
+                .or_else(||rows.iter().find(|r|r["kind"]=="derived_blender_npc_outfit_preview"))
+                .or_else(||rows.iter().find(|r|r["kind"]=="derived_blender_model_preview")).unwrap();
             let thumb=&s.item_thumbs[id];
             assert_eq!(thumb["path"],expected["path"]);
             assert_eq!(thumb["sha256"],expected["sha256"]);
@@ -378,7 +411,7 @@ mod tests {
         assert_eq!(s.clothing_textures(148).unwrap(),s.catalog.clothing_texture_pairs(Some(148)).unwrap());
         for row in s.catalog.remake_zero_previews(None).unwrap(){
             let id=row["item_id"].as_i64().unwrap();
-            assert_eq!(s.static_preview(id).unwrap(),vec![row.clone()]);
+            assert_eq!(s.static_preview(id).unwrap().iter().filter(|r|r["kind"]=="remake_zero_static_preview").cloned().collect::<Vec<_>>(),vec![row.clone()]);
             assert_eq!(s.item_thumbs[&id]["evidence"],"remake_zero_static_preview");
             assert_eq!(s.item_thumbs[&id]["sha256"],row["sha256"]);
         }

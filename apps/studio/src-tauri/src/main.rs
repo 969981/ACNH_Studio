@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions),windows_subsystem="windows")]
 mod catalog_session;
 mod npc_photos;
+mod model_media;
 use acnh_catalog_core::Query;
 use catalog_session::Session;
 use serde_json::Value;
@@ -67,6 +68,16 @@ async fn catalog_outfit_model_bytes(state:State<'_,StudioState>,item_id:i64)->Co
     let session=current(&state)?;
     tauri::async_runtime::spawn_blocking(move||session.outfit_model_bytes(item_id).map(tauri::ipc::Response::new).map_err(err)).await.map_err(err)?
 }
+#[tauri::command]
+async fn catalog_model_info(state:State<'_,StudioState>,item_id:i64)->CommandResult<Option<Value>>{
+    let session=current(&state)?;
+    tauri::async_runtime::spawn_blocking(move||session.model_info(item_id).map_err(err)).await.map_err(err)?
+}
+#[tauri::command]
+async fn catalog_model_bytes(state:State<'_,StudioState>,item_id:i64)->CommandResult<tauri::ipc::Response>{
+    let session=current(&state)?;
+    tauri::async_runtime::spawn_blocking(move||session.model_bytes(item_id).map(tauri::ipc::Response::new).map_err(err)).await.map_err(err)?
+}
 // Only debug builds may opt into the CI WebView self-test.
 #[tauri::command]
 fn smoke_root()->Option<String>{
@@ -88,6 +99,6 @@ fn smoke_finish(app:AppHandle,passed:bool,message:String)->CommandResult<()>{
 }
 fn main(){
     tauri::Builder::default().manage(StudioState::default())
-        .invoke_handler(tauri::generate_handler![catalog_open,catalog_search_status,catalog_query,catalog_browser_page,catalog_static_preview,catalog_clothing_textures,catalog_image,catalog_outfit_model_info,catalog_outfit_model_bytes,smoke_root,smoke_preview_fixture,smoke_finish])
+        .invoke_handler(tauri::generate_handler![catalog_open,catalog_search_status,catalog_query,catalog_browser_page,catalog_static_preview,catalog_clothing_textures,catalog_image,catalog_outfit_model_info,catalog_outfit_model_bytes,catalog_model_info,catalog_model_bytes,smoke_root,smoke_preview_fixture,smoke_finish])
         .run(tauri::generate_context!()).expect("ACNH Studio failed to start");
 }
