@@ -9,11 +9,12 @@ from build_static_preview_evidence import BASELINE,require
 from audit_npc_outfit_model_inventory import UPSTREAM
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument("--packed",type=Path,required=True);p.add_argument("--shards",type=Path,required=True);p.add_argument("--output",type=Path,required=True);a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument("--packed",type=Path,required=True);p.add_argument("--shards",type=Path,required=True);p.add_argument("--output",type=Path,required=True);p.add_argument("--scope",choices=["independent","form"],default="independent");a=p.parse_args()
     packed=json.loads((a.packed/"manifest.json").read_text("utf-8"));require(packed["source_sha256"]==BASELINE and packed["upstream_commit"]==UPSTREAM,"source identity")
-    expected={r["item_id"]:r["packed"]["sha256"] for r in packed["records"]};require(len(expected)==128,"packed scope")
+    expected={r["item_id"]:r["packed"]["sha256"] for r in packed["records"]};require(len(expected)==(128 if a.scope=="independent" else 37),"packed scope")
+    if a.scope=="form":require(packed["schema"]=="acnh-npc-outfit-form-composite-v1" and not packed["errors"] and packed["summary"]["packed_images"]==139,"form proof")
     seen=set();rows=[];versions=set();a.output.mkdir(parents=True,exist_ok=True)
-    manifests=sorted(a.shards.rglob("render-manifest.json"));require(len(manifests)==4,"four shards required")
+    manifests=sorted(a.shards.rglob("render-manifest.json"));require(len(manifests)==(4 if a.scope=="independent" else 2),"render shard count")
     for path in manifests:
         m=json.loads(path.read_text("utf-8"));require(not m["errors"] and m["source_sha256"]==BASELINE and m["upstream_commit"]==UPSTREAM,"shard status")
         versions.add(m["blender_version"])
