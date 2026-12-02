@@ -1,0 +1,73 @@
+name: Studio structure internal variants and complete snow scan
+on:
+  pull_request:
+    paths:
+      - 'Scripts/audit_studio_structure_resources.py'
+      - 'Scripts/audit_studio_structure_internal_variants.py'
+      - '.github/workflows/studio-structure-internal-variants.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: Scripts
+      - uses: actions/checkout@v4
+        with:
+          repository: 969981/ACNH_Resources
+          ref: 8070bdffdaf57066e76b022e2f0b18d8220510f5
+          path: upstream
+          filter: blob:none
+          sparse-checkout: Scripts
+          lfs: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r Scripts/requirements-media.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: studio-remaining-gap-inventory
+          run-id: 46837600168
+          github-token: ${{ github.token }}
+          path: audit/gaps
+      - uses: actions/download-artifact@v4
+        with:
+          name: studio-model-geometry-pilot
+          run-id: 46805921008
+          github-token: ${{ github.token }}
+          path: audit/geometry
+      - uses: actions/download-artifact@v4
+        with:
+          name: studio-structure-resource-inventory
+          run-id: 46843326462
+          github-token: ${{ github.token }}
+          path: audit/previous
+      - name: Inspect original structure archive and converted geometry evidence
+        run: python Scripts/audit_studio_structure_internal_variants.py --upstream upstream --gaps audit/gaps/remaining-gaps.json --structure audit/previous/structure-resources.json --geometry audit/geometry --output result/internal-variants.json
+      - name: Inspect all 820 pinned seasonal archive candidates
+        run: python Scripts/audit_studio_structure_resources.py --upstream upstream --gaps audit/gaps/remaining-gaps.json --output result/complete-structure-resources.json --complete-snow-scan
+      - name: Require complete candidate accounting
+        run: |
+          python - <<'PY'
+          import json
+          m=json.load(open("result/complete-structure-resources.json"))
+          s=m["summary"]
+          assert s["snow_archive_candidates"]==820
+          assert s["snow_archives_attempted"]==820
+          assert s["snow_unscanned"]==0
+          assert s["snow_archives_scanned"]+s["snow_archive_errors"]==820
+          assert len(m["snow_scanned_archives"])==s["snow_archives_scanned"]
+          assert len({r["path"] for r in m["snow_scanned_archives"]})==s["snow_archives_scanned"]
+          print("STUDIO_COMPLETE_SNOW_ACCOUNTING",s)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: studio-structure-internal-variants
+          path: result/
+          if-no-files-found: error
