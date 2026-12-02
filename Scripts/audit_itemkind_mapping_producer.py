@@ -539,6 +539,67 @@ def main():
     (a.out.parent/"kind-japanese-hash-records.u32le").write_bytes(native_hash_blob)
     (a.out.parent/"kind-japanese-hash-sorted.u32le").write_bytes(b"".join(struct.pack("<II",*r) for r in sorted_records))
 
+    # English registry: original CRC32B, STP, pointer publication, sort.
+    # Run the whole lookup function on the already initialized registry,
+    # with a null fallback string argument as in the original BCSV caller.
+    from unicorn.arm64_const import UC_ARM64_REG_X0,UC_ARM64_REG_X1,UC_ARM64_REG_X22,UC_ARM64_REG_X24,UC_ARM64_REG_X27,UC_ARM64_REG_X30
+    map_code(0x01a88150,0x01a88698)
+    en_page=0x05311000
+    emu.mem_map(en_page,4096)
+    en_records=mem+0x44000;en_ptrs=mem+0x45000
+    en_header=en_page+0x9c0
+    emu.mem_write(en_header,struct.pack("<IIQ",0,kcount,en_ptrs))
+    emu.mem_write(en_records,b"\xa5"*(kcount*8))
+    emu.mem_write(en_ptrs,b"\0"*(kcount*8))
+    for rec in english_names:
+        idx=rec["index"];name=rec["name"].encode()
+        emu.mem_write(name_mem,name+b"\0")
+        emu.reg_write(UC_ARM64_REG_X22,name_mem)
+        emu.reg_write(UC_ARM64_REG_X24,en_records)
+        emu.reg_write(UC_ARM64_REG_X27,idx)
+        emu.reg_write(UC_ARM64_REG_X28,en_header)
+        emu.emu_start(0x01a882b0,0x01a88304,count=2048)
+        assert emu.reg_read(UC_ARM64_REG_PC)==0x01a88304
+        actual=struct.unpack("<II",bytes(emu.mem_read(en_records+8*idx,8)))
+        assert actual==(int(rec["crc32"],16),idx)
+        assert struct.unpack("<Q",bytes(emu.mem_read(en_ptrs+8*idx,8)))[0]==en_records+8*idx
+    assert struct.unpack("<I",bytes(emu.mem_read(en_header,4)))[0]==kcount
+    en_blob=bytes(emu.mem_read(en_records,kcount*8))
+    emu.reg_write(UC_ARM64_REG_X9,kcount)
+    emu.emu_start(0x01a883c0,0x01a8833c,count=2000000)
+    assert emu.reg_read(UC_ARM64_REG_PC)==0x01a8833c
+    en_sorted_ptrs=struct.unpack("<"+"Q"*kcount,bytes(emu.mem_read(en_ptrs,kcount*8)))
+    en_sorted=[struct.unpack("<II",bytes(emu.mem_read(p,8))) for p in en_sorted_ptrs]
+    assert en_sorted==sorted(struct.iter_unpack("<II",en_blob))
+    assert len(set(en_sorted_ptrs))==kcount
+    # Guard bytes model an initialized registry, not a native init call.
+    for off in (0xfb8,0xfc0,0x9bc):emu.mem_write(en_page+off,b"\x01")
+    lookup_sp=mem+0x80000;lookup_stop=mem+0x90000
+    def english_lookup(h):
+        emu.reg_write(UC_ARM64_REG_X0,h)
+        emu.reg_write(UC_ARM64_REG_X1,0)
+        emu.reg_write(UC_ARM64_REG_SP,lookup_sp)
+        emu.reg_write(UC_ARM64_REG_X30,lookup_stop)
+        emu.emu_start(0x01a88150,lookup_stop,count=2048)
+        assert emu.reg_read(UC_ARM64_REG_PC)==lookup_stop,(hex(h),hex(emu.reg_read(UC_ARM64_REG_PC)))
+        assert emu.reg_read(UC_ARM64_REG_SP)==lookup_sp
+        return emu.reg_read(UC_ARM64_REG_X0)&0xffffffff
+    for h,idx in struct.iter_unpack("<II",en_blob):
+        emu.mem_write(en_page+0x9b0,b"\0")
+        assert english_lookup(h)==idx,(hex(h),idx,"cold")
+        assert english_lookup(h)==idx,(hex(h),idx,"warm")
+    misses=[h for h in (0,1,0xffffffff) if h not in hashes]
+    for h in misses:assert english_lookup(h)==0xffffffff,(h,"missing")
+    registry_proof["english_native_publication_cases"]=kcount
+    registry_proof["english_native_sort_records"]=kcount
+    registry_proof["english_full_lookup_cases"]=kcount*2
+    registry_proof["english_negative_cases"]=len(misses)
+    registry_proof["english_record_sha256"]=sha(en_blob)
+    (a.out.parent/"kind-english-hash-records.u32le").write_bytes(en_blob)
+    (a.out.parent/"kind-english-hash-sorted.u32le").write_bytes(b"".join(struct.pack("<II",*r) for r in en_sorted))
+    print("REMAKE_MAPPING_ENGLISH_SORT_LOOKUP",json.dumps({"publication":kcount,"sort_records":kcount,
+        "cold_lookup":kcount,"warm_lookup":kcount,"negative":len(misses),"record_sha256":sha(en_blob),
+        "initialized_registry_fixture":True}),flush=True)
     bcsv_addr=0x71000000
     emu.mem_map(bcsv_addr,(len(ib)+4095)&~4095)
     emu.mem_write(bcsv_addr,ib)
@@ -580,7 +641,43 @@ def main():
     assert photo_count==479
     assert bytes(emu.mem_read(array-8,8))==bytes(emu.mem_read(array+2*icount,8))==b"\xa5"*8
     assert bytes(emu.mem_read(bcsv_addr,len(ib)))==ib
-    mapping_execution={"rows":icount,"photo_rows":photo_count,"registry_records":kcount,
+    # Execute the actual BCSV descriptor path and its original BL to
+    # the English lookup helper, then publish the original row index.
+    # Pre-initialize descriptor-cache storage to avoid external memset;
+    # the first descriptor scan must recover the field offset itself.
+    map_code(0x01a74000,0x01a7461c)
+    descriptor_cache=mem+0x50000
+    emu.mem_write(descriptor_cache,b"\xff"*0x1ac)
+    put64(got_page+0xe90,descriptor_cache)
+    descriptor_flag=mem+0x18000
+    emu.mem_write(descriptor_flag,b"\x01")
+    emu.mem_write(array-8,b"\xa5"*8+b"\0"*(2*icount)+b"\xa5"*8)
+    emu.mem_write(en_page+0x9b0,b"\0")
+    emu.ctl_flush_tb()
+    for idx in range(icount):
+        row=bcsv_addr+ifirst+idx*istride
+        emu.reg_write(UC_ARM64_REG_SP,sp)
+        emu.reg_write(UC_ARM64_REG_X29,frame)
+        emu.reg_write(UC_ARM64_REG_X14,row)
+        emu.reg_write(UC_ARM64_REG_X13,descriptor_flag)
+        emu.reg_write(UC_ARM64_REG_X8,struct.unpack("<I",bytes(emu.mem_read(row,4)))[0])
+        put64(sp+8,row)
+        emu.emu_start(0x01a74000,0x01a7461c,count=4096)
+        assert emu.reg_read(UC_ARM64_REG_PC)==0x01a7461c,(idx,hex(emu.reg_read(UC_ARM64_REG_PC)))
+        actual=struct.unpack("<H",bytes(emu.mem_read(array+idx*2,2)))[0]
+        assert actual==expected_indices[idx],(idx,actual,expected_indices[idx])
+    linked_bytes=bytes(emu.mem_read(array,icount*2))
+    assert linked_bytes==result_bytes
+    assert struct.unpack("<I",bytes(emu.mem_read(descriptor_cache+0x6c,4)))[0]==ifields[0x5270eb75]
+    assert bytes(emu.mem_read(array-8,8))==bytes(emu.mem_read(array+2*icount,8))==b"\xa5"*8
+    assert bytes(emu.mem_read(bcsv_addr,len(ib)))==ib
+    linked_proof={"rows":icount,"native_descriptor_cache_offset":ifields[0x5270eb75],
+        "native_english_lookup_called":True,"output_sha256":sha(linked_bytes),
+        "previous_mapping_bytes_equal":True,"native_registry_records":kcount,
+        "synthetic_initialized_registry_and_allocation":True,"promotion_authorized":False}
+    print("REMAKE_MAPPING_LINKED_ALL_ROWS",json.dumps(linked_proof),flush=True)
+    (a.out.parent/"mapping-indices-native-english.u16le").write_bytes(linked_bytes)
+    mapping_execution={"linked_native_english_mapping":linked_proof,"rows":icount,"photo_rows":photo_count,"registry_records":kcount,
         "unknown_crc_rows":unknown,"all_output_indices_equal":True,
         "output_sha256":sha(result_bytes),"original_bcsv_bytes_unchanged":True,
         "array_guards_unchanged":True,"synthetic_crc_registry":True,
@@ -592,7 +689,7 @@ def main():
         "original_instructions":True,"synthetic_query_registry":True,
         "full_loader_verified":False,"promotion_authorized":False}
     print("REMAKE_MAPPING_PRODUCER_EMULATION",json.dumps(execution_proof))
-    report={"schema":"acnh-itemkind-mapping-producer-candidates-v9","elf_sha256":ELF_SHA,
+    report={"schema":"acnh-itemkind-mapping-producer-candidates-v10","elf_sha256":ELF_SHA,
         "nso_sha256":NSO_SHA,"reader_anchor":fmt(anchor),"got":fmt(got),
         "relocation":relocation,"relocated_target":fmt(target) if isinstance(target,int) else None,
         "relocation_aliases":aliases,"adjacent_references":refs,"consumer_classification":classification,"page_origin_classification":page_proof,"lifecycle_proof":lifecycle_proof,"hash_source_proof":source_proof,"producer_execution_proof":execution_proof,
