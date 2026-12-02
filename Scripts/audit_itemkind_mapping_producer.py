@@ -314,7 +314,7 @@ def main():
         "registry_ordering":(0x01a74340,0x01a74520),
         "registry_external_entry_a":(0x01a82a40,0x01a82a88),
         "registry_external_entry_b":(0x01a836c0,0x01a83710),
-        "lookup_helper_entry":(0x01a88150,0x01a88280)}
+        "lookup_helper_entry":(0x01a88150,0x01a886d0)}
     source_windows={k:window(lo-BASE,hi-BASE) for k,(lo,hi) in upstream_windows.items()}
     w25_writes=[];stack_writes=[];registry_stores=[];field_reads=[]
     for label in ("kind_field_descriptor","registry_preparation","registry_ordering"):
@@ -447,7 +447,37 @@ def main():
         bcsv_name=kb[off:kfirst+(idx+1)*kstride].split(b"\0",1)[0]
         if name!=bcsv_name:name_differences.append({"index":idx,"static":name.decode(),"bcsv":bcsv_name.decode()})
         static_names.append((idx,ptr,name))
-    assert not name_differences,name_differences
+    # The first native registry is Japanese, not the BCSV English keys.
+    assert len(static_names)==189 and static_names[116][2]=="ブロマイド".encode()
+    assert len(name_differences)==189
+    aw,lw=struct.unpack("<II",raw(0x01a8822c-BASE,8))
+    helper_got=adrp_target(aw,0x01a8822c-BASE)+((lw>>10)&4095)*8
+    assert helper_got==0x04ab8f90
+    helper_rel=rel[helper_got]
+    assert helper_rel.get("symbol")==0 and helper_rel.get("type") in ("RELR",1027)
+    english_table=helper_rel["addend"]+0x830
+    english_names=[];english_differences=[]
+    for idx in range(kcount):
+        r=rel[english_table+8*idx]
+        assert r.get("symbol")==0 and r.get("type") in ("RELR",1027)
+        ptr=r["addend"]
+        name=bytearray()
+        for off in range(256):
+            c=raw(ptr+off,1)
+            if c==b"\0":break
+            name.extend(c)
+        else:raise AssertionError(("unterminated helper name",idx,fmt(ptr)))
+        name=bytes(name)
+        off=kfirst+idx*kstride+kfields[0x87bf00e8]
+        expected=kb[off:kfirst+(idx+1)*kstride].split(b"\0",1)[0]
+        if name!=expected:english_differences.append({"index":idx,"helper":name.decode(),"bcsv":expected.decode()})
+        english_names.append({"index":idx,"source_pointer":fmt(ptr),"name":name.decode(),"crc32":f"{zlib.crc32(name):08X}"})
+    print("REMAKE_MAPPING_NAMESPACE_PROOF",json.dumps({"japanese_count":len(static_names),
+        "japanese_english_differences":len(name_differences),"helper_got":fmt(helper_got),
+        "helper_table":fmt(english_table),"helper_bcsv_matches":kcount-len(english_differences),
+        "helper_differences":english_differences,"itemparam_header_flag_0b":ib[11],
+        "itemkind_header_flag_0b":kb[11]}),flush=True)
+    assert not english_differences,english_differences
     # Execute original CRC32B loop and the paired registry record store,
     # not a Python-generated hash value. Start at the source-name load;
     # stop after the actual STP publishes hash and original loop index.
@@ -473,7 +503,7 @@ def main():
         native_hash_cases.append({"index":idx,"source_pointer":fmt(ptr),"name":name.decode(),"hash":f"{actual_hash:08X}"})
     assert struct.unpack("<I",bytes(emu.mem_read(registry_header,4)))[0]==kcount
     native_hash_blob=bytes(emu.mem_read(native_records,kcount*8))
-    registry_proof={"static_pointer_table":fmt(table_base),"original_name_matches":len(static_names),
+    registry_proof={"static_pointer_table":fmt(table_base),"original_japanese_names":len(static_names),"helper_english_name_matches":kcount-len(english_differences),"helper_english_names":english_names,
         "original_crc_record_publication_cases":len(native_hash_cases),
         "record_bytes":len(native_hash_blob),"record_sha256":sha(native_hash_blob),
         "name_differences":name_differences,"records":native_hash_cases,
@@ -481,7 +511,33 @@ def main():
         "promotion_authorized":False}
     print("REMAKE_MAPPING_NATIVE_HASH_RECORDS",json.dumps({k:v for k,v in registry_proof.items() if k!="records"}))
     a.out.parent.mkdir(parents=True,exist_ok=True)
-    (a.out.parent/"kind-hash-records.u32le").write_bytes(native_hash_blob)
+    # Run the original sort over the native Japanese hash records.
+    map_code(0x01a74338,0x01a74598)
+    put32(cache_page+0x5c8,kcount);put32(cache_page+0x5cc,kcount)
+    put64(cache_page+0x5d0,ptr_array)
+    emu.reg_write(UC_ARM64_REG_X9,kcount)
+    emu.emu_start(0x01a743b0,0x01a74338,count=2000000)
+    assert emu.reg_read(UC_ARM64_REG_PC)==0x01a74338
+    sorted_ptrs=struct.unpack("<"+"Q"*kcount,bytes(emu.mem_read(ptr_array,kcount*8)))
+    sorted_records=[struct.unpack("<II",bytes(emu.mem_read(p,8))) for p in sorted_ptrs]
+    assert sorted_records==sorted(struct.iter_unpack("<II",native_hash_blob))
+    assert len(set(sorted_ptrs))==kcount
+    for idx,ptr,name in static_names:
+        h=zlib.crc32(name)
+        emu.reg_write(UC_ARM64_REG_X25,h)
+        emu.reg_write(UC_ARM64_REG_X29,frame)
+        emu.reg_write(UC_ARM64_REG_X19,cache_page)
+        emu.reg_write(UC_ARM64_REG_X20,cache_page)
+        emu.emu_start(0x01a74350,0x01a74598,count=2048)
+        assert emu.reg_read(UC_ARM64_REG_PC)==0x01a74598
+        actual=struct.unpack("<I",bytes(emu.mem_read(frame-12,4)))[0]
+        assert actual==idx,(idx,h,actual)
+    registry_proof["native_sort_records"]=kcount
+    registry_proof["native_binary_search_cases"]=kcount
+    print("REMAKE_MAPPING_JAPANESE_SORT_LOOKUP",json.dumps({"sort_records":kcount,
+        "lookup_cases":kcount,"namespace":"Japanese","sorted_records_verified":True}))
+    (a.out.parent/"kind-japanese-hash-records.u32le").write_bytes(native_hash_blob)
+    (a.out.parent/"kind-japanese-hash-sorted.u32le").write_bytes(b"".join(struct.pack("<II",*r) for r in sorted_records))
 
     bcsv_addr=0x71000000
     emu.mem_map(bcsv_addr,(len(ib)+4095)&~4095)
@@ -536,7 +592,7 @@ def main():
         "original_instructions":True,"synthetic_query_registry":True,
         "full_loader_verified":False,"promotion_authorized":False}
     print("REMAKE_MAPPING_PRODUCER_EMULATION",json.dumps(execution_proof))
-    report={"schema":"acnh-itemkind-mapping-producer-candidates-v8","elf_sha256":ELF_SHA,
+    report={"schema":"acnh-itemkind-mapping-producer-candidates-v9","elf_sha256":ELF_SHA,
         "nso_sha256":NSO_SHA,"reader_anchor":fmt(anchor),"got":fmt(got),
         "relocation":relocation,"relocated_target":fmt(target) if isinstance(target,int) else None,
         "relocation_aliases":aliases,"adjacent_references":refs,"consumer_classification":classification,"page_origin_classification":page_proof,"lifecycle_proof":lifecycle_proof,"hash_source_proof":source_proof,"producer_execution_proof":execution_proof,
