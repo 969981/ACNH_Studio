@@ -306,10 +306,68 @@ def main():
     print("REMAKE_MAPPING_LIFECYCLE",json.dumps({k:v for k,v in lifecycle_proof.items() if k!="windows"}))
     print("REMAKE_MAPPING_ELEMENT_SOURCE",json.dumps(lifecycle["array_element_producer"][-120:]))
     print("REMAKE_MAPPING_ALLOCATION_WINDOW",json.dumps(lifecycle["allocate_and_publish"]))
-    report={"schema":"acnh-itemkind-mapping-producer-candidates-v4","elf_sha256":ELF_SHA,
+    # Verify the native allocation-zeroing loop and hash-result publication
+    # using original instructions with bounded synthetic memory.
+    from unicorn import Uc, UC_ARCH_ARM64, UC_MODE_ARM
+    from unicorn.arm64_const import UC_ARM64_REG_X8,UC_ARM64_REG_X9,UC_ARM64_REG_X10,UC_ARM64_REG_X14,UC_ARM64_REG_X20,UC_ARM64_REG_X25,UC_ARM64_REG_X28,UC_ARM64_REG_X29,UC_ARM64_REG_SP,UC_ARM64_REG_PC
+    emu=Uc(UC_ARCH_ARM64,UC_MODE_ARM)
+    pages=set()
+    def map_code(lo,hi):
+        for p in range(lo&~4095,(hi+4095)&~4095,4096):
+            if p in pages:continue
+            emu.mem_map(p,4096);emu.mem_write(p,raw(p-BASE,4096));pages.add(p)
+    map_code(0x01a65248,0x01a652e8)
+    map_code(0x01a74520,0x01a7461c)
+    mem=0x70000000
+    emu.mem_map(mem,0x100000)
+    mapping=mem+0x1000;array=mem+0x2000;frame=mem+0x10000;query=mem+0x12000;entries=mem+0x14000
+    def put64(addr,value):emu.mem_write(addr,struct.pack("<Q",value))
+    def put32(addr,value):emu.mem_write(addr,struct.pack("<I",value))
+    zero_cases=[]
+    for count in (1,2,3,4,5,7,8,9,188,189,11178):
+        emu.mem_write(array-8,b"\xa5"*(2*count+16))
+        emu.mem_write(mapping,struct.pack("<IIQ",count,0x12345678,array))
+        emu.reg_write(UC_ARM64_REG_X28,mapping)
+        emu.reg_write(UC_ARM64_REG_X10,count)
+        emu.emu_start(0x01a65270,0x01a652e8,count=count*20+128)
+        assert emu.reg_read(UC_ARM64_REG_PC)==0x01a652e8
+        assert bytes(emu.mem_read(array-8,2*count+16))==b"\xa5"*8+b"\0"*(2*count)+b"\xa5"*8
+        assert bytes(emu.mem_read(mapping,16))==struct.pack("<IIQ",count,0x12345678,array)
+        zero_cases.append({"count":count,"zero_bytes":2*count,"guards_unchanged":True})
+    # The source record's +4 member is read, bounded to 0..188,
+    # and stored in the local stack slot by the original code.
+    # Supply a one-record hit at query[0], plus a mismatched-hash case
+    # and a matched but out-of-range index. This is not a live registry.
+    from unicorn.arm64_const import UC_ARM64_REG_X13,UC_ARM64_REG_X19
+    got_page=0x04bbf000
+    emu.mem_map(got_page,4096)
+    put64(got_page+0xe88,mem+0x18000)
+    cache_page=0x05312000
+    emu.mem_map(cache_page,4096)
+    hash_cases=[]
+    for wanted,stored,index,expected in ((0xa173137d,0xa173137d,116,116),
+        (0xa173137d,0xa173137d,0,0),(0xa173137d,0xa173137d,188,188),
+        (0xa173137d,0xa173137d,189,0),(0xa173137d,0x11111111,116,0)):
+        put64(query,entries);put32(entries,stored);put32(entries+4,index)
+        emu.mem_write(frame-12,b"\xff"*4)
+        emu.reg_write(UC_ARM64_REG_X8,query)
+        emu.reg_write(UC_ARM64_REG_X25,wanted)
+        emu.reg_write(UC_ARM64_REG_X29,frame)
+        emu.reg_write(UC_ARM64_REG_X19,mem+0x20000)
+        emu.reg_write(UC_ARM64_REG_X20,mem+0x20000)
+        emu.emu_start(0x01a74520,0x01a74598,count=128)
+        assert emu.reg_read(UC_ARM64_REG_PC)==0x01a74598
+        result=struct.unpack("<I",bytes(emu.mem_read(frame-12,4)))[0]
+        assert result==expected,(wanted,stored,index,result,expected)
+        hash_cases.append({"wanted":hex(wanted),"stored":hex(stored),"source_index":index,"actual":result})
+    execution_proof={"zero_loop_cases":zero_cases,"hash_record_cases":hash_cases,
+        "original_instructions":True,"synthetic_query_registry":True,
+        "full_loader_verified":False,"promotion_authorized":False}
+    print("REMAKE_MAPPING_PRODUCER_EMULATION",json.dumps(execution_proof))
+    report={"schema":"acnh-itemkind-mapping-producer-candidates-v5","elf_sha256":ELF_SHA,
         "nso_sha256":NSO_SHA,"reader_anchor":fmt(anchor),"got":fmt(got),
         "relocation":relocation,"relocated_target":fmt(target) if isinstance(target,int) else None,
-        "relocation_aliases":aliases,"adjacent_references":refs,"consumer_classification":classification,"page_origin_classification":page_proof,"lifecycle_proof":lifecycle_proof,
+        "relocation_aliases":aliases,"adjacent_references":refs,"consumer_classification":classification,"page_origin_classification":page_proof,"lifecycle_proof":lifecycle_proof,"producer_execution_proof":execution_proof,
         "producer_verified":False,"runtime_mapping_verified":False,"promotion_authorized":False}
     a.out.parent.mkdir(parents=True,exist_ok=True)
     a.out.write_text(json.dumps(report,indent=2)+"\n",encoding="utf8")
