@@ -1,0 +1,41 @@
+name: Studio structure resource inventory
+on:
+  pull_request:
+    paths: ['Scripts/audit_studio_structure_resources.py','.github/workflows/studio-structure-resource-inventory.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: Scripts
+      - uses: actions/checkout@v4
+        with:
+          repository: 969981/ACNH_Resources
+          ref: 8070bdffdaf57066e76b022e2f0b18d8220510f5
+          path: upstream
+          filter: blob:none
+          sparse-checkout: Scripts
+          lfs: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r Scripts/requirements-media.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: studio-remaining-gap-inventory
+          run-id: 46837600168
+          github-token: ${{ github.token }}
+          path: audit
+      - run: python Scripts/audit_studio_structure_resources.py --upstream upstream --gaps audit/remaining-gaps.json --output audit/structure-resources.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: studio-structure-resource-inventory
+          path: audit/structure-resources.json
+          if-no-files-found: error
