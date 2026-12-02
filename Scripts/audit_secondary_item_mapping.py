@@ -169,6 +169,38 @@ def main():
                     break
         candidates.append({"store":r["site"],"hash_candidates":hashes,"window":rows})
         print("REMAKE_SECONDARY_MAPPING_SOURCE",json.dumps({"store":r["site"],"hash_candidates":hashes}),flush=True)
+    # Recover the complete producer window and helper calls around the
+    # actual indexed publication, without assigning an invented enum name.
+    source_windows={"field_read":(0x01a6be90,0x01a6c030),
+        "registry_construction":(0x01a6c030,0x01a6c230),
+        "registry_ordering":(0x01a6c230,0x01a6c440),
+        "row_publication":(0x01a6c440,0x01a6c4b4),
+        "next_field":(0x01a6c4b4,0x01a6c610),
+        "allocation":(0x01a641d0,0x01a642f0)}
+    original_windows={k:window(lo-BASE,hi-BASE) for k,(lo,hi) in source_windows.items()}
+    for name,rows in original_windows.items():
+        print("REMAKE_SECONDARY_MAPPING_WINDOW",name,json.dumps(rows),flush=True)
+    # Recover candidate pointers actually materialized in the constructor.
+    # Both direct ADRP/ADD and relocation-backed ADRP/LDR are recorded.
+    pointer_candidates=[]
+    lo,hi=source_windows["registry_construction"]
+    for va in range(lo-BASE,hi-BASE,4):
+        w=get(va)
+        if w&0x9f000000!=0x90000000:continue
+        page=adrp_target(w,va);reg=w&31
+        for at in range(va+4,min(va+40,hi-BASE),4):
+            q=get(at)
+            if (q>>5)&31!=reg:continue
+            ai=add_imm(q)
+            if ai:
+                dest=page+ai["imm"]
+                pointer_candidates.append({"site":fmt(va),"use":fmt(at),"kind":"direct","address":fmt(dest)})
+            elif q&0xffc00000==0xf9400000:
+                slot=page+((q>>10)&4095)*8
+                r=rel.get(slot,{})
+                pointer_candidates.append({"site":fmt(va),"use":fmt(at),"kind":"got","address":fmt(slot),
+                    "target":fmt(r["addend"]) if isinstance(r.get("addend"),int) and r.get("symbol")==0 else None})
+    print("REMAKE_SECONDARY_REGISTRY_POINTERS",json.dumps(pointer_candidates),flush=True)
     # Correlate candidate hash constants with the original ItemParam descriptors.
     b=(a.upstream/"e10617820db06889e1638499478da0de_NCA"/"1"/"Bcsv"/"ItemParam.bcsv").read_bytes()
     count,stride,n=struct.unpack_from("<IIH",b)
@@ -176,9 +208,28 @@ def main():
     fields={f"{h:08X}":off for h,off in (struct.unpack_from("<II",b,header+8*i) for i in range(n))}
     matches=[{"store":c["store"],**h,"field_offset":fields[h["hash"]]} for c in candidates for h in c["hash_candidates"] if h["hash"] in fields]
     print("REMAKE_SECONDARY_MAPPING_FIELD_CANDIDATES",json.dumps(matches),flush=True)
-    report={"schema":"acnh-secondary-mapping-candidates-v1","got":fmt(got),"target":fmt(target),
+    assert fields["F1246E5F"]==48 and fields["DAF0238C"]==52
+    assert count==11178 and stride==548
+    first=header+8*n
+    field_histograms={}
+    for h in ("F1246E5F","DAF0238C"):
+        vals=Counter(struct.unpack_from("<I",b,first+i*stride+fields[h])[0] for i in range(count))
+        field_histograms[h]={"distinct":len(vals),"counts":{f"{key:08X}":val for key,val in sorted(vals.items())}}
+    photo_rows=[]
+    for i in range(count):
+        off=first+i*stride
+        if struct.unpack_from("<I",b,off+fields["5270EB75"])[0]==0xa173137d:
+            photo_rows.append({"index":i,"id":struct.unpack_from("<H",b,off+fields["54706054"])[0],
+                "secondary_hash":f'{struct.unpack_from("<I",b,off+48)[0]:08X}'})
+    assert len(photo_rows)==479
+    print("REMAKE_SECONDARY_FIELD_HISTOGRAMS",json.dumps(field_histograms),flush=True)
+    print("REMAKE_SECONDARY_PHOTO_HASHES",json.dumps({"rows":len(photo_rows),
+        "distinct":dict(Counter(r["secondary_hash"] for r in photo_rows)),
+        "representative":next(r for r in photo_rows if r["id"]==6426)}),flush=True)
+
+    report={"schema":"acnh-secondary-mapping-candidates-v2","got":fmt(got),"target":fmt(target),
         "page_proof":page_proof,"producer_windows":candidates,"field_candidates":matches,
-        "source_field_verified":False,"promotion_authorized":False}
+        "source_windows":original_windows,"registry_pointer_candidates":pointer_candidates,"field_histograms":field_histograms,"photo_rows":photo_rows,"source_field_verified":False,"promotion_authorized":False}
     a.out.parent.mkdir(parents=True,exist_ok=True)
     a.out.write_text(json.dumps(report,indent=2)+"\\n")
 if __name__=="__main__":main()
