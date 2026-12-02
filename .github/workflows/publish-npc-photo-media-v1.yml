@@ -1,0 +1,83 @@
+name: Publish verified NPC photo media V1
+on:
+  pull_request:
+    paths: ['.github/workflows/publish-npc-photo-media-v1.yml']
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-npc-photo-media-v1.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: npc-photo-media-v1-publication
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: npc-photo-media-v1
+          run-id: 46812395708
+          github-token: ${{ github.token }}
+          path: bundle
+      - name: Verify pinned full archive and every member
+        run: |
+          cd bundle
+          echo 'b9245f716b14099ca2c29f8dd5abb040c86f647c8c5d5795c78c5038936800ab  npc-photo-media-v1.zip' | sha256sum -c -
+          python - <<'PY'
+          import json,zipfile,hashlib
+          prefix='derived/studio/3.0.3/npc-photo-media-v1/'
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          with zipfile.ZipFile('npc-photo-media-v1.zip') as z:
+              assert z.testzip() is None
+              raw=z.read(prefix+'manifest.json')
+              assert sha(raw)=='08f87d945049dae0a6d81e7a998e4cc681202064ba2df7afb98a5365d0b1825a'
+              m=json.loads(raw)
+              assert len(m['photos'])==6 and len(m['records'])==7
+              assert not m['native_icon_verified'] and not m['runtime_verified']
+              expected={377,378,415,416,423,14611}
+              paths={prefix+'manifest.json'}
+              for r in m['photos']:
+                  i=r['photo_item_id']
+                  assert r['path']==f'photos/{i}.png'
+                  assert sha(z.read(prefix+r['path']))==r['sha256']
+                  paths.add(prefix+r['path'])
+              assert {r['photo_item_id'] for r in m['photos']}==expected
+              assert len(paths)==7 and set(z.namelist())==paths and len(z.namelist())==7
+          print('NPC_PHOTO_V1_RELEASE_VERIFIED',len(paths))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-npc-photo-release
+          path: bundle/
+          if-no-files-found: error
+  publish:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-npc-photo-release
+          path: bundle
+      - name: Publish versioned resource release without overwriting
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: npc-photo-media-v1
+        run: |
+          cd bundle
+          echo 'b9245f716b14099ca2c29f8dd5abb040c86f647c8c5d5795c78c5038936800ab  npc-photo-media-v1.zip' | sha256sum -c -
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            mkdir check
+            gh release download "$TAG" --pattern npc-photo-media-v1.zip --dir check
+            echo 'b9245f716b14099ca2c29f8dd5abb040c86f647c8c5d5795c78c5038936800ab  check/npc-photo-media-v1.zip' | sha256sum -c -
+          else
+            gh release create "$TAG" npc-photo-media-v1.zip SHA256SUMS.txt --target "$GITHUB_SHA" --title "NPC Photo Media V1" --notes "Six independently decoded original photos and seven source records. Static BromideItemID provenance; not native runtime icons. Extract at the Studio resource root." --latest=false
+          fi
+          gh release view "$TAG" --json url,assets
