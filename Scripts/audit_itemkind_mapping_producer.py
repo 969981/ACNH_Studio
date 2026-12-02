@@ -79,7 +79,7 @@ def main():
             "access":access,"register":q&31,"context":context})
     assert any(r["site"]==fmt(anchor) and r["access"]=="load_pointer" for r in refs)
     # Classify exact straight-line consumers of mapping base pointers.
-    # Never follow through an unknown call, a load or a branch merge.
+    # Follow only local fallthrough paths; never cross unknown calls or joins.
     from collections import Counter, defaultdict
     from capstone.arm64 import ARM64_OP_REG, ARM64_OP_MEM, ARM64_OP_IMM
     def norm(n):
@@ -100,7 +100,7 @@ def main():
             continue
         reg="x"+str(ref["register"])
         origins={reg:initial_offset}
-        evidence=[]
+        evidence=[];guards=[]
         for ins in md.disasm(raw(va+8,min(128,start+len(code)-(va+8))),va+8):
             m=ins.mnemonic;o=ins.operands
             prev=origins.copy()
@@ -109,11 +109,14 @@ def main():
                 args={r:prev[r] for r in prev if r in {"x"+str(i) for i in range(8)}}
                 if args:
                     event={"anchor":ref["site"],"site":fmt(ins.address),"kind":"call_escape",
-                        "op":m+" "+ins.op_str,"mapping_argument_offsets":args,
+                        "op":m+" "+ins.op_str,"mapping_argument_offsets":args,"conditional_fallthrough_guards":list(guards),
                         "context":window(ins.address-24,ins.address+24)}
                     escapes.append(event);evidence.append(event);access_counts["call_escape"]+=1
                 break
-            if m.startswith(("b.","cb","tb")) or m in ("b","br","ret","eret"):break
+            if m in ("b","br","ret","eret"):break
+            if m.startswith(("b.","cb","tb")):
+                guards.append({"site":fmt(ins.address),"op":m+" "+ins.op_str,"edge":"fallthrough"})
+                continue
             for op in o:
                 if op.type!=ARM64_OP_MEM:continue
                 base=norm(ins.reg_name(op.mem.base))
@@ -125,7 +128,7 @@ def main():
                 elif m.startswith(("ldr","ldur","ldp","ldnp","ldar","ldxr","ldaxr")):kind="read"
                 event={"anchor":ref["site"],"site":fmt(ins.address),"kind":kind,
                     "op":m+" "+ins.op_str,"offset":off,"indexed":indexed,
-                    "base":base,"context":window(ins.address-20,ins.address+24)}
+                    "base":base,"conditional_fallthrough_guards":list(guards),"context":window(ins.address-20,ins.address+24)}
                 evidence.append(event);access_counts[kind]+=1
                 if kind=="write":
                     producers.append(event)
