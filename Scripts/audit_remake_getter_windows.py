@@ -198,6 +198,73 @@ def main():
             "call_va":hx(call-BASE),"object_offset":offset,"index":0,"stored_table":hex(table),
             "getter_slot_offset":16,"getter":hex(getter),"relative_offset_match_verified":True})
     print("REMAKE_MEMBER_OFFSET_MATCHES",json.dumps(member_matches))
+    # Recover the entire caller layout from actual instruction operands, including
+    # register-form ADDs whose offsets are materialized with MOV Wn,#imm.
+    def decode_at(va):
+        ins=list(md.disasm(raw(va-BASE,4),va-BASE))
+        assert len(ins)==1,hex(va)
+        return ins[0]
+    def reg_name(i,o):
+        return i.reg_name(o.reg) if o.type==ARM64_OP_REG else None
+    def canonical(r):
+        return "x"+r[1:] if r and r.startswith("w") and r[1:].isdigit() else r
+    def last_def(va,reg,lower):
+        for pc in range(va-4,lower-1,-4):
+            i=decode_at(pc)
+            if i.mnemonic.startswith(("b.","cb","tb")) or i.mnemonic in ("b","bl","blr","br","ret"):break
+            if reg in {canonical(i.reg_name(r)) for r in i.regs_access()[1]}:return pc,i
+        return None
+    def immediate_def(va,reg,lower):
+        found=last_def(va,reg,lower)
+        assert found is not None,(hex(va),reg)
+        pc,i=found;o=i.operands
+        assert i.mnemonic=="mov" and len(o)==2 and canonical(reg_name(i,o[0]))==reg,(hex(pc),i.mnemonic,i.op_str)
+        if o[1].type==ARM64_OP_IMM:return o[1].imm,hx(pc-BASE)
+        assert reg_name(i,o[1]) in ("wzr","xzr"),(hex(pc),i.op_str)
+        return 0,hx(pc-BASE)
+    array_calls=[]
+    for row in call_args:
+        va=int(row["call"],16)
+        lower=va-24
+        pc,i=last_def(va,"x0",lower)
+        o=i.operands
+        assert i.mnemonic=="add" and len(o)==3 and reg_name(i,o[0])=="x0" and reg_name(i,o[1])=="x19",(hex(pc),i.op_str)
+        source=None
+        if o[2].type==ARM64_OP_IMM:
+            add=add_imm(int.from_bytes(i.bytes,"little"));assert add
+            offset=add["imm"]
+        else:
+            assert o[2].type==ARM64_OP_REG and not o[2].shift.value and not o[2].ext
+            offset,source=immediate_def(pc,canonical(reg_name(i,o[2])),lower)
+        index,index_va=immediate_def(va,"x2",lower)
+        array_calls.append({"group":row["group"],"call":row["call"],"offset":offset,"index":index,"offset_va":hx(pc-BASE),"offset_constant_va":source,"index_va":index_va,"window":window(lower,va+4)})
+    for group,base_offset in (("caller_a",0x298),("caller_b",0x268)):
+        rows=[r for r in array_calls if r["group"]==group]
+        assert len(rows)==16
+        for n,row in enumerate(rows):
+            assert row["index"]==n%8 and row["offset"]==base_offset+n*0x168,(group,n,row)
+            row["domain_candidate"]="BodyColor" if n<8 else "FabricColor"
+    print("REMAKE_ARRAY_CALLS",json.dumps([{k:v for k,v in r.items() if k!="window"} for r in array_calls]))
+    # Inspect exact construction neighborhoods. Do not propagate table identity
+    # through an unproven branch or mistake a matching offset for a vptr write.
+    construction_windows=[]
+    for domain,group,store,call,offset in member_pairs:
+        end=store+0x5f0
+        expected={offset+i*0x168:i for i in range(8)}
+        matches=[]
+        for pc in range(store,end,4):
+            i=decode_at(pc);o=i.operands
+            if i.mnemonic not in ("str","stur","stp") or len(o) not in (2,3) or o[-1].type!=ARM64_OP_MEM or i.writeback:continue
+            mem=o[-1].mem
+            if i.reg_name(mem.base)!="x19" or mem.index:continue
+            for k,operand in enumerate(o[:-1]):
+                src=reg_name(i,operand)
+                off=mem.disp+8*k
+                if src and xreg(src) and off in expected:
+                    matches.append({"index":expected[off],"offset":off,"va":hx(pc-BASE),"op":i.mnemonic+" "+i.op_str,"raw":bytes(i.bytes).hex(),"source_reg":src})
+        construction_windows.append({"domain":domain,"group":group,"start":hex(store),"end":hex(end),"direct_offset_store_candidates":matches,"window":window(store,end)})
+    print("REMAKE_ARRAY_CONSTRUCTION_CANDIDATES",json.dumps([{k:v for k,v in r.items() if k!="window"} for r in construction_windows]))
+
 
     # Print concise native evidence to CI log for subsequent independent review.
     print("REMAKE_GETTERS",json.dumps({hex(x):window(x-8,x+24) for x in getter_addresses}))
@@ -205,6 +272,6 @@ def main():
     print("REMAKE_CALLER_A",json.dumps(windows["caller_a"][:48]))
     print("REMAKE_CALLER_B",json.dumps(windows["caller_b"][:48]))
     a.out.mkdir(parents=True,exist_ok=False)
-    report={"schema":"acnh-remake-getter-proof-candidates-v2","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
+    report={"schema":"acnh-remake-getter-proof-candidates-v3","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
     (a.out/"native-getters.json").write_text(json.dumps(report,indent=2)+"\n")
 if __name__=="__main__":main()
