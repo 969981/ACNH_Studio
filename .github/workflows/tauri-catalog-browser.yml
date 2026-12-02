@@ -8,6 +8,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: studio-desktop-${{ github.ref }}
   cancel-in-progress: true
@@ -20,6 +21,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     env:
       ACNH_RESOURCE_ROOT: ${{ github.workspace }}
+      ACNH_REQUIRE_OUTFIT_PREVIEWS: "1"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -28,6 +30,12 @@ jobs:
             Scripts
             crates/catalog-core
             derived/studio/3.0.3/final-release
+      - uses: actions/download-artifact@v4
+        with:
+          name: npc-outfit-preview-sidecar
+          run-id: 46781116574
+          github-token: ${{ github.token }}
+          path: .
       - name: Require committed desktop dependency locks
         shell: bash
         run: |
