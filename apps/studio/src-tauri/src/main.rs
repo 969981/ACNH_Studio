@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions),windows_subsystem="windows")]
 mod catalog_session;
+mod npc_photos;
 use acnh_catalog_core::Query;
 use catalog_session::Session;
 use serde_json::Value;

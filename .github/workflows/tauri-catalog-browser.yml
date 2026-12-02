@@ -23,6 +23,7 @@ jobs:
       ACNH_RESOURCE_ROOT: ${{ github.workspace }}
       ACNH_REQUIRE_OUTFIT_PREVIEWS: "1"
       ACNH_STUDIO_FULL_MODEL_SMOKE: "1"
+      ACNH_REQUIRE_NPC_PHOTOS: "1"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -43,6 +44,16 @@ jobs:
         shell: bash
         run: |
           python -c "import hashlib,zipfile,pathlib; p=pathlib.Path('outfit-bundle/npc-outfit-media-v2.zip'); assert hashlib.sha256(p.read_bytes()).hexdigest()=='8deda2ba09d46fbe4ec87a8620ac466a10d29f0c2cd1421d646b483e776cdc65'; z=zipfile.ZipFile(p); assert len(z.namelist())==331; assert all(n.startswith('derived/studio/3.0.3/npc-outfit-media-v2/') and '..' not in n.split('/') and '\\\\' not in n for n in z.namelist()); z.extractall('.')"
+      - uses: actions/download-artifact@v4
+        with:
+          name: npc-photo-media-v1
+          run-id: 46812395708
+          github-token: ${{ github.token }}
+          path: photo-bundle
+      - name: Verify accepted NPC photo bundle
+        shell: bash
+        run: |
+          python -c "import hashlib,zipfile,pathlib; p=pathlib.Path('photo-bundle/npc-photo-media-v1.zip'); assert hashlib.sha256(p.read_bytes()).hexdigest()=='b9245f716b14099ca2c29f8dd5abb040c86f647c8c5d5795c78c5038936800ab'; z=zipfile.ZipFile(p); root='derived/studio/3.0.3/npc-photo-media-v1/'; assert sorted(z.namelist())==sorted([root+'manifest.json']+[root+'photos/'+str(i)+'.png' for i in (377,378,415,416,423,14611)]); assert z.testzip() is None; z.extractall('.')"
       - name: Require committed desktop dependency locks
         shell: bash
         run: |

@@ -1,4 +1,5 @@
 use acnh_catalog_core::{Catalog,HybridSearch,Query,Result};
+use crate::npc_photos::NpcPhotos;
 use base64::{engine::general_purpose::STANDARD,Engine};
 use serde_json::Value;
 use sha2::{Sha256,Digest};
@@ -13,7 +14,7 @@ const OUTFIT_MEDIA_V2:&str="derived/studio/3.0.3/npc-outfit-media-v2";
 const OUTFIT_V2_SHA:&str="978c78fc296a24cf6e19776829396a8d8f666ccfaa3e1d2d2f425c929a4053e8";
 const OUTFIT_MANIFEST_SHA:&str="38e755566e6518cac0dc4c0493925f2fc4f67bb030d5fb8cb9f9fed4b7a81a9d";
 
-pub struct Session {root:PathBuf,catalog:Catalog,item_thumbs:HashMap<i64,Value>,npc_thumbs:HashMap<String,Value>,clothing_pairs:HashMap<i64,Vec<Value>>,static_previews:HashMap<i64,Vec<Value>>,outfit_digests:HashMap<String,String>,outfit_models:HashMap<i64,Value>,search:Mutex<Option<HybridSearch>>,search_status:AtomicU8,search_report:Mutex<Value>}
+pub struct Session {npc_photos:NpcPhotos,root:PathBuf,catalog:Catalog,item_thumbs:HashMap<i64,Value>,npc_thumbs:HashMap<String,Value>,clothing_pairs:HashMap<i64,Vec<Value>>,static_previews:HashMap<i64,Vec<Value>>,outfit_digests:HashMap<String,String>,outfit_models:HashMap<i64,Value>,search:Mutex<Option<HybridSearch>>,search_status:AtomicU8,search_report:Mutex<Value>}
 fn sha_file(path:&Path)->Result<String>{
     let mut r=BufReader::new(File::open(path)?);
     let mut h=Sha256::new();let mut buf=[0u8;65536];
@@ -123,7 +124,8 @@ impl Session {
             let id=row["res_name"].as_str().ok_or("invalid thumbnail NPC ID")?.to_owned();
             if npc_thumbs.insert(id,row).is_some(){return Err("duplicate NPC thumbnail".into());}
         }
-        Ok(Self{root,catalog,item_thumbs,npc_thumbs,clothing_pairs,static_previews,outfit_digests,outfit_models,search:Mutex::new(None),search_status:AtomicU8::new(0),search_report:Mutex::new(Value::Null)})
+        let npc_photos=NpcPhotos::open(&root)?;
+        Ok(Self{npc_photos,root,catalog,item_thumbs,npc_thumbs,clothing_pairs,static_previews,outfit_digests,outfit_models,search:Mutex::new(None),search_status:AtomicU8::new(0),search_report:Mutex::new(Value::Null)})
     }
     /// Run from a blocking worker. Do not hold the search mutex while building.
     pub fn initialize_search(&self,cache:&Path){
@@ -224,7 +226,13 @@ impl Session {
         let catalog=Catalog::open(&target,&manifest)?;
         Self::new(root,catalog)
     }
-    pub fn query(&self,route:&str,q:&Query)->Result<Value>{Ok(self.query_plan(route,q)?.0)}
+    pub fn query(&self,route:&str,q:&Query)->Result<Value>{
+        let mut result=self.query_plan(route,q)?.0;
+        if let Some(res)=route.strip_prefix("/v1/npcs/"){
+            result["original_photos"]=serde_json::json!(self.npc_photos.by_npc.get(res).cloned().unwrap_or_default());
+        }
+        Ok(result)
+    }
     pub fn outfit_model_info(&self,item_id:i64)->Result<Option<Value>>{
         if item_id<0{return Err("invalid item ID".into());}
         Ok(self.outfit_models.get(&item_id).cloned())
@@ -251,7 +259,7 @@ impl Session {
         Ok(self.clothing_pairs.get(&item_id).cloned().unwrap_or_default())
     }
     fn verified_image_digest(&self,path:&str)->Result<String>{
-        if let Some(d)=self.outfit_digests.get(path){Ok(d.clone())}else{self.catalog.verified_image_digest(path)}
+        if let Some(d)=self.outfit_digests.get(path).or_else(||self.npc_photos.digests.get(path)){Ok(d.clone())}else{self.catalog.verified_image_digest(path)}
     }
     pub fn image(&self,path:&str)->Result<String>{
         if !safe_image_path(path){return Err("invalid image path".into());}

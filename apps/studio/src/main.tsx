@@ -124,6 +124,24 @@ function ClothingTextures({itemId}:{itemId:number}){
   </section>;
 }
 
+function NpcOriginalPhotos({data}:{data:Row}){
+  const photos=records(data.original_photos);
+  const [index,setIndex]=useState(0);
+  useEffect(()=>setIndex(0),[data]);
+  if(!photos.length)return null;
+  const selected=Math.min(index,photos.length-1),photo=photos[selected];
+  const identity=(v:Row)=>v.label==="tkkA"?"K.K.":v.label==="tkkB"?"DJ KK":str(v.label);
+  return <section aria-label="NPC 原版照片" className="static-preview">
+    <h3>原版照片资源（{photos.length}）</h3>
+    <p className="muted">原版 BromideItemID 静态关联及独立像素验证；并非原版运行时头像。</p>
+    {photos.length>1&&<><label htmlFor="npc-photo-source">原版源记录身份</label><select id="npc-photo-source" value={selected} onChange={e=>setIndex(Number(e.target.value))}>
+      {photos.map((v,i)=><option key={str(v.source_index)} value={i}>{identity(v)} · {str(v.label)} · #{str(v.source_index)}</option>)}
+    </select></>}
+    <ImageView path={str(photo.path,"")}/>
+    <dl><div><dt>Label</dt><dd>{str(photo.label)}</dd></div><div><dt>源记录</dt><dd>{str(photo.source_table)} / {str(photo.source_index)}</dd></div><div><dt>照片道具 ID</dt><dd>{str(photo.photo_item_id)}</dd></div><div><dt>SHA256</dt><dd>{str(photo.sha256)}</dd></div></dl>
+  </section>;
+}
+
 function Detail({ tab, data, locale }: { tab: Tab; data: Row; locale: string }) {
   const images = tab === "items" ? records(data.variants).filter(v => typeof v.path === "string") : records(data.images).filter(v => v.status === "exact");
   const [index, setIndex] = useState(0);
@@ -148,6 +166,7 @@ function Detail({ tab, data, locale }: { tab: Tab; data: Row; locale: string }) 
         {selected?.kind === "derived_blender_preview" && <p className="notice">Blender 派生预览，不是已验证的原版复合图标。</p>}
       </>}
     </>}
+    {tab==="npcs" && <NpcOriginalPhotos key={str(data.res_name)} data={data}/>}
     {tab==="items" && typeof base.item_id==="number" && <><StaticPreview key={'static-'+base.item_id} itemId={base.item_id}/><ClothingTextures key={'clothing-'+base.item_id} itemId={base.item_id}/><OutfitModel key={'model-'+base.item_id} itemId={base.item_id}/></>}
     <dl>{Object.entries(base).filter(([k,v]) => k !== "data" && v !== null && typeof v !== "object").map(([k,v]) => <div key={k}><dt>{k}</dt><dd>{str(v)}</dd></div>)}</dl>
     {tab === "items" && <dl>{["original_kind","base_kind","width_tiles","depth_or_height_tiles"].map(k => <div key={k}><dt>{k}</dt><dd>{str(meta[k])}</dd></div>)}</dl>}
@@ -324,7 +343,7 @@ async function runSmoke(){
       const image=new Image();image.src=src;await image.decode();
       check(image.naturalWidth===1024&&image.naturalHeight===1024,"WebView PNG decode");
     }
-    const fixture=await invoke<{photo_id:number;unique_id:number;ambiguous_id:number;remake_id:number;outfit_id:number;outfit_models?:import("./outfitViewerAudit.mjs").OutfitAuditRecord[]}|null>("smoke_preview_fixture");
+    const fixture=await invoke<{photo_id:number;unique_id:number;ambiguous_id:number;remake_id:number;outfit_id:number;outfit_models?:import("./outfitViewerAudit.mjs").OutfitAuditRecord[];npc_photos?:Row[]}|null>("smoke_preview_fixture");
     check(!!fixture,"missing independent static preview smoke fixture");
     const photo=await invoke<Row[]>("catalog_static_preview",{itemId:fixture!.photo_id});
     const unique=await invoke<Row[]>("catalog_static_preview",{itemId:fixture!.unique_id});
@@ -459,13 +478,61 @@ async function runSmoke(){
         fullAudit="; FULL_OUTFIT_WEBGL "+JSON.stringify(result);
       }finally{controller.abort();auditHost.remove();}
     }
+    let npcAudit="";
+    if(fixture!.npc_photos){
+      const expected=fixture!.npc_photos;
+      check(expected.length===7,"NPC source fixture count");
+      const mount=document.createElement("div");
+      mount.style.cssText="position:fixed;top:0;left:0;width:700px;height:700px;overflow:auto;background:white;z-index:103";
+      document.body.appendChild(mount);
+      const view=createRoot(mount);
+      const identities=[...new Set(expected.map(r=>str(r.res_name)))];
+      const hashes=new Set<string>();let passed=0;
+      try{
+        for(const identity of identities){
+          const detail=await query("/v1/npcs/"+identity,"CNzh");
+          const actual=records(detail.original_photos);
+          const wanted=expected.filter(r=>r.res_name===identity);
+          check(actual.length===wanted.length,"NPC source count "+identity);
+          for(const r of wanted){
+            const found=actual.find(v=>v.source_index===r.source_index);
+            check(!!found&&found.label===r.label&&found.sha256===r.sha256&&found.photo_item_id===r.photo_item_id&&found.native_icon_verified===false&&found.runtime_verified===false,"NPC photo source identity "+str(r.label));
+            const path=str(found!.path,"");
+            const src=await invoke<string>("catalog_image",{path});
+            const raw=Uint8Array.from(atob(src.split(",")[1]),ch=>ch.charCodeAt(0));
+            const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",raw))).map(v=>v.toString(16).padStart(2,"0")).join("");
+            check(hash===r.sha256,"NPC IPC SHA256 "+str(r.label));
+            hashes.add(hash);
+          }
+          view.render(<Detail key={identity} tab="npcs" data={detail} locale="CNzh"/>);
+          const section=()=>mount.querySelector('[aria-label="NPC 原版照片"]');
+          await wait(()=>!!section(),"NPC photo detail "+identity);
+          for(let i=0;i<actual.length;i++){
+            if(actual.length>1){
+              const select=section()?.querySelector<HTMLSelectElement>("#npc-photo-source");
+              check(!!select&&select!.options.length===actual.length,"NPC source selector");
+              select!.value=String(i);select!.dispatchEvent(new Event("change",{bubbles:true}));
+            }
+            const expectedSrc=await loadVerifiedImage(str(actual[i].path,""));
+            await wait(()=>section()?.querySelector<HTMLImageElement>("img")?.src===expectedSrc,"NPC photo switch "+str(actual[i].label));
+            const img=section()!.querySelector<HTMLImageElement>("img")!;
+            await img.decode();
+            check(img.naturalWidth===256&&img.naturalHeight===256,"NPC photo dimensions");
+            check(section()!.textContent!.includes(str(actual[i].label))&&section()!.textContent!.includes("并非原版运行时头像"),"NPC photo evidence label");
+            passed++;
+          }
+        }
+        check(passed===7&&hashes.size===6&&identities.length===6,"NPC full photo partition");
+        npcAudit="; NPC_PHOTO_WEBVIEW "+JSON.stringify({source_rows:passed,photos:hashes.size,res_names:identities.length});
+      }finally{view.unmount();mount.remove();}
+    }
     const n=await invoke<Page>("catalog_query",{route:"/v1/npcs",query:{locale:"JPja",limit:1}});
     check(n.total===489&&n.items.length===1,"NPC query");
     const recipe=await invoke<Page>("catalog_query",{route:"/v1/recipes",query:{locale:"USen",limit:1}});
     check(recipe.total===924&&recipe.items.length===1,"recipe query");
     let rejected=false;try{await invoke<string>("catalog_image",{path:"assets/images/../../README.md"});}catch{rejected=true;}
     check(rejected,"invalid path must be rejected");
-    await invoke("smoke_finish",{passed:true,message:"React mounted; actual virtual first/last item and bounded DOM; coverage "+JSON.stringify(coverage)+"; item/NPC/recipe IPC, grid provenance, coalesced cache, two derived PNG decodes, static photo selector and unique PNG WebView decode, ambiguity excluded from unique API, dual family selector and both original PNG decodes, FtrIcon/photo/unique/remake-zero/outfit grid decode and provenance, binary GLB SHA256 readback, actual textured WebGL2 pixels and viewer disposal, traversal rejected"+fullAudit});
+    await invoke("smoke_finish",{passed:true,message:"React mounted; actual virtual first/last item and bounded DOM; coverage "+JSON.stringify(coverage)+"; item/NPC/recipe IPC, grid provenance, coalesced cache, two derived PNG decodes, static photo selector and unique PNG WebView decode, ambiguity excluded from unique API, dual family selector and both original PNG decodes, FtrIcon/photo/unique/remake-zero/outfit grid decode and provenance, binary GLB SHA256 readback, actual textured WebGL2 pixels and viewer disposal, traversal rejected"+fullAudit+npcAudit});
   }catch(e){await invoke("smoke_finish",{passed:false,message:String(e)});}
 }
 createRoot(document.getElementById("root")!).render(<App/>);
