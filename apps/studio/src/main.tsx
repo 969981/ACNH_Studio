@@ -395,6 +395,17 @@ async function runSmoke(){
       check(previewMount.textContent!.includes("零号改造静态预览"),"remake detail evidence label");
       const outfit=await invoke<Row[]>("catalog_static_preview",{itemId:fixture!.outfit_id});
       check(outfit.length===1&&outfit[0].kind==="derived_blender_npc_outfit_preview"&&outfit[0].native_icon_verified===0&&outfit[0].runtime_verified===0,"outfit derived preview evidence");
+      const model=await invoke<Row|null>("catalog_outfit_model_info",{itemId:fixture!.outfit_id});
+      check(model!==null&&model.geometry_kind==="native_form_composite"&&model.runtime_verified===0&&model.sha256===outfit[0].source_glb_sha256,"verified model metadata");
+      const rawModel=await invoke<ArrayBuffer>("catalog_outfit_model_bytes",{itemId:fixture!.outfit_id});
+      check(rawModel instanceof ArrayBuffer&&rawModel.byteLength>=20,"binary model IPC");
+      const header=new DataView(rawModel);
+      check(header.getUint32(0,true)===0x46546c67&&header.getUint32(4,true)===2&&header.getUint32(8,true)===rawModel.byteLength,"GLB header");
+      const modelDigest=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",rawModel))).map(b=>b.toString(16).padStart(2,"0")).join("");
+      check(modelDigest===model!.sha256,"WebView GLB digest");
+      check(await invoke<Row|null>("catalog_outfit_model_info",{itemId:14735})===null,"unknown model absent");
+      let badModel=false;try{await invoke<ArrayBuffer>("catalog_outfit_model_bytes",{itemId:-1});}catch{badModel=true;}
+      check(badModel,"invalid model ID rejected");
       const outfitDetail=await query("/v1/items/"+fixture!.outfit_id,"CNzh");
       previewRoot.render(<Detail key={fixture!.outfit_id} tab="items" data={outfitDetail} locale="CNzh"/>);
       const outfitImage=await loadVerifiedImage(str(outfit[0].path,""));
@@ -419,7 +430,7 @@ async function runSmoke(){
     check(recipe.total===924&&recipe.items.length===1,"recipe query");
     let rejected=false;try{await invoke<string>("catalog_image",{path:"assets/images/../../README.md"});}catch{rejected=true;}
     check(rejected,"invalid path must be rejected");
-    await invoke("smoke_finish",{passed:true,message:"React mounted; actual virtual first/last item and bounded DOM; coverage "+JSON.stringify(coverage)+"; item/NPC/recipe IPC, grid provenance, coalesced cache, two derived PNG decodes, static photo selector and unique PNG WebView decode, ambiguity excluded from unique API, dual family selector and both original PNG decodes, FtrIcon/photo/unique/remake-zero/outfit grid decode and provenance, traversal rejected"});
+    await invoke("smoke_finish",{passed:true,message:"React mounted; actual virtual first/last item and bounded DOM; coverage "+JSON.stringify(coverage)+"; item/NPC/recipe IPC, grid provenance, coalesced cache, two derived PNG decodes, static photo selector and unique PNG WebView decode, ambiguity excluded from unique API, dual family selector and both original PNG decodes, FtrIcon/photo/unique/remake-zero/outfit grid decode and provenance, binary GLB SHA256 readback, traversal rejected"});
   }catch(e){await invoke("smoke_finish",{passed:false,message:String(e)});}
 }
 createRoot(document.getElementById("root")!).render(<App/>);
