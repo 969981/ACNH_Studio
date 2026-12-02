@@ -1,7 +1,7 @@
 name: NPC outfit form composite render
 on:
   pull_request:
-    paths: ['.github/workflows/npc-outfit-form-render.yml','Scripts/render_npc_outfit_blender.py','Scripts/validate_npc_outfit_renders.py']
+    paths: ['.github/workflows/npc-outfit-form-render.yml','Scripts/render_npc_outfit_blender.py','Scripts/validate_npc_outfit_renders.py','Scripts/build_npc_outfit_media_bundle.py']
   workflow_dispatch:
 permissions:
   contents: read
@@ -63,4 +63,20 @@ jobs:
         with:
           name: npc-outfit-form-derived-previews
           path: verified-previews/
+          if-no-files-found: error
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: npc-outfit-derived-previews
+          run-id: 46779512653
+          github-token: ${{ github.token }}
+          path: independent-renders
+      - name: Build versioned full media archive
+        run: python Scripts/build_npc_outfit_media_bundle.py --independent-renders independent-renders --form-renders verified-previews --independent-models audit/packed --form-models audit/form-composite --native-forms audit/native-form.json --output bundle
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npc-outfit-media-v2-release-candidate
+          path: |
+            bundle/npc-outfit-media-v2.zip
+            bundle/SHA256SUMS.txt
           if-no-files-found: error
