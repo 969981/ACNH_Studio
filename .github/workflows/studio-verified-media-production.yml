@@ -1,0 +1,96 @@
+name: Studio verified media production
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/studio-verified-media-production.yml'
+      - 'Scripts/build_npc_photo_media_bundle.py'
+      - 'Scripts/prove_studio_model_materials.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  photo-bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: Scripts
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r Scripts/requirements-media.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: npc-photo-item-pixel-proof
+          run-id: 46807182013
+          github-token: ${{ github.token }}
+          path: audit/photo-pixels
+      - name: Build deterministic photo sidecar twice
+        run: |
+          python Scripts/test_npc_photo_media_bundle.py -v
+          python Scripts/build_npc_photo_media_bundle.py --proof audit/photo-pixels --output audit/photo-bundle
+          python Scripts/build_npc_photo_media_bundle.py --proof audit/photo-pixels --output audit/photo-repeat
+          cmp audit/photo-bundle/npc-photo-media-v1.zip audit/photo-repeat/npc-photo-media-v1.zip
+          cd audit/photo-bundle
+          sha256sum -c SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npc-photo-media-v1
+          path: audit/photo-bundle/
+          if-no-files-found: error
+  model-materials:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: Scripts
+      - uses: actions/checkout@v4
+        with:
+          repository: 969981/ACNH_Resources
+          ref: 8070bdffdaf57066e76b022e2f0b18d8220510f5
+          path: upstream
+          filter: blob:none
+          sparse-checkout: Scripts
+          lfs: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r Scripts/requirements-media.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: studio-model-geometry-pilot
+          run-id: 46805921008
+          github-token: ${{ github.token }}
+          path: audit/geometry-pilot
+      - name: Verify accepted pilot partition
+        run: |
+          python - <<'PY'
+          import json
+          m=json.load(open('audit/geometry-pilot/manifest.json',encoding='utf-8'))
+          s=m['summary']
+          assert m['source_sha256']=='dc8920277a6a7b5435afe66800f7e3dedfd711bb597c23921b189f85ab7017cb'
+          assert m['upstream_commit']=='8070bdffdaf57066e76b022e2f0b18d8220510f5'
+          assert s['remaining_gap_items']==167 and s['remaining_gap_geometry']==143
+          assert s['furniture_pilot_items']==32 and s['furniture_pilot_geometry']==32
+          assert len(m['records'])==199
+          PY
+      - name: Obtain pinned original texture decoder
+        run: |
+          curl -fLsS --retry 3 https://github.com/quatric/nintoolbox/releases/download/v1.2/nintoolbox-linux-x86_64.tar.gz -o /tmp/nintoolbox.tar.gz
+          echo '7000aa867e1e78cf462d66405c3478559cd1d4149b1d2cbddb2afe813a6f0cfd  /tmp/nintoolbox.tar.gz' | sha256sum -c -
+          mkdir /tmp/nintoolbox
+          tar -xzf /tmp/nintoolbox.tar.gz -C /tmp/nintoolbox
+          find /tmp/nintoolbox -type f -name wimgt -print -quit > /tmp/wimgt.path
+          test -s /tmp/wimgt.path
+          chmod +x "$(cat /tmp/wimgt.path)"
+      - name: Prove and embed original same-archive model textures
+        run: python Scripts/prove_studio_model_materials.py --upstream upstream --pilot audit/geometry-pilot --wimgt "$(cat /tmp/wimgt.path)" --output audit/material-proof
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: studio-model-material-proof
+          path: audit/material-proof/
+          if-no-files-found: warn
