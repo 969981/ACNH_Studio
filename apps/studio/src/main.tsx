@@ -344,7 +344,7 @@ async function runSmoke(){
       const image=new Image();image.src=src;await image.decode();
       check(image.naturalWidth===1024&&image.naturalHeight===1024,"WebView PNG decode");
     }
-    const fixture=await invoke<{photo_id:number;unique_id:number;ambiguous_id:number;remake_id:number;outfit_id:number;outfit_models?:import("./outfitViewerAudit.mjs").OutfitAuditRecord[];npc_photos?:Row[]}|null>("smoke_preview_fixture");
+    const fixture=await invoke<{photo_id:number;unique_id:number;ambiguous_id:number;remake_id:number;outfit_id:number;outfit_models?:import("./outfitViewerAudit.mjs").OutfitAuditRecord[];npc_photos?:Row[];general_models?:(import("./outfitViewerAudit.mjs").OutfitAuditRecord&{scope:string;path:string;sha256:string;model_path:string})[]}|null>("smoke_preview_fixture");
     check(!!fixture,"missing independent static preview smoke fixture");
     const photo=await invoke<Row[]>("catalog_static_preview",{itemId:fixture!.photo_id});
     const unique=await invoke<Row[]>("catalog_static_preview",{itemId:fixture!.unique_id});
@@ -479,6 +479,42 @@ async function runSmoke(){
         fullAudit="; FULL_OUTFIT_WEBGL "+JSON.stringify(result);
       }finally{controller.abort();auditHost.remove();}
     }
+    let generalAudit="";
+    if(fixture!.general_models){
+      const models=fixture!.general_models;
+      check(models.length===119&&general===113&&coverage.items.mapped===11069&&coverage.items.missing===109,"required general model coverage");
+      const host=document.createElement("div");
+      host.style.cssText="position:fixed;top:0;left:0;width:128px;height:128px;z-index:104";
+      document.body.appendChild(host);
+      const controller=new AbortController();
+      try{
+        let gaps=0,samples=0;
+        for(const r of models){
+          const info=await invoke<Row|null>("catalog_model_info",{itemId:r.item_id});
+          check(!!info&&info!.sha256===r.source_glb_sha256&&info!.path===r.model_path&&info!.geometry_kind==="verified_textured_archive","general model metadata");
+          check(await invoke<Row|null>("catalog_outfit_model_info",{itemId:r.item_id})===null,"legacy outfit scope");
+          const previews=await invoke<Row[]>("catalog_static_preview",{itemId:r.item_id});
+          check(previews.some(v=>v.kind==="derived_blender_model_preview"&&v.path===r.path&&v.sha256===r.sha256&&v.runtime_verified===0),"general static preview");
+          const src=await invoke<string>("catalog_image",{path:r.path});
+          const raw=Uint8Array.from(atob(src.split(",")[1]),ch=>ch.charCodeAt(0));
+          const digest=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",raw))).map(v=>v.toString(16).padStart(2,"0")).join("");
+          check(digest===r.sha256,"general PNG IPC digest");
+          const img=new Image();img.src=src;await img.decode();
+          check(img.naturalWidth===256&&img.naturalHeight===256,"general PNG WebView decode");
+          const page=await invoke<Page>("catalog_browser_page",{route:"/v1/items",query:{q:String(r.item_id),limit:50}});
+          const thumb=object(page.items.find(v=>v.item_id===r.item_id)?.thumbnail);
+          if(r.scope==="remaining_gap"){
+            check(thumb.evidence==="derived_blender_model_preview"&&thumb.path===r.path&&thumb.sha256===r.sha256,"new gap grid association");gaps++;
+          }else{
+            check(r.scope==="furniture_pilot"&&typeof thumb.path==="string"&&thumb.evidence!=="derived_blender_model_preview","furniture original thumbnail preserved");samples++;
+          }
+        }
+        const mod=await import("./outfitViewerAudit.mjs");
+        const result=await mod.auditOutfitModels(host,models,id=>invoke<ArrayBuffer>("catalog_model_bytes",{itemId:id}),controller.signal,"general");
+        check(result.passed===119&&result.general===119&&gaps===113&&samples===6,"full general model partition");
+        generalAudit="; GENERAL_MODEL_WEBGL "+JSON.stringify({...result,new_thumbnails:gaps,existing_thumbnails_preserved:samples,png_decoded:119});
+      }finally{controller.abort();host.remove();}
+    }
     let npcAudit="";
     if(fixture!.npc_photos){
       const expected=fixture!.npc_photos;
@@ -533,7 +569,7 @@ async function runSmoke(){
     check(recipe.total===924&&recipe.items.length===1,"recipe query");
     let rejected=false;try{await invoke<string>("catalog_image",{path:"assets/images/../../README.md"});}catch{rejected=true;}
     check(rejected,"invalid path must be rejected");
-    await invoke("smoke_finish",{passed:true,message:"React mounted; actual virtual first/last item and bounded DOM; coverage "+JSON.stringify(coverage)+"; item/NPC/recipe IPC, grid provenance, coalesced cache, two derived PNG decodes, static photo selector and unique PNG WebView decode, ambiguity excluded from unique API, dual family selector and both original PNG decodes, FtrIcon/photo/unique/remake-zero/outfit grid decode and provenance, binary GLB SHA256 readback, actual textured WebGL2 pixels and viewer disposal, traversal rejected"+fullAudit+npcAudit});
+    await invoke("smoke_finish",{passed:true,message:"React mounted; actual virtual first/last item and bounded DOM; coverage "+JSON.stringify(coverage)+"; item/NPC/recipe IPC, grid provenance, coalesced cache, two derived PNG decodes, static photo selector and unique PNG WebView decode, ambiguity excluded from unique API, dual family selector and both original PNG decodes, FtrIcon/photo/unique/remake-zero/outfit grid decode and provenance, binary GLB SHA256 readback, actual textured WebGL2 pixels and viewer disposal, traversal rejected"+fullAudit+generalAudit+npcAudit});
   }catch(e){await invoke("smoke_finish",{passed:false,message:String(e)});}
 }
 createRoot(document.getElementById("root")!).render(<App/>);
