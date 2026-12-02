@@ -1,0 +1,45 @@
+name: NPC outfit preview sidecar
+on:
+  pull_request:
+    paths: ['Scripts/build_npc_outfit_preview_sidecar.py','.github/workflows/npc-outfit-preview-sidecar.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  sidecar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            Scripts
+            derived/studio/3.0.3/final-release
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r Scripts/requirements-media.txt
+      - run: python -m pip install zstandard==0.25.0
+      - uses: actions/download-artifact@v4
+        with:
+          name: npc-outfit-derived-previews
+          run-id: 46779512653
+          github-token: ${{ github.token }}
+          path: renders
+      - uses: actions/download-artifact@v4
+        with:
+          name: npc-outfit-model-inventory
+          run-id: 46779512653
+          github-token: ${{ github.token }}
+          path: models
+      - run: python Scripts/audit_catalog_thumbnail_gaps.py --output audit/baseline.json
+      - run: python Scripts/audit_photo_icon_provenance.py --output audit/photos.json
+      - run: python Scripts/audit_clothing_texture_pairs.py --audit audit/photos.json --output audit/pairs.json
+      - run: python Scripts/audit_final_thumbnail_gaps.py --baseline audit/baseline.json --photos audit/photos.json --pairs audit/pairs.json --output audit/final-gaps.json
+      - run: python Scripts/build_npc_outfit_preview_sidecar.py --renders renders --packed models/packed --gaps audit/final-gaps.json --output sidecar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npc-outfit-preview-sidecar
+          path: sidecar/
+          if-no-files-found: error
