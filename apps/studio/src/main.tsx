@@ -324,7 +324,7 @@ async function runSmoke(){
       const image=new Image();image.src=src;await image.decode();
       check(image.naturalWidth===1024&&image.naturalHeight===1024,"WebView PNG decode");
     }
-    const fixture=await invoke<{photo_id:number;unique_id:number;ambiguous_id:number;remake_id:number;outfit_id:number}|null>("smoke_preview_fixture");
+    const fixture=await invoke<{photo_id:number;unique_id:number;ambiguous_id:number;remake_id:number;outfit_id:number;outfit_models?:import("./outfitViewerAudit.mjs").OutfitAuditRecord[]}|null>("smoke_preview_fixture");
     check(!!fixture,"missing independent static preview smoke fixture");
     const photo=await invoke<Row[]>("catalog_static_preview",{itemId:fixture!.photo_id});
     const unique=await invoke<Row[]>("catalog_static_preview",{itemId:fixture!.unique_id});
@@ -446,13 +446,26 @@ async function runSmoke(){
         check(previewMount.textContent!.includes(label),"static grid evidence label");
       }
     }finally{previewRoot.unmount();previewMount.remove();}
+    let fullAudit="";
+    if(fixture!.outfit_models){
+      const auditHost=document.createElement("div");
+      auditHost.style.cssText="position:fixed;top:0;left:0;width:128px;height:128px;z-index:102";
+      document.body.appendChild(auditHost);
+      const controller=new AbortController();
+      try{
+        const mod=await import("./outfitViewerAudit.mjs");
+        const result=await mod.auditOutfitModels(auditHost,fixture!.outfit_models,id=>invoke<ArrayBuffer>("catalog_outfit_model_bytes",{itemId:id}),controller.signal);
+        check(result.passed===165&&result.independent===128&&result.form_composite===37,"full WebGL partition");
+        fullAudit="; FULL_OUTFIT_WEBGL "+JSON.stringify(result);
+      }finally{controller.abort();auditHost.remove();}
+    }
     const n=await invoke<Page>("catalog_query",{route:"/v1/npcs",query:{locale:"JPja",limit:1}});
     check(n.total===489&&n.items.length===1,"NPC query");
     const recipe=await invoke<Page>("catalog_query",{route:"/v1/recipes",query:{locale:"USen",limit:1}});
     check(recipe.total===924&&recipe.items.length===1,"recipe query");
     let rejected=false;try{await invoke<string>("catalog_image",{path:"assets/images/../../README.md"});}catch{rejected=true;}
     check(rejected,"invalid path must be rejected");
-    await invoke("smoke_finish",{passed:true,message:"React mounted; actual virtual first/last item and bounded DOM; coverage "+JSON.stringify(coverage)+"; item/NPC/recipe IPC, grid provenance, coalesced cache, two derived PNG decodes, static photo selector and unique PNG WebView decode, ambiguity excluded from unique API, dual family selector and both original PNG decodes, FtrIcon/photo/unique/remake-zero/outfit grid decode and provenance, binary GLB SHA256 readback, actual textured WebGL2 pixels and viewer disposal, traversal rejected"});
+    await invoke("smoke_finish",{passed:true,message:"React mounted; actual virtual first/last item and bounded DOM; coverage "+JSON.stringify(coverage)+"; item/NPC/recipe IPC, grid provenance, coalesced cache, two derived PNG decodes, static photo selector and unique PNG WebView decode, ambiguity excluded from unique API, dual family selector and both original PNG decodes, FtrIcon/photo/unique/remake-zero/outfit grid decode and provenance, binary GLB SHA256 readback, actual textured WebGL2 pixels and viewer disposal, traversal rejected"+fullAudit});
   }catch(e){await invoke("smoke_finish",{passed:false,message:String(e)});}
 }
 createRoot(document.getElementById("root")!).render(<App/>);

@@ -110,6 +110,9 @@ def preview_fixture():
     outfit=next(r for r in json.loads(data)["records"] if r["geometry_kind"]=="native_form_composite")
     if hashlib.sha256((ROOT/outfit["path"]).read_bytes()).hexdigest()!=outfit["sha256"]:raise RuntimeError("outfit fixture mismatch")
     fixture={"photo_id":photo_id,"unique_id":unique_id,"ambiguous_id":ambiguous_id,"remake_id":remake_id,"outfit_id":outfit["item_id"]}
+    if os.environ.get("ACNH_STUDIO_FULL_MODEL_SMOKE")=="1":
+        fixture["outfit_models"]=[{k:r[k] for k in ("item_id","geometry_kind","source_glb_sha256")} for r in json.loads(data)["records"]]
+        if len(fixture["outfit_models"])!=165:raise RuntimeError("full model fixture scope")
     print("STATIC_PREVIEW_SMOKE_FIXTURE",json.dumps(fixture),flush=True)
     return fixture
 
@@ -122,7 +125,7 @@ def main():
     if sys.platform.startswith("linux"):
         command=["xvfb-run","-a",*command]
     try:
-        result=subprocess.run(command,cwd=ROOT,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=210,encoding="utf-8",errors="replace")
+        result=subprocess.run(command,cwd=ROOT,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=600 if os.environ.get("ACNH_STUDIO_FULL_MODEL_SMOKE")=="1" else 210,encoding="utf-8",errors="replace")
     except subprocess.TimeoutExpired as e:
         print(e.stdout or "",flush=True)
         raise RuntimeError("desktop IPC smoke test timed out")

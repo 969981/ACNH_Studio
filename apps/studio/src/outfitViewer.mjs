@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
-function release(root) {
+export function releaseOutfit(root) {
   const geometry=new Set(),materials=new Set(),textures=new Set(),images=new Set();
   root?.traverse(o=>{if(o.geometry)geometry.add(o.geometry);for(const m of (Array.isArray(o.material)?o.material:[o.material]))if(m)materials.add(m);});
   for(const m of materials)for(const v of Object.values(m))if(v?.isTexture)textures.add(v);
@@ -10,8 +10,7 @@ function release(root) {
   for(const image of images)image.close();
   for(const m of materials)m.dispose();for(const g of geometry)g.dispose();
 }
-export async function createOutfitViewer(host,buffer,signal) {
-  if(signal.aborted)throw new Error("cancelled");
+export async function parseOutfitGlb(buffer) {
   // Reject external URI resources before GLTFLoader can issue requests.
   const view=new DataView(buffer);
   if(buffer.byteLength<20||view.getUint32(0,true)!==0x46546c67||view.getUint32(4,true)!==2||view.getUint32(8,true)!==buffer.byteLength||view.getUint32(16,true)!==0x4e4f534a)throw new Error("Invalid GLB");
@@ -22,9 +21,13 @@ export async function createOutfitViewer(host,buffer,signal) {
   const manager=new THREE.LoadingManager();
   manager.setURLModifier(url=>{if(!url.startsWith("blob:"))throw new Error("External model dependency rejected");return url;});
   const loader=new GLTFLoader(manager);
-  const gltf=await loader.parseAsync(buffer,"");
+  return await loader.parseAsync(buffer,"");
+}
+export async function createOutfitViewer(host,buffer,signal) {
+  if(signal.aborted)throw new Error("cancelled");
+  const gltf=await parseOutfitGlb(buffer);
   const scene=new THREE.Scene();let renderer,controls,observer,frame=0,disposed=false;
-  const dispose=()=>{if(disposed)return;disposed=true;cancelAnimationFrame(frame);observer?.disconnect();controls?.dispose();release(gltf.scene);renderer?.dispose();renderer?.forceContextLoss();renderer?.domElement.remove();};
+  const dispose=()=>{if(disposed)return;disposed=true;cancelAnimationFrame(frame);observer?.disconnect();controls?.dispose();releaseOutfit(gltf.scene);renderer?.dispose();renderer?.forceContextLoss();renderer?.domElement.remove();};
   try{
     if(signal.aborted)throw new Error("cancelled");
     const root=gltf.scene;
