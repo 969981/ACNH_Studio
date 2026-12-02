@@ -264,6 +264,50 @@ def main():
                     matches.append({"index":expected[off],"offset":off,"va":hx(pc-BASE),"op":i.mnemonic+" "+i.op_str,"raw":bytes(i.bytes).hex(),"source_reg":src})
         construction_windows.append({"domain":domain,"group":group,"start":hex(store),"end":hex(end),"direct_offset_store_candidates":matches,"window":window(store,end)})
     print("REMAKE_ARRAY_CONSTRUCTION_CANDIDATES",json.dumps([{k:v for k,v in r.items() if k!="window"} for r in construction_windows]))
+    # Independently join each actual store with the decoded caller argument.
+    # Preserve register clobber and branch evidence instead of treating AAPCS64
+    # callee-saved registers as proof across arbitrary control flow.
+    joined=[]
+    for block in construction_windows:
+        domain,group=block["domain"],block["group"]
+        rows=sorted(block["direct_offset_store_candidates"],key=lambda r:r["index"])
+        assert len(rows)==8 and [r["index"] for r in rows]==list(range(8)),(domain,group,rows)
+        first=next(r for r in member_matches if r["domain"]==domain and r["caller_group"]==group)
+        seed=next(r for r in stores[domain] if r["store_va"]==first["store_va"])
+        assert seed["source_reg"]==rows[0]["source_reg"]
+        source=seed["source_reg"]
+        assert source in ("x20","x23","x24")
+        prior=int(seed["store_va"],16)
+        cumulative=[]
+        for row in rows:
+            va=int(row["va"],16)
+            assert row["source_reg"]==source
+            call=next(r for r in array_calls if r["group"]==group and r["domain_candidate"]==domain and r["index"]==row["index"])
+            assert call["offset"]==row["offset"]
+            clobbers=[];branches=[];call_sites=[]
+            for pc in range(prior,va,4):
+                i=decode_at(pc);m=i.mnemonic
+                writes={canonical(i.reg_name(r)) for r in i.regs_access()[1]}
+                if writes & {source,"x19"}:
+                    clobbers.append({"va":hx(pc-BASE),"op":m+" "+i.op_str,"writes":sorted(writes & {source,"x19"})})
+                if m in ("bl","blr"):call_sites.append({"va":hx(pc-BASE),"op":m+" "+i.op_str})
+                elif m.startswith(("b.","cb","tb")) or m in ("b","br","ret","eret","brk"):
+                    branches.append({"va":hx(pc-BASE),"op":m+" "+i.op_str})
+            cumulative.extend(clobbers)
+            joined.append({"domain":domain,"group":group,"index":row["index"],"offset":row["offset"],
+                "store":row,"call":call,"seed_store":seed["store_va"],"source_reg":source,
+                "relative_offset_match_verified":True,"interval_register_clobbers":clobbers,
+                "cumulative_register_clobbers":list(cumulative),"interval_branches":branches,
+                "interval_calls":call_sites,"linear_register_preserved":not cumulative,
+                "full_cfg_identity_verified":False})
+            prior=va
+    assert len(joined)==32
+    print("REMAKE_ARRAY_JOIN",json.dumps([{k:v for k,v in r.items() if k not in ("store","call")} | {"store_va":r["store"]["va"],"call_va":r["call"]["call"]} for r in joined]))
+    # Verify the shared message method's exact virtual-dispatch instructions.
+    method_window=window(0x01c13270,0x01c135b8)
+    dispatch=[r for r in method_window if r["op"].startswith(("blr ","br "))]
+    print("REMAKE_MESSAGE_DISPATCH_WINDOW",json.dumps(method_window))
+
 
 
     # Print concise native evidence to CI log for subsequent independent review.
@@ -272,6 +316,6 @@ def main():
     print("REMAKE_CALLER_A",json.dumps(windows["caller_a"][:48]))
     print("REMAKE_CALLER_B",json.dumps(windows["caller_b"][:48]))
     a.out.mkdir(parents=True,exist_ok=False)
-    report={"schema":"acnh-remake-getter-proof-candidates-v3","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
+    report={"schema":"acnh-remake-getter-proof-candidates-v4","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
     (a.out/"native-getters.json").write_text(json.dumps(report,indent=2)+"\n")
 if __name__=="__main__":main()
