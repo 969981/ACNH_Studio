@@ -3,7 +3,7 @@
 import argparse,hashlib,json,sqlite3
 from pathlib import Path
 def main():
-    p=argparse.ArgumentParser();p.add_argument("--names",type=Path,required=True);p.add_argument("--dispatch",type=Path,required=True);p.add_argument("--out",type=Path,required=True);a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument("--names",type=Path,required=True);p.add_argument("--dispatch",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--native",type=Path);a=p.parse_args()
     m=json.loads((a.names/"manifest.json").read_text());dbpath=a.names/"native-remake-names.sqlite3"
     assert hashlib.sha256(dbpath.read_bytes()).hexdigest()==m["sqlite_sha256"]=="97b4a86cae86305ce44e914998a0228f4785cb43ed6d4d8f2b2b18e689011768"
     d=json.loads((a.dispatch/"message-dispatch.json").read_text());assert d["source_commit"]==m["upstream_commit"] and d["elf_sha256"]==m["elf_sha256"] and d["nso_sha256"]==m["nso_sha256"]
@@ -47,6 +47,37 @@ def main():
                 expanded.append({"item_id":r["item_id"],"index_value":r["index_value"],
                     "requested_label":r["expected_label"],"representative_item_id":6426,
                     "source":original,"evidence_status":"candidate_native_semantics_pending"})
+        native_join=None
+        if a.native is not None:
+            native_path=a.native/"native-getters.json"
+            native=json.loads(native_path.read_text())
+            assert native["schema"]=="acnh-remake-getter-proof-candidates-v15"
+            assert native["elf_sha256"]==m["elf_sha256"] and native["nso_sha256"]==m["nso_sha256"]
+            kind=native["photo_kind_resource_proof"]
+            emu=native["native_emulator_proof"]
+            assert kind["photo_item_count"]==479 and kind["representative_item_id"]==6426
+            assert kind["item_count"]==11178 and kind["kind_count"]==189
+            assert kind["kind_hash_matches"]==[{"physical_row":116,"name":"Bromide"}]
+            assert emu["photo_zero_flag_cases_passed"]==479*64
+            assert emu["other_id_cases_passed"]==644 and emu["getter_cases_passed"]==5
+            assert emu["original_instruction_bytes"] and emu["receiver_memory_read_only"]
+            ids=set(kind["photo_item_ids"])
+            assert len(ids)==479 and 6426 in ids
+            expected_candidates={(ident,idx) for ident in ids-{6426} for idx in range(8)}
+            expected_direct={(6426,idx) for idx in range(8)}
+            actual_candidates={(r["item_id"],r["index_value"]) for r in photo}
+            actual_direct={(r["item_id"],r["index_value"]) for r in photo_direct}
+            assert actual_candidates==expected_candidates and actual_direct==expected_direct
+            actual_expanded={(r["item_id"],r["index_value"],r["source"]["locale"]) for r in expanded}
+            assert actual_expanded=={(ident,idx,loc) for ident,idx in expected_candidates for loc in locales}
+            assert len(actual_expanded)==53536
+            native_join={"native_artifact_sha256":hashlib.sha256(native_path.read_bytes()).hexdigest(),
+                "source_item_kind_sha256":kind["item_kind_sha256"],"source_item_param_sha256":kind["item_param_sha256"],
+                "original_photo_ids":len(ids),"candidate_photo_ids":len(ids)-1,"candidate_slot_set_matches":len(actual_candidates),
+                "direct_slot_set_matches":len(actual_direct),"candidate_locale_set_matches":len(actual_expanded),
+                "native_instruction_cases":emu["photo_zero_flag_cases_passed"]+emu["other_id_cases_passed"]+emu["getter_cases_passed"],
+                "exact_cross_artifact_sets_verified":True,"production_initializer_verified":False,
+                "native_member_ownership_verified":False,"promotion_authorized":False}
         assert len(expanded)==3824*14
         assert len({(r["item_id"],r["index_value"],r["source"]["locale"]) for r in expanded})==len(expanded)
 
@@ -59,6 +90,7 @@ def main():
     report["photo_candidate_expansion"]={"rows":len(expanded),"slots":len(photo),"locales":len(locales),
         "sha256":hashlib.sha256(candidate_path.read_bytes()).hexdigest(),
         "representative_key_verified":True,"promotion_authorized":False}
+    report["native_cross_artifact_join"]=native_join
     (a.out/"name-gap-audit.json").write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n")
     print(json.dumps({k:v for k,v in report.items() if k not in ("missing","photo_direct_rows")},ensure_ascii=False))
 if __name__=="__main__":main()
