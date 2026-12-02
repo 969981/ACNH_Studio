@@ -1,9 +1,11 @@
 import * as THREE from "three";
 import {parseOutfitGlb,releaseOutfit} from "./outfitViewer.mjs";
 
-export async function auditOutfitModels(host,records,readBytes,signal){
-  if(records.length!==165||new Set(records.map(r=>r.item_id)).size!==165)throw new Error("full model scope");
-  if(records.filter(r=>r.geometry_kind==="native_form_composite").length!==37)throw new Error("form partition");
+export async function auditOutfitModels(host,records,readBytes,signal,scope="outfit"){
+  const expected=scope==="general"?119:165;
+  if(!["general","outfit"].includes(scope)||records.length!==expected||new Set(records.map(r=>r.item_id)).size!==expected)throw new Error("full model scope");
+  if(scope==="outfit"&&(records.filter(r=>r.geometry_kind==="native_form_composite").length!==37||records.filter(r=>r.geometry_kind==="independent_archive").length!==128))throw new Error("form partition");
+  if(scope==="general"&&records.some(r=>r.geometry_kind!=="verified_textured_archive"))throw new Error("general model partition");
   const renderer=new THREE.WebGLRenderer({antialias:false,alpha:true,preserveDrawingBuffer:true});
   renderer.setPixelRatio(1);renderer.setSize(128,128);renderer.setClearColor(0x000000,0);
   renderer.outputColorSpace=THREE.SRGBColorSpace;host.appendChild(renderer.domElement);
@@ -45,6 +47,6 @@ export async function auditOutfitModels(host,records,readBytes,signal){
       await new Promise(r=>setTimeout(r,0));
     }
     if(errors.length)throw new Error("full WebGL model audit "+JSON.stringify({passed:rows.length,failed:errors.length,errors:errors.slice(0,20)}));
-    return {passed:rows.length,independent:rows.filter(r=>r.geometry_kind==="independent_archive").length,form_composite:rows.filter(r=>r.geometry_kind==="native_form_composite").length,min_visible:Math.min(...rows.map(r=>r.visible)),min_colors:Math.min(...rows.map(r=>r.colors)),triangles:rows.reduce((a,r)=>a+r.triangles,0)};
+    return {passed:rows.length,independent:rows.filter(r=>r.geometry_kind==="independent_archive").length,form_composite:rows.filter(r=>r.geometry_kind==="native_form_composite").length,general:rows.filter(r=>r.geometry_kind==="verified_textured_archive").length,min_visible:Math.min(...rows.map(r=>r.visible)),min_colors:Math.min(...rows.map(r=>r.colors)),triangles:rows.reduce((a,r)=>a+r.triangles,0)};
   }finally{renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();}
 }
