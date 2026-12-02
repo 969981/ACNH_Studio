@@ -113,6 +113,18 @@ def preview_fixture():
     if os.environ.get("ACNH_STUDIO_FULL_MODEL_SMOKE")=="1":
         fixture["outfit_models"]=[{k:r[k] for k in ("item_id","geometry_kind","source_glb_sha256")} for r in json.loads(data)["records"]]
         if len(fixture["outfit_models"])!=165:raise RuntimeError("full model fixture scope")
+    if os.environ.get("ACNH_REQUIRE_NPC_PHOTOS")=="1":
+        base=ROOT/"derived/studio/3.0.3/npc-photo-media-v1"
+        raw=(base/"manifest.json").read_bytes()
+        if hashlib.sha256(raw).hexdigest()!="08f87d945049dae0a6d81e7a998e4cc681202064ba2df7afb98a5365d0b1825a":
+            raise RuntimeError("NPC photo manifest digest")
+        rows=json.loads(raw)["records"]
+        if len(rows)!=7 or len({r["photo_item_id"] for r in rows})!=6:
+            raise RuntimeError("NPC photo fixture partition")
+        for r in rows:
+            if hashlib.sha256((base/r["path"]).read_bytes()).hexdigest()!=r["sha256"]:
+                raise RuntimeError("NPC photo fixture digest")
+        fixture["npc_photos"]=rows
     print("STATIC_PREVIEW_SMOKE_FIXTURE",json.dumps(fixture),flush=True)
     return fixture
 
