@@ -2,7 +2,7 @@ name: Original ItemKind mapping producer candidates
 on:
   push:
     branches: [feat/item-instance-core-v1]
-    paths: ['Scripts/audit_itemkind_mapping_producer.py','.github/workflows/itemkind-mapping-producer.yml']
+    paths: ['Scripts/audit_itemkind_mapping_producer.py','Scripts/audit_secondary_item_mapping.py','.github/workflows/itemkind-mapping-producer.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -33,6 +33,7 @@ jobs:
           python-version: '3.12'
       - run: pip install lz4==4.4.4 capstone==5.0.6 unicorn==2.1.2
       - run: python Scripts/audit_itemkind_mapping_producer.py --upstream upstream --out mapping-audit/producer.json
+      - run: python Scripts/audit_secondary_item_mapping.py --upstream upstream --out mapping-audit/secondary-producer.json
       - uses: actions/upload-artifact@v4
         with:
           name: original-itemkind-mapping-producer-candidates
