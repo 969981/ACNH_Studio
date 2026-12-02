@@ -415,7 +415,11 @@ def main():
         return {"plt":hex(va),"got":hx(slot),"relocation":r,"symbol":cstring(dynstr+off,strsz-off),"section":shndx}
     assert formats[0]["literal"]==formats[1]["literal"]=="%s_%05d_%d"
     formatter_import=import_at(bl_target(0x038d12f4))
-    assert formatter_import["symbol"]=="vsnprintf",formatter_import
+    assert formatter_import["symbol"]=="_ZN2nn4util9VSNPrintfEPcmPKcSt9__va_list",formatter_import
+    formatter_import["demangled_identity"]="nn::util::VSNPrintf"
+    formatter_import["implementation_verified"]=False
+    assert formatter_import["relocation"]["symbol"]==496 and formatter_import["section"]==0
+    print("REMAKE_FORMATTER_IMPORT",json.dumps(formatter_import))
     assert struct.unpack("<I",raw(0x01c13404-BASE,4))[0]==0x52800e88 # mov w8,#0x74
     assert struct.unpack("<I",raw(0x01c134cc-BASE,4))[0]==0x52832348 # mov w8,#0x191a
     assert struct.unpack("<I",raw(0x01c134e4-BASE,4))[0]==0x2a0003e3 # mov w3,w0
@@ -431,6 +435,18 @@ def main():
         "id_helper_shared_by_paths":True,"id_helper_semantics_verified":False,
         "kind_prefix_semantics_verified":False,"runtime_verified":False}
     print("REMAKE_KEY_HELPERS",json.dumps(helpers))
+    # Keep the exact first return-delimited instruction sequence for inspection;
+    # this is not a function boundary claim when an earlier conditional return exists.
+    def helper_probe(va):
+        rows=window(va,va+0x100)
+        ret=next((n for n,r in enumerate(rows) if r["op"].strip()=="ret"),None)
+        prefix=rows if ret is None else rows[:ret+1]
+        return {"entry":hex(va),"first_return":None if ret is None else prefix[-1]["va"],
+            "prefix":prefix,"direct_calls":[{"site":r["va"],"target":hex(bl_target(int(r["va"],16)))} for r in prefix if r["op"].startswith("bl ")]}
+    helper_probes={"init":helper_probe(init_helper),"id":helper_probe(id_helper),
+        "kind":helper_probe(bl_target(0x01c133d8))}
+    print("REMAKE_KEY_HELPER_PREFIXES",json.dumps(helper_probes))
+
 
 
 
@@ -443,6 +459,6 @@ def main():
     print("REMAKE_CALLER_A",json.dumps(windows["caller_a"][:48]))
     print("REMAKE_CALLER_B",json.dumps(windows["caller_b"][:48]))
     a.out.mkdir(parents=True,exist_ok=False)
-    report={"schema":"acnh-remake-getter-proof-candidates-v7","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
+    report={"schema":"acnh-remake-getter-proof-candidates-v8","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
     (a.out/"native-getters.json").write_text(json.dumps(report,indent=2)+"\n")
 if __name__=="__main__":main()
