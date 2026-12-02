@@ -413,6 +413,25 @@ async function runSmoke(){
       await wait(()=>previewMount.querySelector<HTMLImageElement>('[aria-label="静态图片证据"] img')?.src===outfitImage);
       await previewMount.querySelector<HTMLImageElement>('[aria-label="静态图片证据"] img')!.decode();
       check(previewMount.textContent!.includes("NPC 服装派生预览"),"outfit detail evidence label");
+      const modelSection=()=>previewMount.querySelector<HTMLElement>('[aria-label="3D 模型预览"]');
+      await wait(()=>!!modelSection());
+      modelSection()!.querySelector<HTMLButtonElement>("button")!.click();
+      await wait(()=>modelSection()?.querySelector<HTMLElement>(".outfit-model-canvas")?.dataset.status==="ready");
+      const canvasHost=modelSection()!.querySelector<HTMLElement>(".outfit-model-canvas")!;
+      check(Number(canvasHost.dataset.drawCalls)>0&&Number(canvasHost.dataset.triangles)>0,"actual WebGL draw calls");
+      const canvas=canvasHost.querySelector<HTMLCanvasElement>("canvas")!;
+      const gl=canvas.getContext("webgl2");
+      check(!!gl&&canvas.width>0&&canvas.height>0,"actual WebGL2 canvas");
+      const pixels=new Uint8Array(canvas.width*canvas.height*4);
+      gl!.readPixels(0,0,canvas.width,canvas.height,gl!.RGBA,gl!.UNSIGNED_BYTE,pixels);
+      let visible=0;const colors=new Set<number>();
+      for(let i=0;i<pixels.length;i+=4){if(pixels[i+3]>0){visible++;colors.add((pixels[i]<<16)|(pixels[i+1]<<8)|pixels[i+2]);}}
+      check(visible>64&&colors.size>=8,"actual WebGL rendered model pixels");
+      const buttons=modelSection()!.querySelectorAll<HTMLButtonElement>("button");
+      check(!buttons[1].disabled,"reset camera enabled");buttons[1].click();
+      buttons[0].click();await wait(()=>!modelSection()?.querySelector("canvas"));
+      check(!canvas.isConnected,"GLB viewer canvas disposed");
+      console.log("NPC_OUTFIT_WEBGL_SMOKE",JSON.stringify({visible,colors:colors.size}));
       for(const [id,rows,kind,label] of [[fixture!.photo_id,photo,"photo_body0_static_preview","照片静态预览"],[fixture!.unique_id,unique,"unique_name_static_candidate","唯一名称候选"],[fixture!.remake_id,remake,"remake_zero_static_preview","零号改造静态预览"],[fixture!.outfit_id,outfit,"derived_blender_npc_outfit_preview","NPC 服装派生预览"]] as const){
         const page=await invoke<Page>("catalog_browser_page",{route:"/v1/items",query:{q:String(id),limit:50}});
         const t=object(page.items.find(v=>v.item_id===id)?.thumbnail);
@@ -431,7 +450,7 @@ async function runSmoke(){
     check(recipe.total===924&&recipe.items.length===1,"recipe query");
     let rejected=false;try{await invoke<string>("catalog_image",{path:"assets/images/../../README.md"});}catch{rejected=true;}
     check(rejected,"invalid path must be rejected");
-    await invoke("smoke_finish",{passed:true,message:"React mounted; actual virtual first/last item and bounded DOM; coverage "+JSON.stringify(coverage)+"; item/NPC/recipe IPC, grid provenance, coalesced cache, two derived PNG decodes, static photo selector and unique PNG WebView decode, ambiguity excluded from unique API, dual family selector and both original PNG decodes, FtrIcon/photo/unique/remake-zero/outfit grid decode and provenance, binary GLB SHA256 readback, traversal rejected"});
+    await invoke("smoke_finish",{passed:true,message:"React mounted; actual virtual first/last item and bounded DOM; coverage "+JSON.stringify(coverage)+"; item/NPC/recipe IPC, grid provenance, coalesced cache, two derived PNG decodes, static photo selector and unique PNG WebView decode, ambiguity excluded from unique API, dual family selector and both original PNG decodes, FtrIcon/photo/unique/remake-zero/outfit grid decode and provenance, binary GLB SHA256 readback, actual textured WebGL2 pixels and viewer disposal, traversal rejected"});
   }catch(e){await invoke("smoke_finish",{passed:false,message:String(e)});}
 }
 createRoot(document.getElementById("root")!).render(<App/>);
