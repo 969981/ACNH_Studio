@@ -1,0 +1,50 @@
+name: Studio model media bundle V1
+on:
+  pull_request:
+    paths: ['Scripts/build_studio_model_media_bundle.py','.github/workflows/studio-model-media-bundle-v1.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: Scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: studio-model-material-proof
+          run-id: 46812395708
+          github-token: ${{ github.token }}
+          path: audit/material-proof
+      - uses: actions/download-artifact@v4
+        with:
+          name: studio-model-verified-derived-previews
+          run-id: 46815533113
+          github-token: ${{ github.token }}
+          path: audit/previews
+      - uses: actions/download-artifact@v4
+        with:
+          name: studio-original-model-index
+          run-id: 46800676404
+          github-token: ${{ github.token }}
+          path: audit/index
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r Scripts/requirements-media.txt
+      - name: Build and independently verify deterministic media bundle twice
+        run: |
+          python Scripts/build_studio_model_media_bundle.py --materials audit/material-proof --previews audit/previews --index audit/index/original-model-index.json --output bundle
+          python Scripts/build_studio_model_media_bundle.py --materials audit/material-proof --previews audit/previews --index audit/index/original-model-index.json --output repeat
+          cmp bundle/studio-model-media-v1.zip repeat/studio-model-media-v1.zip
+          cd bundle
+          sha256sum -c SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studio-model-media-v1-release-candidate
+          path: bundle/
+          if-no-files-found: error
