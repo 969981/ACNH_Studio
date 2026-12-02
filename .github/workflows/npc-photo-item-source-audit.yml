@@ -1,0 +1,52 @@
+name: NPC photo item source audit
+on:
+  pull_request:
+    paths: ['Scripts/audit_npc_photo_item_links.py','Scripts/decode_npc_photo_item_pixels.py','.github/workflows/npc-photo-item-source-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            Scripts
+            derived/studio/3.0.3/final-release
+      - uses: actions/checkout@v4
+        with:
+          repository: 969981/ACNH_Resources
+          ref: 8070bdffdaf57066e76b022e2f0b18d8220510f5
+          path: upstream
+          filter: blob:none
+          sparse-checkout: e10617820db06889e1638499478da0de_NCA/1/Bcsv/SpNpcParam.bcsv
+          sparse-checkout-cone-mode: false
+          lfs: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r Scripts/requirements-media.txt
+      - run: python Scripts/audit_npc_photo_item_links.py --upstream upstream --output audit/npc-photo-item-links.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npc-photo-item-source-audit
+          path: audit/npc-photo-item-links.json
+          if-no-files-found: error
+      - name: Obtain pinned texture decoder
+        run: |
+          curl -fLsS --retry 3 https://github.com/quatric/nintoolbox/releases/download/v1.2/nintoolbox-linux-x86_64.tar.gz -o /tmp/nintoolbox.tar.gz
+          echo '7000aa867e1e78cf462d66405c3478559cd1d4149b1d2cbddb2afe813a6f0cfd  /tmp/nintoolbox.tar.gz' | sha256sum -c -
+          mkdir /tmp/nintoolbox
+          tar -xzf /tmp/nintoolbox.tar.gz -C /tmp/nintoolbox
+          find /tmp/nintoolbox -type f -name wimgt -print -quit > /tmp/wimgt.path
+          test -s /tmp/wimgt.path
+          chmod +x "$(cat /tmp/wimgt.path)"
+      - run: python Scripts/decode_npc_photo_item_pixels.py --upstream upstream --links audit/npc-photo-item-links.json --wimgt "$(cat /tmp/wimgt.path)" --output audit/photo-pixels
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: npc-photo-item-pixel-proof
+          path: audit/photo-pixels/
+          if-no-files-found: warn
