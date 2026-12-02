@@ -424,6 +424,65 @@ def main():
         assert h not in hashes,(idx,h)
         hashes[h]=idx
     assert hashes[0xa173137d]==116
+    # Original static name table is addressed by X28 + X25*8 + 0x1260.
+    # Derive the address from the two instructions, and validate each
+    # relocation before reading the original NUL-terminated name.
+    w,q=struct.unpack("<II",raw(0x01a741ec-BASE,8))
+    table_base=adrp_target(w,0x01a741ec-BASE)+add_imm(q)["imm"]+0x1260
+    assert table_base+BASE==0x04a1dd80
+    static_names=[];name_differences=[]
+    for idx in range(kcount):
+        slot=table_base+idx*8
+        r=rel.get(slot)
+        assert r and r.get("symbol")==0 and r.get("type") in ("RELR",1027), (idx,fmt(slot),r)
+        ptr=r["addend"]
+        name=bytearray()
+        for off in range(256):
+            c=raw(ptr+off,1)
+            if c==b"\0":break
+            name.extend(c)
+        else:raise AssertionError(("unterminated original name",idx,fmt(ptr)))
+        name=bytes(name)
+        off=kfirst+idx*kstride+kfields[0x87bf00e8]
+        bcsv_name=kb[off:kfirst+(idx+1)*kstride].split(b"\0",1)[0]
+        if name!=bcsv_name:name_differences.append({"index":idx,"static":name.decode(),"bcsv":bcsv_name.decode()})
+        static_names.append((idx,ptr,name))
+    assert not name_differences,name_differences
+    # Execute original CRC32B loop and the paired registry record store,
+    # not a Python-generated hash value. Start at the source-name load;
+    # stop after the actual STP publishes hash and original loop index.
+    from unicorn.arm64_const import UC_ARM64_REG_X23,UC_ARM64_REG_X21
+    map_code(0x01a742b4,0x01a74310)
+    name_mem=mem+0x30000;native_records=mem+0x40000
+    ptr_array=mem+0x41000;registry_header=mem+0x42000
+    emu.mem_write(native_records,b"\xa5"*(kcount*8))
+    emu.mem_write(ptr_array,b"\0"*(kcount*8))
+    emu.mem_write(registry_header,struct.pack("<IIQ",0,kcount,ptr_array))
+    native_hash_cases=[]
+    for idx,ptr,name in static_names:
+        emu.mem_write(name_mem,name+b"\0")
+        emu.reg_write(UC_ARM64_REG_X23,name_mem)
+        emu.reg_write(UC_ARM64_REG_X25,idx)
+        emu.reg_write(UC_ARM64_REG_X19,native_records)
+        emu.reg_write(UC_ARM64_REG_X21,registry_header)
+        emu.emu_start(0x01a742b4,0x01a74310,count=2048)
+        assert emu.reg_read(UC_ARM64_REG_PC)==0x01a74310,(idx,"did not publish")
+        actual_hash,actual_idx=struct.unpack("<II",bytes(emu.mem_read(native_records+8*idx,8)))
+        assert (actual_hash,actual_idx)==(zlib.crc32(name),idx)
+        assert struct.unpack("<Q",bytes(emu.mem_read(ptr_array+8*idx,8)))[0]==native_records+8*idx
+        native_hash_cases.append({"index":idx,"source_pointer":fmt(ptr),"name":name.decode(),"hash":f"{actual_hash:08X}"})
+    assert struct.unpack("<I",bytes(emu.mem_read(registry_header,4)))[0]==kcount
+    native_hash_blob=bytes(emu.mem_read(native_records,kcount*8))
+    registry_proof={"static_pointer_table":fmt(table_base),"original_name_matches":len(static_names),
+        "original_crc_record_publication_cases":len(native_hash_cases),
+        "record_bytes":len(native_hash_blob),"record_sha256":sha(native_hash_blob),
+        "name_differences":name_differences,"records":native_hash_cases,
+        "synthetic_registry_allocation":True,"full_native_registry_constructor_verified":False,
+        "promotion_authorized":False}
+    print("REMAKE_MAPPING_NATIVE_HASH_RECORDS",json.dumps({k:v for k,v in registry_proof.items() if k!="records"}))
+    a.out.parent.mkdir(parents=True,exist_ok=True)
+    (a.out.parent/"kind-hash-records.u32le").write_bytes(native_hash_blob)
+
     bcsv_addr=0x71000000
     emu.mem_map(bcsv_addr,(len(ib)+4095)&~4095)
     emu.mem_write(bcsv_addr,ib)
@@ -473,11 +532,11 @@ def main():
     print("REMAKE_MAPPING_ALL_ROWS",json.dumps({k:v for k,v in mapping_execution.items() if k!="unknown_crc_rows"}))
     a.out.parent.mkdir(parents=True,exist_ok=True)
     (a.out.parent/"mapping-indices.u16le").write_bytes(result_bytes)
-    execution_proof={"zero_loop_cases":zero_cases,"hash_record_cases":hash_cases,"all_rows_mapping":mapping_execution,
+    execution_proof={"zero_loop_cases":zero_cases,"hash_record_cases":hash_cases,"all_rows_mapping":mapping_execution,"native_hash_records":registry_proof,
         "original_instructions":True,"synthetic_query_registry":True,
         "full_loader_verified":False,"promotion_authorized":False}
     print("REMAKE_MAPPING_PRODUCER_EMULATION",json.dumps(execution_proof))
-    report={"schema":"acnh-itemkind-mapping-producer-candidates-v7","elf_sha256":ELF_SHA,
+    report={"schema":"acnh-itemkind-mapping-producer-candidates-v8","elf_sha256":ELF_SHA,
         "nso_sha256":NSO_SHA,"reader_anchor":fmt(anchor),"got":fmt(got),
         "relocation":relocation,"relocated_target":fmt(target) if isinstance(target,int) else None,
         "relocation_aliases":aliases,"adjacent_references":refs,"consumer_classification":classification,"page_origin_classification":page_proof,"lifecycle_proof":lifecycle_proof,"hash_source_proof":source_proof,"producer_execution_proof":execution_proof,
