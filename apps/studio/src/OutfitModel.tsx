@@ -10,7 +10,7 @@ export function OutfitModel({itemId}:{itemId:number}){
   const host=useRef<HTMLDivElement>(null);
   const viewer=useRef<OutfitViewer|null>(null);
   useEffect(()=>{let live=true;setInfo(null);setActive(false);setStats(null);setStatus("idle");
-    invoke<ModelInfo|null>("catalog_outfit_model_info",{itemId}).then(v=>{if(live)setInfo(v);}).catch(()=>{});
+    invoke<ModelInfo|null>("catalog_model_info",{itemId}).then(v=>{if(live)setInfo(v);}).catch(()=>{});
     return()=>{live=false;};
   },[itemId]);
   useEffect(()=>{
@@ -18,7 +18,7 @@ export function OutfitModel({itemId}:{itemId:number}){
     const node=host.current,controller=new AbortController();
     setStatus("loading");setStats(null);
     (async()=>{
-      const [buffer,mod]=await Promise.all([invoke<ArrayBuffer>("catalog_outfit_model_bytes",{itemId}),import("./outfitViewer.mjs")]);
+      const [buffer,mod]=await Promise.all([invoke<ArrayBuffer>("catalog_model_bytes",{itemId}),import("./outfitViewer.mjs")]);
       if(controller.signal.aborted)return;
       const v=await mod.createOutfitViewer(node,buffer,controller.signal);
       if(controller.signal.aborted){v.dispose();return;}
@@ -30,7 +30,7 @@ export function OutfitModel({itemId}:{itemId:number}){
   if(!info)return null;
   return <section aria-label="3D 模型预览" className="outfit-model">
     <h3>3D 模型预览</h3>
-    <p className="muted">{info.geometry_kind==="native_form_composite"?"原版基础版型与专用材质组合":"原版独立档案模型"} · 派生模型，非游戏运行时渲染</p>
+    <p className="muted">{info.geometry_kind==="native_form_composite"?"原版基础版型与专用材质组合":info.geometry_kind==="verified_textured_archive"?"原版档案与已验证纹理封装":"原版独立档案模型"} · 派生模型，非游戏运行时渲染</p>
     <button type="button" onClick={()=>setActive(v=>!v)}>{active?"关闭 3D":"打开 3D 模型"}</button>
     {active&&<><button type="button" onClick={()=>viewer.current?.reset()} disabled={status!=="ready"}>重置视角</button>
       <div ref={host} className="outfit-model-canvas" data-status={status} style={{width:"100%",height:320,background:"#202630"}}/>
