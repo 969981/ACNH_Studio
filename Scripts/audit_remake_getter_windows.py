@@ -1236,12 +1236,53 @@ def main():
         "stack_vptr_relocation":hex(BASE+final_vptr_target),
         "full_loaded_final_initializer_verified":False,"promotion_authorized":False}
     print("REMAKE_FINAL_LOADED_PREFIX",json.dumps(final_prefix_proof),flush=True)
+    # Close the exact type predicate callee and collect all original
+    # instructions/calls before attempting loaded execution past it.
+    kind_predicate=bl_target(0x0277f528)
+    assert kind_predicate==0x01af0020
+    predicate_cfg=reachable(kind_predicate,kind_predicate+0x800)
+    predicate_proof={"entry":hex(kind_predicate),"instruction_count":len(predicate_cfg["instructions"]),
+        "calls":predicate_cfg["calls"],"exits":predicate_cfg["exits"],"cfg":predicate_cfg,
+        "loaded_execution_verified":False}
+    print("REMAKE_FINAL_KIND_PREDICATE",json.dumps(predicate_proof),flush=True)
+    # Trace the exact representative-ID branch, including its real
+    # initializer and ID helper. Keep the managers absent for this
+    # isolated test; loaded final initializer is still a separate gate.
+    # W24 is the original kind comparison input, not an inferred return
+    # from the message method. W25 is the literal 116 comparison value.
+    from unicorn.arm64_const import UC_ARM64_REG_X24,UC_ARM64_REG_X25
+    map_original(0x01c134c4,0x50)
+    pointer(primary_global,0);pointer(secondary_global,0)
+    special_args=[]
+    for ident in photo_ids:
+        for slot in range(8):
+            emu.reg_write(UC_ARM64_REG_SP,sp)
+            emu.reg_write(UC_ARM64_REG_X24,116)
+            emu.reg_write(UC_ARM64_REG_X25,116)
+            emu.reg_write(UC_ARM64_REG_X20,slot)
+            emu.reg_write(UC_ARM64_REG_X22,ident)
+            emu.reg_write(UC_ARM64_REG_X23,expected_pointer)
+            emu.mem_write(sp,b"\xa5"*0x40)
+            emu.emu_start(0x01c134c4,0x01c13514,count=2048)
+            assert emu.reg_read(UC_ARM64_REG_PC)==0x01c13514,(ident,slot,hex(emu.reg_read(UC_ARM64_REG_PC)))
+            args=[emu.reg_read(r) for r in (UC_ARM64_REG_X0,UC_ARM64_REG_X1,UC_ARM64_REG_X2,UC_ARM64_REG_X3,UC_ARM64_REG_X4)]
+            assert args==[sp+0x10,format_va,expected_pointer,6426,slot],(ident,slot,args)
+            assert bytes(emu.mem_read(sp,8))==struct.pack("<Q",6426)
+            special_args.append({"input_id":ident,"slot":slot,"representative_id":6426,
+                "expected_key":f"Bromide_06426_{slot}"})
+    pointer(primary_global,manager);pointer(secondary_global,secondary_table)
+    special_proof={"cases":special_args,"special_branch_cases":len(special_args),
+        "original_compare_and_branch_executed":True,"representative_initializer_executed":True,
+        "native_id_helper_executed":True,"representative_id":6426,"kind_comparison_fixture":116,
+        "no_manager_initializer_environment":True,"full_message_method_executed":False,
+        "loaded_representative_initializer_verified":False,"promotion_authorized":False}
+    print("REMAKE_SPECIAL_FORMATTER_ARGUMENTS",json.dumps({k:v for k,v in special_proof.items() if k!="cases"}),flush=True)
     # Print concise native evidence to CI log for subsequent independent review.
     print("REMAKE_GETTERS",json.dumps({hex(x):window(x-8,x+24) for x in getter_addresses}))
     print("REMAKE_VTABLES",json.dumps(tables))
     print("REMAKE_CALLER_A",json.dumps(windows["caller_a"][:48]))
     print("REMAKE_CALLER_B",json.dumps(windows["caller_b"][:48]))
     a.out.mkdir(parents=True,exist_ok=False)
-    report={"schema":"acnh-remake-getter-proof-candidates-v24","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"id_path_proof":id_proof,"representative_flag_proof":flag_proof,"photo_kind_resource_proof":photo_kind_proof,"final_initializer_cfg":final_cfg_proof,"receiver_origin_analysis":origin_report,"representative_origin_proof":representative_proof,"native_emulator_proof":emulator_proof,"bcsv_row_geometry":geometry,"runtime_mapping_probe":runtime_mapping_probe,"initializer_fixture_proof":fixture_proof,"full_kind_resolver_proof":resolver_proof,"formatter_argument_proof":formatter_argument_proof,"final_loaded_prefix_proof":final_prefix_proof,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
+    report={"schema":"acnh-remake-getter-proof-candidates-v25","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"id_path_proof":id_proof,"representative_flag_proof":flag_proof,"photo_kind_resource_proof":photo_kind_proof,"final_initializer_cfg":final_cfg_proof,"receiver_origin_analysis":origin_report,"representative_origin_proof":representative_proof,"native_emulator_proof":emulator_proof,"bcsv_row_geometry":geometry,"runtime_mapping_probe":runtime_mapping_probe,"initializer_fixture_proof":fixture_proof,"full_kind_resolver_proof":resolver_proof,"formatter_argument_proof":formatter_argument_proof,"final_loaded_prefix_proof":final_prefix_proof,"final_kind_predicate_proof":predicate_proof,"special_formatter_argument_proof":special_proof,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
     (a.out/"native-getters.json").write_text(json.dumps(report,indent=2)+"\n")
 if __name__=="__main__":main()
