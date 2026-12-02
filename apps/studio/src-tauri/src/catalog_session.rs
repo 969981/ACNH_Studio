@@ -369,13 +369,16 @@ mod tests {
         assert_eq!(coverage["items"]["remake_zero_static_preview"],43);
         assert_eq!(coverage["items"]["mapped"],10791+outfits+model_gaps);
         assert_eq!(coverage["items"]["missing"],387-outfits-model_gaps);
-        assert_eq!(s.static_previews.values().map(Vec::len).sum::<usize>(),4372+outfits);
+        assert_eq!(s.static_previews.values().map(Vec::len).sum::<usize>(),4372+outfits+s.model_media.previews.len());
         for (id,rows) in &s.static_previews{
             if prior.contains(id){continue;}
+            // Furniture pilot previews must never displace an existing thumbnail.
+            if s.model_media.previews.get(id).is_some_and(|v|v["scope"]=="furniture_pilot"){assert_ne!(s.item_thumbs[id]["evidence"],"derived_blender_model_preview");continue;}
             let expected=rows.iter().find(|r|r["kind"]=="photo_static_preview"&&r["body_index"]==0)
                 .or_else(||rows.iter().find(|r|r["kind"]=="unique_name_candidate"))
                 .or_else(||rows.iter().find(|r|r["kind"]=="remake_zero_static_preview"))
-                .or_else(||rows.iter().find(|r|r["kind"]=="derived_blender_npc_outfit_preview")).unwrap();
+                .or_else(||rows.iter().find(|r|r["kind"]=="derived_blender_npc_outfit_preview"))
+                .or_else(||rows.iter().find(|r|r["kind"]=="derived_blender_model_preview")).unwrap();
             let thumb=&s.item_thumbs[id];
             assert_eq!(thumb["path"],expected["path"]);
             assert_eq!(thumb["sha256"],expected["sha256"]);
