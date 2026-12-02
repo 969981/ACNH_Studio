@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   native:
     runs-on: ubuntu-24.04
@@ -32,7 +33,13 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install lz4==4.4.4 capstone==5.0.6 unicorn==2.1.2
-      - run: python Scripts/audit_remake_getter_windows.py --upstream upstream --out getter-audit
+      - uses: actions/download-artifact@v4
+        with:
+          name: original-itemkind-mapping-producer-candidates
+          run-id: 46828338837
+          github-token: ${{ github.token }}
+          path: native-mapping
+      - run: python Scripts/audit_remake_getter_windows.py --upstream upstream --out getter-audit --native-mapping native-mapping/mapping-indices-native-english.u16le
       - uses: actions/upload-artifact@v4
         with:
           name: original-remake-getter-windows
