@@ -24,9 +24,41 @@ def main():
         representative={(r["locale"],r["member"],r["label"],r["text_index"],r["text"],r["msbt_sha256"]) for r in d["photo_representative"]["exact_original_key_records"] if r["malformed_controls"]==0}
         archived={tuple(r) for r in db.execute("SELECT locale,member,label,text_index,text,msbt_sha256 FROM body_name WHERE item_id=6426")}
         assert len(representative)==112 and representative==archived
+        # Expand the candidate mapping against the archived original records.
+        # No promotion until the native receiver and ID/kind semantics close.
+        assert len(photo)==3824
+        by_index={}
+        for r in db.execute("SELECT locale,member,label,text_index,text,msbt_sha256 FROM body_name WHERE item_id=6426 AND selector='body' ORDER BY index_value,locale"):
+            parts=r["label"].rsplit("_",2)
+            assert len(parts)==3 and parts[0]=="Bromide" and parts[1]=="06426",dict(r)
+            idx=int(parts[2]);assert 0<=idx<8
+            assert r["member"].endswith("STR_Remake_BodyColor.msbt"),dict(r)
+            entries=by_index.setdefault(idx,{})
+            assert r["locale"] not in entries
+            entries[r["locale"]]=dict(r)
+        assert set(by_index)==set(range(8)) and all(len(v)==14 for v in by_index.values())
+        locales=set(by_index[0]);assert all(set(v)==locales for v in by_index.values())
+        expanded=[]
+        for r in photo:
+            assert r["english"]=="Bromide" and r["expected_label"]==f'Bromide_{r["item_id"]:05d}_{r["index_value"]}',r
+            for loc in sorted(locales):
+                original=by_index[r["index_value"]][loc]
+                assert original["label"]==f'Bromide_06426_{r["index_value"]}'
+                expanded.append({"item_id":r["item_id"],"index_value":r["index_value"],
+                    "requested_label":r["expected_label"],"representative_item_id":6426,
+                    "source":original,"evidence_status":"candidate_native_semantics_pending"})
+        assert len(expanded)==3824*14
+        assert len({(r["item_id"],r["index_value"],r["source"]["locale"]) for r in expanded})==len(expanded)
+
     refs={k:v["lexical_refs"] for k,v in d["literal_references"].items()}
     report={"schema":"acnh-remake-name-gap-audit-v1","source_db_sha256":m["sqlite_sha256"],"source_dispatch_sha256":hashlib.sha256((a.dispatch/"message-dispatch.json").read_bytes()).hexdigest(),"missing_body_groups":groups,"missing_body_slots":len(missing),"photo_candidate_slots":len(photo),"photo_candidate_items":len({r["item_id"] for r in photo}),"photo_direct_slots":len(photo_direct),"photo_direct_rows":photo_direct,"non_photo_or_uncovered_slots":len(missing)-len(photo),"fabric_candidate_slots":len(fabric),"representative_cross_source_records":len(representative),"literal_references":refs,"direct_branch_candidates":d["direct_branch_candidates"],"missing":missing,"runtime_verified":False,"photo_member_ownership_verified":False,"fabric_formatter_verified":False}
     a.out.mkdir(parents=True,exist_ok=False)
+    candidate_path=a.out/"photo-name-candidate.ndjson"
+    with candidate_path.open("w",encoding="utf8",newline="\n") as stream:
+        for row in expanded:stream.write(json.dumps(row,ensure_ascii=False,sort_keys=True)+"\n")
+    report["photo_candidate_expansion"]={"rows":len(expanded),"slots":len(photo),"locales":len(locales),
+        "sha256":hashlib.sha256(candidate_path.read_bytes()).hexdigest(),
+        "representative_key_verified":True,"promotion_authorized":False}
     (a.out/"name-gap-audit.json").write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n")
     print(json.dumps({k:v for k,v in report.items() if k not in ("missing","photo_direct_rows")},ensure_ascii=False))
 if __name__=="__main__":main()
