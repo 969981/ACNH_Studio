@@ -1,0 +1,65 @@
+name: Studio remaining gap inventory
+on:
+  pull_request:
+    paths: ['Scripts/audit_studio_remaining_gaps.py','.github/workflows/studio-remaining-gap-inventory.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: Scripts
+      - uses: actions/checkout@v4
+        with:
+          repository: 969981/ACNH_Resources
+          ref: 8070bdffdaf57066e76b022e2f0b18d8220510f5
+          path: upstream
+          filter: blob:none
+          sparse-checkout: Scripts
+          lfs: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r Scripts/requirements-media.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: studio-original-model-index
+          run-id: 46800676404
+          github-token: ${{ github.token }}
+          path: audit/index
+      - uses: actions/download-artifact@v4
+        with:
+          name: studio-model-geometry-pilot
+          run-id: 46805921008
+          github-token: ${{ github.token }}
+          path: audit/geometry
+      - uses: actions/download-artifact@v4
+        with:
+          name: studio-model-material-proof
+          run-id: 46812395708
+          github-token: ${{ github.token }}
+          path: audit/materials
+      - uses: actions/download-artifact@v4
+        with:
+          name: studio-model-verified-derived-previews
+          run-id: 46815533113
+          github-token: ${{ github.token }}
+          path: audit/previews
+      - uses: actions/download-artifact@v4
+        with:
+          name: studio-external-texture-pixel-proof
+          run-id: 46834926194
+          github-token: ${{ github.token }}
+          path: audit/external
+      - name: Reconcile all remaining catalog gaps with immutable evidence
+        run: python Scripts/audit_studio_remaining_gaps.py --upstream upstream --index audit/index/original-model-index.json --geometry audit/geometry/manifest.json --materials audit/materials/manifest.json --previews audit/previews/manifest.json --external audit/external/manifest.json --output audit/remaining-gaps.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studio-remaining-gap-inventory
+          path: audit/remaining-gaps.json
+          if-no-files-found: error
