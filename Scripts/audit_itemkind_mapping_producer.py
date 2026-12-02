@@ -166,10 +166,99 @@ def main():
         "all_write_candidates":producers,"call_escape_candidates":escapes,
         "read_candidates":reads,"straight_line_evidence":site_records,
         "cross_branch_aliases_verified":False,"producer_verified":False}
-    report={"schema":"acnh-itemkind-mapping-producer-candidates-v2","elf_sha256":ELF_SHA,
+    # Start from all matching page materializations, including those
+    # with nonadjacent consumers and direct global +0/+4/+8 accesses.
+    # Track a second origin for the u16 array loaded from mapping+8.
+    assert target==0x05226ec0
+    seeds=[]
+    for i,(w,) in enumerate(struct.iter_unpack("<I",code)):
+        va=start+4*i
+        if w&0x9f000000==0x90000000:
+            page=adrp_target(w,va)
+            if page in watched_pages:seeds.append((va,w&31,page))
+    page_events={}
+    def event(site,seed,kind,op,offset,indexed,guards,**extra):
+        key=(site,kind,offset,indexed)
+        row={"site":fmt(site),"anchor":fmt(seed),"kind":kind,
+            "op":op,"offset":offset,"indexed":indexed,
+            "conditional_fallthrough_guards":list(guards),**extra}
+        if key not in page_events:
+            row["context"]=window(site-40,site+48)
+            page_events[key]=row
+    for va,reg,page in seeds:
+        origins={"x"+str(reg):("address",page)}
+        guards=[]
+        for ins in md.disasm(raw(va+4,min(256,start+len(code)-(va+4))),va+4):
+            m=ins.mnemonic;o=ins.operands;prev=origins.copy()
+            def rn(op):return norm(ins.reg_name(op.reg)) if op.type==ARM64_OP_REG else None
+            optext=m+" "+ins.op_str
+            if m in ("bl","blr"):
+                for r,(kind,value) in prev.items():
+                    if r not in {"x"+str(i) for i in range(8)}:continue
+                    if kind=="array" or (kind=="address" and target<=value<target+16):
+                        event(ins.address,va,"array_call_escape" if kind=="array" else "mapping_call_escape",
+                            optext,value if kind=="array" else value-target,False,guards,argument=r)
+                # Callee saved origins can survive a call under AAPCS64;
+                # the callee body is not assumed to preserve memory.
+                origins={r:v for r,v in prev.items() if r in {"x"+str(i) for i in range(19,30)}}
+                if not origins:break
+                continue
+            if m in ("b","br","ret","eret"):break
+            if m.startswith(("b.","cb","tb")):
+                guards.append({"site":fmt(ins.address),"op":optext,"edge":"fallthrough"})
+                continue
+            loaded={}
+            for op in o:
+                if op.type!=ARM64_OP_MEM:continue
+                base=norm(ins.reg_name(op.mem.base))
+                if base not in prev:continue
+                kind,value=prev[base]
+                addr=value+op.mem.disp
+                indexed=bool(op.mem.index)
+                store=m.startswith(("str","stur","stp","stnp","stlr","stxr","stlxr"))
+                load=m.startswith(("ldr","ldur","ldp","ldnp","ldar","ldxr","ldaxr"))
+                if kind=="address" and not indexed and addr==got and m in ("ldr","ldur") and rn(o[0]):
+                    if ins.reg_name(o[0].reg).startswith("x"):
+                        loaded[rn(o[0])]=("address",target)
+                if kind=="address" and target<=addr<target+16:
+                    if load or store:
+                        event(ins.address,va,"global_write" if store else "global_read",optext,addr-target,indexed,guards)
+                    if not indexed and addr==target+8 and m in ("ldr","ldur") and rn(o[0]):
+                        if ins.reg_name(o[0].reg).startswith("x"):loaded[rn(o[0])]=("array",0)
+                    # A pair store/load starting at +0 may also cover +8.
+                    if not indexed and addr==target and m in ("stp","ldp") and len(o)>=3 and all(x.type==ARM64_OP_REG for x in o[:2]):
+                        if all(ins.reg_name(x.reg).startswith("x") for x in o[:2]):
+                            event(ins.address,va,"global_pair_write" if store else "global_pair_read",optext,8,False,guards)
+                            if load:loaded[rn(o[1])]=("array",0)
+                elif kind=="array" and (load or store):
+                    event(ins.address,va,"array_write" if store else "array_read",optext,addr,indexed,guards)
+            for r in ins.regs_access()[1]:origins.pop(norm(ins.reg_name(r)),None)
+            origins.update(loaded)
+            if len(o)>=2 and o[0].type==ARM64_OP_REG:
+                dst=rn(o[0]);src=rn(o[1])
+                full=ins.reg_name(o[0].reg).startswith("x") or ins.reg_name(o[0].reg) in ("fp","lr","sp")
+                if full and src in prev:
+                    kind,value=prev[src]
+                    if m=="mov" and len(o)==2:origins[dst]=(kind,value)
+                    elif m in ("add","sub") and len(o)==3 and o[2].type==ARM64_OP_IMM:
+                        imm=o[2].imm << (o[2].shift.value or 0)
+                        origins[dst]=(kind,value+(imm if m=="add" else -imm))
+            if not origins:break
+    events=list(page_events.values())
+    page_writes=[r for r in events if r["kind"] in ("global_write","global_pair_write","array_write")]
+    page_escapes=[r for r in events if r["kind"].endswith("_escape")]
+    assert any(r["site"]=="0x01AE1F5C" and r["kind"]=="global_read" for r in events)
+    assert any(r["site"]=="0x01AE1F6C" and r["kind"]=="array_read" for r in events)
+    page_proof={"page_seed_count":len(seeds),"event_counts":dict(Counter(r["kind"] for r in events)),
+        "global_write_candidates":[r for r in page_writes if r["kind"].startswith("global")],
+        "array_write_candidates":[r for r in page_writes if r["kind"]=="array_write"],
+        "escape_candidates":page_escapes,"all_events":events,
+        "local_fallthrough_only":True,"interprocedural_producer_verified":False}
+    print("REMAKE_MAPPING_PAGE_PRODUCER",json.dumps({k:v for k,v in page_proof.items() if k!="all_events"}))
+    report={"schema":"acnh-itemkind-mapping-producer-candidates-v3","elf_sha256":ELF_SHA,
         "nso_sha256":NSO_SHA,"reader_anchor":fmt(anchor),"got":fmt(got),
         "relocation":relocation,"relocated_target":fmt(target) if isinstance(target,int) else None,
-        "relocation_aliases":aliases,"adjacent_references":refs,"consumer_classification":classification,
+        "relocation_aliases":aliases,"adjacent_references":refs,"consumer_classification":classification,"page_origin_classification":page_proof,
         "producer_verified":False,"runtime_mapping_verified":False,"promotion_authorized":False}
     a.out.parent.mkdir(parents=True,exist_ok=True)
     a.out.write_text(json.dumps(report,indent=2)+"\n",encoding="utf8")
