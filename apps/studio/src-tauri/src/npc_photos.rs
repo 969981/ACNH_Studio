@@ -6,6 +6,7 @@ use std::{collections::{HashMap,HashSet},fs::File,io::Read,path::Path};
 const PREFIX:&str="derived/studio/3.0.3/npc-photo-media-v1";
 const SOURCE:&str="dc8920277a6a7b5435afe66800f7e3dedfd711bb597c23921b189f85ab7017cb";
 const UPSTREAM:&str="8070bdffdaf57066e76b022e2f0b18d8220510f5";
+const MANIFEST_SHA:&str="08f87d945049dae0a6d81e7a998e4cc681202064ba2df7afb98a5365d0b1825a";
 // Actual source audit 46807182013; do not accept arbitrary manifest-provided digests.
 const PHOTOS:&[(i64,&str)]=&[
 (377,"b6c43b5537bed274980fb69393f01afa330dcfbf6754be5f65b65348abf0fefa"),
@@ -27,7 +28,9 @@ impl NpcPhotos{
     pub fn open(root:&Path)->Result<Self>{
         let dir=root.join(PREFIX);
         if !dir.exists(){return Ok(Self::default());}
-        let m:Value=serde_json::from_slice(&read(root,&dir.join("manifest.json"),1024*1024)?)?;
+        let manifest=read(root,&dir.join("manifest.json"),1024*1024)?;
+        if format!("{:x}",Sha256::digest(&manifest))!=MANIFEST_SHA{return Err("NPC photo manifest digest mismatch".into());}
+        let m:Value=serde_json::from_slice(&manifest)?;
         if m["schema"]!="acnh-npc-photo-media-v1"||m["source_sha256"]!=SOURCE||m["upstream_commit"]!=UPSTREAM||m["native_icon_verified"]!=false||m["runtime_verified"]!=false{return Err("NPC photo manifest identity".into());}
         let photos=m["photos"].as_array().ok_or("NPC photo array")?;
         let records=m["records"].as_array().ok_or("NPC source rows")?;
