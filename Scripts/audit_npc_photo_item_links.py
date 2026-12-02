@@ -57,7 +57,7 @@ def main():
         archive_path=ROM+"/Model/"+stem+".Nin_NX_NVN.zs"
         payload=git("show",UPSTREAM+":"+archive_path)
         require(len(payload)==size and payload[:4]==bytes.fromhex("28b52ffd"),"archive size or compression")
-        require(hashlib.sha1(b"blob "+str(len(payload)).encode()+b"\\0"+payload).hexdigest()==blob,"photo archive blob")
+        require(hashlib.sha1(b"blob "+str(len(payload)).encode()+b"\0"+payload).hexdigest()==blob,"photo archive blob")
         archives[item]={"path":archive_path,"git_blob":blob,"sha256":hashlib.sha256(payload).hexdigest(),"bytes":size,"res_name":stem}
     with tempfile.TemporaryDirectory() as td:
         dbpath=prepare_database(Path(td));require(sha(dbpath)==BASELINE,"catalog source")
