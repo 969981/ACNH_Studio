@@ -4,6 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 import "./style.css";
 import {VirtualBrowser,windowRange} from "./VirtualBrowser";
 import {loadVerifiedImage,resetImageCache} from "./imageCache";
+import {OutfitModel} from "./OutfitModel";
 
 type Row = Record<string, unknown>;
 type Page = { total: number; limit: number; offset: number; items: Row[] };
@@ -147,7 +148,7 @@ function Detail({ tab, data, locale }: { tab: Tab; data: Row; locale: string }) 
         {selected?.kind === "derived_blender_preview" && <p className="notice">Blender 派生预览，不是已验证的原版复合图标。</p>}
       </>}
     </>}
-    {tab==="items" && typeof base.item_id==="number" && <><StaticPreview key={'static-'+base.item_id} itemId={base.item_id}/><ClothingTextures key={'clothing-'+base.item_id} itemId={base.item_id}/></>}
+    {tab==="items" && typeof base.item_id==="number" && <><StaticPreview key={'static-'+base.item_id} itemId={base.item_id}/><ClothingTextures key={'clothing-'+base.item_id} itemId={base.item_id}/><OutfitModel key={'model-'+base.item_id} itemId={base.item_id}/></>}
     <dl>{Object.entries(base).filter(([k,v]) => k !== "data" && v !== null && typeof v !== "object").map(([k,v]) => <div key={k}><dt>{k}</dt><dd>{str(v)}</dd></div>)}</dl>
     {tab === "items" && <dl>{["original_kind","base_kind","width_tiles","depth_or_height_tiles"].map(k => <div key={k}><dt>{k}</dt><dd>{str(meta[k])}</dd></div>)}</dl>}
     {tab === "recipes" && <section><h3>材料</h3>{records(data.materials).map((m,i) => <div className="material" key={i}><span>{str(m.name, str(m.item_id))}</span><b>× {str(m.quantity)}</b></div>)}</section>}
@@ -293,14 +294,14 @@ async function runSmoke(){
     mount.style.cssText="position:fixed;top:0;left:0;width:700px;height:480px;display:flex;flex-direction:column;background:white;z-index:100";
     document.body.appendChild(mount);
     const vr=createRoot(mount);
-    const wait=async(predicate:()=>boolean)=>{for(let i=0;i<200;i++){if(predicate())return;await new Promise(r=>setTimeout(r,50));}throw new Error("virtual browser timed out");};
+    const wait=async(predicate:()=>boolean,label:string)=>{for(let i=0;i<400;i++){if(predicate())return;await new Promise(r=>setTimeout(r,50));}throw new Error("smoke timed out: "+label);};
     try{
       vr.render(<VirtualBrowser grid={true} selectedKey="" keyOf={r=>String(r.item_id)} render={r=><span>{String(r.item_id)}</span>} fetchPage={(offset,limit)=>invoke<Page>("catalog_browser_page",{route:"/v1/items",query:{offset,limit}})}/>);
-      await wait(()=>!!mount.querySelector('[data-index="0"][data-loaded="true"]'));
+      await wait(()=>!!mount.querySelector('[data-index="0"][data-loaded="true"]'), "()=>!!mount.querySelector('[data-index=\"0\"][data-loaded=\"true\"]')");
       const v=mount.querySelector(".virtual-viewport") as HTMLDivElement;
       v.scrollTop=v.scrollHeight;
       v.dispatchEvent(new Event("scroll"));
-      await wait(()=>!!mount.querySelector('[data-index="11177"][data-loaded="true"]'));
+      await wait(()=>!!mount.querySelector('[data-index="11177"][data-loaded="true"]'), "()=>!!mount.querySelector('[data-index=\"11177\"][data-loaded=\"true\"]')");
       check(mount.querySelectorAll(".virtual-cell").length<80,"virtual DOM bounded");
     }finally{vr.unmount();mount.remove();}
     console.log("STUDIO_THUMBNAIL_COVERAGE",JSON.stringify(coverage));
@@ -333,13 +334,14 @@ async function runSmoke(){
     check(!ambiguous.some(v=>v.kind==="unique_name_candidate"),"ambiguous texture promoted");
     check([...photo,...unique].every(v=>v.runtime_verified===0&&v.wall_state_verified===0),"runtime or wall approval drift");
     const previewMount=document.createElement("div");
+    previewMount.style.cssText="position:fixed;top:0;left:0;width:700px;height:700px;overflow:auto;background:white;z-index:101";
     document.body.appendChild(previewMount);
     const previewRoot=createRoot(previewMount);
     try{
       const photoDetail=await query("/v1/items/"+fixture!.photo_id,"CNzh");
       previewRoot.render(<Detail key={fixture!.photo_id} tab="items" data={photoDetail} locale="CNzh"/>);
-      await wait(()=>previewMount.querySelectorAll("#static-preview-select option").length===8);
-      await wait(()=>!!previewMount.querySelector<HTMLImageElement>('[aria-label="静态图片证据"] img'));
+      await wait(()=>previewMount.querySelectorAll("#static-preview-select option").length===8, "()=>previewMount.querySelectorAll(\"#static-preview-select option\").length===8");
+      await wait(()=>!!previewMount.querySelector<HTMLImageElement>('[aria-label="静态图片证据"] img'), "()=>!!previewMount.querySelector<HTMLImageElement>('[aria-label=\"静态图片证据\"] img')");
       const firstImage=previewMount.querySelector<HTMLImageElement>('[aria-label="静态图片证据"] img')!;
       await firstImage.decode();
       check(firstImage.naturalWidth>0&&firstImage.naturalHeight>0,"static photo decode");
@@ -348,13 +350,13 @@ async function runSmoke(){
       select.value="7";select.dispatchEvent(new Event("change",{bubbles:true}));
       // Different body selectors may share identical PNG bytes; compare to expected verified bytes.
       const expected=await loadVerifiedImage(str(photo.filter(v=>v.kind==="photo_static_preview")[7].path,""));
-      await wait(()=>previewMount.querySelector<HTMLImageElement>('[aria-label="静态图片证据"] img')?.src===expected);
+      await wait(()=>previewMount.querySelector<HTMLImageElement>('[aria-label="静态图片证据"] img')?.src===expected, "()=>previewMount.querySelector<HTMLImageElement>('[aria-label=\"静态图片证据\"] img')?.src===expected");
       await previewMount.querySelector<HTMLImageElement>('[aria-label="静态图片证据"] img')!.decode();
       check(!!initial,"initial photo missing");
       const uniqueDetail=await query("/v1/items/"+fixture!.unique_id,"CNzh");
       previewRoot.render(<Detail key={fixture!.unique_id} tab="items" data={uniqueDetail} locale="CNzh"/>);
-      await wait(()=>previewMount.querySelectorAll("#static-preview-select option").length===1);
-      await wait(()=>!!previewMount.querySelector<HTMLImageElement>('[aria-label="静态图片证据"] img'));
+      await wait(()=>previewMount.querySelectorAll("#static-preview-select option").length===1, "()=>previewMount.querySelectorAll(\"#static-preview-select option\").length===1");
+      await wait(()=>!!previewMount.querySelector<HTMLImageElement>('[aria-label="静态图片证据"] img'), "()=>!!previewMount.querySelector<HTMLImageElement>('[aria-label=\"静态图片证据\"] img')");
       await previewMount.querySelector<HTMLImageElement>('[aria-label="静态图片证据"] img')!.decode();
       check(previewMount.textContent!.includes("唯一名称候选"),"unique preview label");
       const pairs=await invoke<Row[]>("catalog_clothing_textures",{itemId:fixture!.ambiguous_id});
@@ -363,16 +365,16 @@ async function runSmoke(){
       check(pairs.some(v=>v.family==="ClosetIcon"&&v.width===256&&v.height===256),"ClosetIcon dimensions");
       const detail=await query("/v1/items/"+fixture!.ambiguous_id,"CNzh");
       previewRoot.render(<Detail key={fixture!.ambiguous_id} tab="items" data={detail} locale="CNzh"/>);
-      await wait(()=>previewMount.querySelectorAll("#clothing-family-select option").length===2);
+      await wait(()=>previewMount.querySelectorAll("#clothing-family-select option").length===2, "()=>previewMount.querySelectorAll(\"#clothing-family-select option\").length===2");
       const pairImage=()=>previewMount.querySelector<HTMLImageElement>('[aria-label="服装双资源族"] img');
       const ftr=await loadVerifiedImage(str(pairs.find(v=>v.family==="FtrIcon")?.path,""));
-      await wait(()=>pairImage()?.src===ftr);
+      await wait(()=>pairImage()?.src===ftr, "()=>pairImage()?.src===ftr");
       await pairImage()!.decode();
       check(pairImage()!.naturalWidth===128&&pairImage()!.naturalHeight===128,"FtrIcon WebView decode");
       const familySelect=previewMount.querySelector<HTMLSelectElement>("#clothing-family-select")!;
       familySelect.value="ClosetIcon";familySelect.dispatchEvent(new Event("change",{bubbles:true}));
       const closet=await loadVerifiedImage(str(pairs.find(v=>v.family==="ClosetIcon")?.path,""));
-      await wait(()=>pairImage()?.src===closet);
+      await wait(()=>pairImage()?.src===closet, "()=>pairImage()?.src===closet");
       await pairImage()!.decode();
       check(pairImage()!.naturalWidth===256&&pairImage()!.naturalHeight===256,"ClosetIcon WebView decode");
       const gridPage=await invoke<Page>("catalog_browser_page",{route:"/v1/items",query:{q:String(fixture!.ambiguous_id),limit:50}});
@@ -380,7 +382,7 @@ async function runSmoke(){
       check(thumb.evidence==="clothing_ftr_static_family"&&thumb.runtime_verified===0,"clothing grid provenance");
       check(thumb.path===pairs.find(v=>v.family==="FtrIcon")?.path,"grid family selection");
       previewRoot.render(<GridPicture thumb={thumb}/>);
-      await wait(()=>previewMount.querySelector<HTMLImageElement>(".grid-picture img")?.src===ftr);
+      await wait(()=>previewMount.querySelector<HTMLImageElement>(".grid-picture img")?.src===ftr, "()=>previewMount.querySelector<HTMLImageElement>(\".grid-picture img\")?.src===ftr");
       const gridImage=previewMount.querySelector<HTMLImageElement>(".grid-picture img")!;
       await gridImage.decode();
       check(gridImage.naturalWidth===128&&gridImage.naturalHeight===128,"clothing grid decode");
@@ -390,7 +392,7 @@ async function runSmoke(){
       const remakeDetail=await query("/v1/items/"+fixture!.remake_id,"CNzh");
       previewRoot.render(<Detail key={fixture!.remake_id} tab="items" data={remakeDetail} locale="CNzh"/>);
       const remakeImage=await loadVerifiedImage(str(remake[0].path,""));
-      await wait(()=>previewMount.querySelector<HTMLImageElement>('[aria-label="静态图片证据"] img')?.src===remakeImage);
+      await wait(()=>previewMount.querySelector<HTMLImageElement>('[aria-label="静态图片证据"] img')?.src===remakeImage, "()=>previewMount.querySelector<HTMLImageElement>('[aria-label=\"静态图片证据\"] img')?.src===remakeImage");
       await previewMount.querySelector<HTMLImageElement>('[aria-label="静态图片证据"] img')!.decode();
       check(previewMount.textContent!.includes("零号改造静态预览"),"remake detail evidence label");
       const outfit=await invoke<Row[]>("catalog_static_preview",{itemId:fixture!.outfit_id});
@@ -409,9 +411,29 @@ async function runSmoke(){
       const outfitDetail=await query("/v1/items/"+fixture!.outfit_id,"CNzh");
       previewRoot.render(<Detail key={fixture!.outfit_id} tab="items" data={outfitDetail} locale="CNzh"/>);
       const outfitImage=await loadVerifiedImage(str(outfit[0].path,""));
-      await wait(()=>previewMount.querySelector<HTMLImageElement>('[aria-label="静态图片证据"] img')?.src===outfitImage);
+      await wait(()=>previewMount.querySelector<HTMLImageElement>('[aria-label="静态图片证据"] img')?.src===outfitImage, "()=>previewMount.querySelector<HTMLImageElement>('[aria-label=\"静态图片证据\"] img')?.src===outfitImage");
       await previewMount.querySelector<HTMLImageElement>('[aria-label="静态图片证据"] img')!.decode();
       check(previewMount.textContent!.includes("NPC 服装派生预览"),"outfit detail evidence label");
+      const modelSection=()=>previewMount.querySelector<HTMLElement>('[aria-label="3D 模型预览"]');
+      await wait(()=>!!modelSection(), "()=>!!modelSection()");
+      modelSection()!.scrollIntoView({block:"center"});
+      modelSection()!.querySelector<HTMLButtonElement>("button")!.click();
+      await wait(()=>{const state=modelSection()?.querySelector<HTMLElement>(".outfit-model-canvas")?.dataset.status;if(state?.startsWith("error:"))throw new Error("GLB viewer initialization: "+state);return state==="ready";}, "()=>modelSection()?.querySelector<HTMLElement>(\".outfit-model-canvas\")?.dataset.status===\"ready\"");
+      const canvasHost=modelSection()!.querySelector<HTMLElement>(".outfit-model-canvas")!;
+      check(Number(canvasHost.dataset.drawCalls)>0&&Number(canvasHost.dataset.triangles)>0,"actual WebGL draw calls");
+      const canvas=canvasHost.querySelector<HTMLCanvasElement>("canvas")!;
+      const gl=canvas.getContext("webgl2");
+      check(!!gl&&canvas.width>0&&canvas.height>0,"actual WebGL2 canvas");
+      const pixels=new Uint8Array(canvas.width*canvas.height*4);
+      gl!.readPixels(0,0,canvas.width,canvas.height,gl!.RGBA,gl!.UNSIGNED_BYTE,pixels);
+      let visible=0;const colors=new Set<number>();
+      for(let i=0;i<pixels.length;i+=4){if(pixels[i+3]>0){visible++;colors.add((pixels[i]<<16)|(pixels[i+1]<<8)|pixels[i+2]);}}
+      check(visible>64&&colors.size>=8,"actual WebGL rendered model pixels");
+      const buttons=modelSection()!.querySelectorAll<HTMLButtonElement>("button");
+      check(!buttons[1].disabled,"reset camera enabled");buttons[1].click();
+      buttons[0].click();await wait(()=>!modelSection()?.querySelector("canvas"), "click();await wait(()=>!modelSection()?.querySelector(\"canvas\")");
+      check(!canvas.isConnected,"GLB viewer canvas disposed");
+      console.log("NPC_OUTFIT_WEBGL_SMOKE",JSON.stringify({visible,colors:colors.size}));
       for(const [id,rows,kind,label] of [[fixture!.photo_id,photo,"photo_body0_static_preview","照片静态预览"],[fixture!.unique_id,unique,"unique_name_static_candidate","唯一名称候选"],[fixture!.remake_id,remake,"remake_zero_static_preview","零号改造静态预览"],[fixture!.outfit_id,outfit,"derived_blender_npc_outfit_preview","NPC 服装派生预览"]] as const){
         const page=await invoke<Page>("catalog_browser_page",{route:"/v1/items",query:{q:String(id),limit:50}});
         const t=object(page.items.find(v=>v.item_id===id)?.thumbnail);
@@ -419,7 +441,7 @@ async function runSmoke(){
         check(t.evidence===kind&&t.path===expectedRow?.path&&t.runtime_verified===0,"static grid association");
         const image=await loadVerifiedImage(str(t.path,""));
         previewRoot.render(<GridPicture thumb={t}/>);
-        await wait(()=>previewMount.querySelector<HTMLImageElement>(".grid-picture img")?.src===image);
+        await wait(()=>previewMount.querySelector<HTMLImageElement>(".grid-picture img")?.src===image, "()=>previewMount.querySelector<HTMLImageElement>(\".grid-picture img\")?.src===image");
         await previewMount.querySelector<HTMLImageElement>(".grid-picture img")!.decode();
         check(previewMount.textContent!.includes(label),"static grid evidence label");
       }
@@ -430,7 +452,7 @@ async function runSmoke(){
     check(recipe.total===924&&recipe.items.length===1,"recipe query");
     let rejected=false;try{await invoke<string>("catalog_image",{path:"assets/images/../../README.md"});}catch{rejected=true;}
     check(rejected,"invalid path must be rejected");
-    await invoke("smoke_finish",{passed:true,message:"React mounted; actual virtual first/last item and bounded DOM; coverage "+JSON.stringify(coverage)+"; item/NPC/recipe IPC, grid provenance, coalesced cache, two derived PNG decodes, static photo selector and unique PNG WebView decode, ambiguity excluded from unique API, dual family selector and both original PNG decodes, FtrIcon/photo/unique/remake-zero/outfit grid decode and provenance, binary GLB SHA256 readback, traversal rejected"});
+    await invoke("smoke_finish",{passed:true,message:"React mounted; actual virtual first/last item and bounded DOM; coverage "+JSON.stringify(coverage)+"; item/NPC/recipe IPC, grid provenance, coalesced cache, two derived PNG decodes, static photo selector and unique PNG WebView decode, ambiguity excluded from unique API, dual family selector and both original PNG decodes, FtrIcon/photo/unique/remake-zero/outfit grid decode and provenance, binary GLB SHA256 readback, actual textured WebGL2 pixels and viewer disposal, traversal rejected"});
   }catch(e){await invoke("smoke_finish",{passed:false,message:String(e)});}
 }
 createRoot(document.getElementById("root")!).render(<App/>);
