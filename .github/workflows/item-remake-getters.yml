@@ -31,7 +31,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install lz4==4.4.4 capstone==5.0.6
+      - run: pip install lz4==4.4.4 capstone==5.0.6 unicorn==2.1.2
       - run: python Scripts/audit_remake_getter_windows.py --upstream upstream --out getter-audit
       - uses: actions/upload-artifact@v4
         with:
