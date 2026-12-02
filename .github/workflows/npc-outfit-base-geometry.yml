@@ -1,7 +1,7 @@
 name: NPC outfit base geometry tree
 on:
   pull_request:
-    paths: ['Scripts/audit_npc_outfit_base_geometry_tree.py','.github/workflows/npc-outfit-base-geometry.yml']
+    paths: ['Scripts/audit_npc_outfit_base_geometry_tree.py','Scripts/audit_npc_outfit_shape_family.py','.github/workflows/npc-outfit-base-geometry.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -30,8 +30,11 @@ jobs:
       - run: python Scripts/audit_npc_outfit_model_inventory.py --upstream upstream --output audit/inventory.json
       - run: python Scripts/audit_npc_outfit_bfres_bntx.py --upstream upstream --inventory audit/inventory.json --output audit/native.json
       - run: python Scripts/audit_npc_outfit_base_geometry_tree.py --upstream upstream --native audit/native.json --output audit/base-geometry.json
+      - run: python Scripts/audit_npc_outfit_shape_family.py --upstream upstream --native audit/native.json --output audit/shape-family.json
       - uses: actions/upload-artifact@v4
         with:
           name: npc-outfit-base-geometry
-          path: audit/base-geometry.json
+          path: |
+            audit/base-geometry.json
+            audit/shape-family.json
           if-no-files-found: error
