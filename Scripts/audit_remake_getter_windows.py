@@ -446,6 +446,50 @@ def main():
     helper_probes={"init":helper_probe(init_helper),"id":helper_probe(id_helper),
         "kind":helper_probe(bl_target(0x01c133d8))}
     print("REMAKE_KEY_HELPER_PREFIXES",json.dumps(helper_probes))
+    # The first RET was not the full helper boundary. Capture the alternate
+    # flag=3 branch and complete representative initializer, including writes.
+    id_rows=window(id_helper,id_helper+0x160)
+    init_rows=window(init_helper,init_helper+0x218)
+    kind_entry=bl_target(0x01c133d8)
+    kind_rows=window(kind_entry,kind_entry+0x258)
+    id_by_va={int(r["va"],16):r for r in id_rows}
+    checks={0x0277d6d4:"00004079",0x0277d6d8:"29d48252",
+        0x0277d6e4:"09208652",0x0277d6f8:"080d4039",0x0277d6fc:"09050072",
+        0x0277d700:"c0020054",0x0277d71c:"08150253",0x0277d74c:"20d968b8",
+        0x0277d754:"00308252",0x0277d760:"c0035fd6"}
+    assert all(id_by_va[va]["raw"]==word for va,word in checks.items())
+    # Decode the conditional zero branch destination, not just its mnemonic.
+    w=int.from_bytes(bytes.fromhex(id_by_va[0x0277d700]["raw"]),"little")
+    imm=(w>>5)&0x7ffff
+    if imm&(1<<18):imm-=1<<19
+    assert 0x0277d700+imm*4==0x0277d758
+    # The table is indexed with values constrained to [0,16].
+    adrp,addword=struct.unpack("<II",raw(0x0277d738-BASE,8))
+    add=add_imm(addword);assert add and add["rd"]==add["rn"]==9
+    id_table=adrp_target(adrp,0x0277d738-BASE)+add["imm"]
+    table_values=list(struct.unpack("<17I",raw(id_table,17*4)))
+    normal_cases=[]
+    for ident in (6426,0x16a1,0x3100,0x1180,0,65535):
+        # This model covers only the byte-3 low-two-bit zero branch.
+        for flags in (0,4,0xfc):
+            normal_cases.append({"raw_id":ident,"byte3":flags,"resolved_id":ident,
+                "path":"special_id" if ident in (0x16a1,0x3100) else "low_two_bits_zero"})
+    # Inspect writes through the initializer's observed receiver register X19.
+    # Aliased writes and called functions are retained in full windows, not
+    # assumed absent merely because there are no explicit direct stores.
+    receiver_writes=[]
+    for r in init_rows:
+        i=decode_at(int(r["va"],16));o=i.operands
+        if i.mnemonic.startswith(("st","str")) and o and o[-1].type==ARM64_OP_MEM and i.reg_name(o[-1].mem.base)=="x19":
+            receiver_writes.append(r)
+    id_proof={"instruction_checks":len(checks),"zero_flag_return_path_verified":True,
+        "zero_flag_cases":normal_cases,"conversion_table_va":hx(id_table),
+        "conversion_table_values":table_values,"id_helper_extended_window":id_rows,
+        "initializer_extended_window":init_rows,"initializer_receiver_store_candidates":receiver_writes,
+        "kind_helper_extended_window":kind_rows,"representative_post_init_flags_verified":False,
+        "kind_prefix_verified":False,"runtime_verified":False}
+    print("REMAKE_ID_PATH_PROOF",json.dumps(id_proof))
+
 
 
 
@@ -459,6 +503,6 @@ def main():
     print("REMAKE_CALLER_A",json.dumps(windows["caller_a"][:48]))
     print("REMAKE_CALLER_B",json.dumps(windows["caller_b"][:48]))
     a.out.mkdir(parents=True,exist_ok=False)
-    report={"schema":"acnh-remake-getter-proof-candidates-v8","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
+    report={"schema":"acnh-remake-getter-proof-candidates-v9","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"id_path_proof":id_proof,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
     (a.out/"native-getters.json").write_text(json.dumps(report,indent=2)+"\n")
 if __name__=="__main__":main()
