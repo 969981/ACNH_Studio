@@ -781,6 +781,59 @@ def main():
         "return_and_saved_registers_checked":True,"full_game_runtime_verified":False,
         "representative_full_initializer_emulated":False,"promotion_authorized":False}
     print("REMAKE_NATIVE_EMULATOR_PROOF",json.dumps(emulator_proof))
+    # Recover the real BCSV row geometry and execute the native row-index
+    # arithmetic against the original table bytes. If a row backreference
+    # must be synthesized, only use unused leading bytes, never field data.
+    from unicorn.arm64_const import UC_ARM64_REG_X9
+    map_original(0x01ae1ef8,0x58)
+    def row_geometry_probe(table_name,base_addr,raw_table,cols,rows,first_row,selected):
+        count,stride,fields=struct.unpack_from("<IIH",raw_table)
+        header_size=28 if raw_table[10] else 12
+        assert count==len(rows) and first_row==header_size+8*fields
+        assert all(len(r)==stride for r in rows)
+        first_field_offset=min(off for off,size in cols.values())
+        entries=[];native_count=0;adapted_count=0;blocked_count=0
+        region_size=(len(raw_table)+4095)&~4095
+        emu.mem_map(base_addr,region_size,UC_PROT_READ|UC_PROT_WRITE)
+        emu.mem_write(base_addr,raw_table)
+        for idx in selected:
+            row_offset=first_row+idx*stride
+            row_addr=base_addr+row_offset
+            row=rows[idx]
+            raw_backref=struct.unpack_from("<I",row)[0]
+            if raw_backref==row_offset:
+                mode="original_backreference";native_count+=1
+            elif first_field_offset>=4:
+                mode="synthetic_reserved_backreference";adapted_count+=1
+                emu.mem_write(row_addr,struct.pack("<I",row_offset))
+                for off,size in cols.values():
+                    assert bytes(emu.mem_read(row_addr+off,size))==row[off:off+size]
+            else:
+                blocked_count+=1;mode="no_proven_reserved_backreference"
+                entries.append({"row":idx,"offset":row_offset,"first_word":raw_backref,"mode":mode})
+                continue
+            emu.reg_write(UC_ARM64_REG_X9,row_addr)
+            emu.reg_write(UC_ARM64_REG_SP,sp)
+            emu.emu_start(0x01ae1ef8,0x01ae1f50,count=64)
+            assert emu.reg_read(UC_ARM64_REG_PC)==0x01ae1f50,(table_name,idx)
+            assert emu.reg_read(UC_ARM64_REG_X9)==idx,(table_name,idx,emu.reg_read(UC_ARM64_REG_X9))
+            entries.append({"row":idx,"offset":row_offset,"first_word":raw_backref,"mode":mode,"native_index_result":idx})
+        assert native_count+adapted_count+blocked_count==len(selected)
+        return {"table":table_name,"sha256":sha(raw_table),"rows":count,"stride":stride,
+            "fields":fields,"header_size":header_size,"first_row_offset":first_row,
+            "first_declared_field_offset":first_field_offset,"selected":len(selected),
+            "exact_original_rows_passed":native_count,"synthetic_reserved_rows_passed":adapted_count,
+            "blocked_rows":blocked_count,"records":entries,
+            "runtime_row_table_verified":False}
+    _,_,_,kind_first=table(a.upstream,"ItemKind")
+    _,_,_,item_first=table(a.upstream,"ItemParam")
+    photo_row_indices=[i for i,b in enumerate(irows) if int.from_bytes(field(b,icols,"54706054"),"little") in set(photo_ids)]
+    assert len(photo_row_indices)==479
+    geometry={"kind":row_geometry_probe("ItemKind",0x74000000,kind_raw,kcols,krows,kind_first,list(range(189))),
+        "item":row_geometry_probe("ItemParam",0x75000000,item_raw,icols,irows,item_first,photo_row_indices),
+        "native_arithmetic_only":True,"production_row_loader_verified":False,"promotion_authorized":False}
+    print("REMAKE_BCSV_ROW_GEOMETRY",json.dumps({k:({a:b for a,b in v.items() if a!="records"} if isinstance(v,dict) else v) for k,v in geometry.items()}))
+
     # Use an explicitly synthetic resource environment, not a claimed game
     # snapshot. First execute the full no-manager path, then the successful
     # manager lookup and flag-normalization prefix up to final_init entry.
@@ -906,6 +959,6 @@ def main():
     print("REMAKE_CALLER_A",json.dumps(windows["caller_a"][:48]))
     print("REMAKE_CALLER_B",json.dumps(windows["caller_b"][:48]))
     a.out.mkdir(parents=True,exist_ok=False)
-    report={"schema":"acnh-remake-getter-proof-candidates-v16","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"id_path_proof":id_proof,"representative_flag_proof":flag_proof,"photo_kind_resource_proof":photo_kind_proof,"final_initializer_cfg":final_cfg_proof,"receiver_origin_analysis":origin_report,"representative_origin_proof":representative_proof,"native_emulator_proof":emulator_proof,"initializer_fixture_proof":fixture_proof,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
+    report={"schema":"acnh-remake-getter-proof-candidates-v17","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"id_path_proof":id_proof,"representative_flag_proof":flag_proof,"photo_kind_resource_proof":photo_kind_proof,"final_initializer_cfg":final_cfg_proof,"receiver_origin_analysis":origin_report,"representative_origin_proof":representative_proof,"native_emulator_proof":emulator_proof,"bcsv_row_geometry":geometry,"initializer_fixture_proof":fixture_proof,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
     (a.out/"native-getters.json").write_text(json.dumps(report,indent=2)+"\n")
 if __name__=="__main__":main()
