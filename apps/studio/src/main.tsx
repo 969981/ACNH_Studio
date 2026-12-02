@@ -124,6 +124,24 @@ function ClothingTextures({itemId}:{itemId:number}){
   </section>;
 }
 
+function NpcOriginalPhotos({data}:{data:Row}){
+  const photos=records(data.original_photos);
+  const [index,setIndex]=useState(0);
+  useEffect(()=>setIndex(0),[data]);
+  if(!photos.length)return null;
+  const selected=Math.min(index,photos.length-1),photo=photos[selected];
+  const identity=(v:Row)=>v.label==="tkkA"?"K.K.":v.label==="tkkB"?"DJ KK":str(v.label);
+  return <section aria-label="NPC 原版照片" className="static-preview">
+    <h3>原版照片资源（{photos.length}）</h3>
+    <p className="muted">原版 BromideItemID 静态关联及独立像素验证；并非原版运行时头像。</p>
+    {photos.length>1&&<><label htmlFor="npc-photo-source">原版源记录身份</label><select id="npc-photo-source" value={selected} onChange={e=>setIndex(Number(e.target.value))}>
+      {photos.map((v,i)=><option key={str(v.source_index)} value={i}>{identity(v)} · {str(v.label)} · #{str(v.source_index)}</option>)}
+    </select></>}
+    <ImageView path={str(photo.path,"")}/>
+    <dl><div><dt>Label</dt><dd>{str(photo.label)}</dd></div><div><dt>源记录</dt><dd>{str(photo.source_table)} / {str(photo.source_index)}</dd></div><div><dt>照片道具 ID</dt><dd>{str(photo.photo_item_id)}</dd></div><div><dt>SHA256</dt><dd>{str(photo.sha256)}</dd></div></dl>
+  </section>;
+}
+
 function Detail({ tab, data, locale }: { tab: Tab; data: Row; locale: string }) {
   const images = tab === "items" ? records(data.variants).filter(v => typeof v.path === "string") : records(data.images).filter(v => v.status === "exact");
   const [index, setIndex] = useState(0);
@@ -148,6 +166,7 @@ function Detail({ tab, data, locale }: { tab: Tab; data: Row; locale: string }) 
         {selected?.kind === "derived_blender_preview" && <p className="notice">Blender 派生预览，不是已验证的原版复合图标。</p>}
       </>}
     </>}
+    {tab==="npcs" && <NpcOriginalPhotos key={str(data.res_name)} data={data}/>}
     {tab==="items" && typeof base.item_id==="number" && <><StaticPreview key={'static-'+base.item_id} itemId={base.item_id}/><ClothingTextures key={'clothing-'+base.item_id} itemId={base.item_id}/><OutfitModel key={'model-'+base.item_id} itemId={base.item_id}/></>}
     <dl>{Object.entries(base).filter(([k,v]) => k !== "data" && v !== null && typeof v !== "object").map(([k,v]) => <div key={k}><dt>{k}</dt><dd>{str(v)}</dd></div>)}</dl>
     {tab === "items" && <dl>{["original_kind","base_kind","width_tiles","depth_or_height_tiles"].map(k => <div key={k}><dt>{k}</dt><dd>{str(meta[k])}</dd></div>)}</dl>}
