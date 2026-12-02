@@ -1,0 +1,36 @@
+name: NPC photo item source audit
+on:
+  pull_request:
+    paths: ['Scripts/audit_npc_photo_item_links.py','.github/workflows/npc-photo-item-source-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            Scripts
+            derived/studio/3.0.3/final-release
+      - uses: actions/checkout@v4
+        with:
+          repository: 969981/ACNH_Resources
+          ref: 8070bdffdaf57066e76b022e2f0b18d8220510f5
+          path: upstream
+          filter: blob:none
+          sparse-checkout: e10617820db06889e1638499478da0de_NCA/1/Bcsv/SpNpcParam.bcsv
+          sparse-checkout-cone-mode: false
+          lfs: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r Scripts/requirements.txt
+      - run: python Scripts/audit_npc_photo_item_links.py --upstream upstream --output audit/npc-photo-item-links.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npc-photo-item-source-audit
+          path: audit/npc-photo-item-links.json
+          if-no-files-found: error
