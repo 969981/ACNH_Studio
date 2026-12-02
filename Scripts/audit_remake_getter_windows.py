@@ -620,13 +620,13 @@ def main():
                 if key in after:after[key]=frozenset({"scalar" if n.startswith("w") and n!="wsp" else "unknown"})
             if m=="mov" and len(o)==2 and rn(o[0]) in after:
                 key=rn(o[0])
-                if i.reg_name(o[0].reg).startswith("x") or key=="sp":
+                if i.reg_name(o[0].reg).startswith("x") or i.reg_name(o[0].reg) in ("fp","lr","sp"):
                     if o[1].type==ARM64_OP_REG:
                         after[key]=before.get(rn(o[1]),frozenset({"unknown"}))
                     elif o[1].type==ARM64_OP_IMM:after[key]=frozenset({"scalar"})
             elif m in ("add","sub") and len(o)==3 and rn(o[0]) in after and rn(o[1]) in before and o[2].type==ARM64_OP_IMM:
                 key=rn(o[0])
-                if i.reg_name(o[0].reg).startswith("x") or key=="sp":
+                if i.reg_name(o[0].reg).startswith("x") or i.reg_name(o[0].reg) in ("fp","lr","sp"):
                     after[key]=before[rn(o[1])]
             elif m in ("adr","adrp") and o and rn(o[0]) in after:
                 after[rn(o[0])]=frozenset({"static_address"})
@@ -673,6 +673,41 @@ def main():
     print("REMAKE_RECEIVER_ORIGINS",json.dumps({k:{"stores":v["receiver_or_unknown_store_candidates"],
         "calls":[{a:b for a,b in r.items() if a!="window"} for r in v["call_arguments"]]}
         for k,v in (("initial",initial_origins),("final",final_origins),("id",id_origins))}))
+    # Pin the observed frame-pointer setup independently from Capstone's fp/x29
+    # spelling. This regression must catch the previous unknown origin.
+    fp_setup={0x0277d4c0:"fd830091",0x0277f260:"fd830091",0x0277d6cc:"fd030091"}
+    for va,encoding in fp_setup.items():assert raw(va-BASE,4).hex()==encoding
+    frame_origins={}
+    for name,graph,origins in (("initial",init_cfg,initial_origins),("final",cfg,final_origins),("id",id_cfg,id_origins)):
+        stores_for_frame=[r for r in origins["store_candidates"] if r["base"]=="x29"]
+        assert stores_for_frame and all(r["base_origins"]==["stack"] for r in stores_for_frame),(name,stores_for_frame)
+        frame_origins[name]={"frame_stores":len(stores_for_frame),
+            "receiver_or_unknown_stores":origins["receiver_or_unknown_store_candidates"]}
+    from collections import Counter
+    x0_counts=Counter(",".join(r["arguments"]["x0"]) for r in final_origins["call_arguments"])
+    assert x0_counts=={"receiver":4,"stack":21},x0_counts
+    original_calls=[r for r in final_origins["call_arguments"] if r["arguments"]["x0"]==["receiver"]]
+    assert all(int(r["target"],16)==id_helper for r in original_calls)
+    assert not id_origins["receiver_or_unknown_store_candidates"]
+    # Exact zero-flag ID path: verify the representative's initial stack word,
+    # then recover the taken branch and epilogue from the original instructions.
+    representative_init={0x01c134cc:"48238352",0x01c134d0:"e0030091",0x01c134d4:"e80300f9"}
+    for va,encoding in representative_init.items():assert raw(va-BASE,4).hex()==encoding
+    direct_id_path=[0x0277d6d0,0x0277d6d4,0x0277d6d8,0x0277d6dc,0x0277d6e0,
+        0x0277d6e4,0x0277d6e8,0x0277d6ec,0x0277d6f8,0x0277d6fc,0x0277d700,
+        0x0277d758,0x0277d75c,0x0277d760]
+    id_edges={tuple(int(x,16) for x in e) for e in id_cfg["edges"]}
+    assert all((a,b) in id_edges for a,b in zip(direct_id_path,direct_id_path[1:]))
+    assert all(not decode_at(va).mnemonic.startswith(("str","stp","stur","bl")) for va in direct_id_path)
+    representative_proof={"frame_origin_regression":frame_origins,"final_x0_origin_counts":dict(x0_counts),
+        "original_receiver_calls":[{k:v for k,v in r.items() if k!="window"} for r in original_calls],
+        "id_helper_direct_receiver_or_unknown_store_count":len(id_origins["receiver_or_unknown_store_candidates"]),
+        "representative_initial_bytes":struct.pack("<Q",6426).hex(),
+        "representative_zero_flag_id_path":[{"va":hex(va),"raw":raw(va-BASE,4).hex()} for va in direct_id_path],
+        "zero_flag_expected_id":6426,"final_initializer_post_state_verified":False,
+        "other_argument_aliases_verified":False,"promotion_authorized":False}
+    print("REMAKE_FRAME_ORIGIN_PROOF",json.dumps(representative_proof))
+
 
 
 
@@ -691,6 +726,6 @@ def main():
     print("REMAKE_CALLER_A",json.dumps(windows["caller_a"][:48]))
     print("REMAKE_CALLER_B",json.dumps(windows["caller_b"][:48]))
     a.out.mkdir(parents=True,exist_ok=False)
-    report={"schema":"acnh-remake-getter-proof-candidates-v13","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"id_path_proof":id_proof,"representative_flag_proof":flag_proof,"photo_kind_resource_proof":photo_kind_proof,"final_initializer_cfg":final_cfg_proof,"receiver_origin_analysis":origin_report,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
+    report={"schema":"acnh-remake-getter-proof-candidates-v14","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"id_path_proof":id_proof,"representative_flag_proof":flag_proof,"photo_kind_resource_proof":photo_kind_proof,"final_initializer_cfg":final_cfg_proof,"receiver_origin_analysis":origin_report,"representative_origin_proof":representative_proof,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
     (a.out/"native-getters.json").write_text(json.dumps(report,indent=2)+"\n")
 if __name__=="__main__":main()
