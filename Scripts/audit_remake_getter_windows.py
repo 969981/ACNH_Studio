@@ -4,7 +4,7 @@ import argparse,hashlib,json,struct,sys
 from pathlib import Path
 BASE=0x100000
 def main():
-    p=argparse.ArgumentParser();p.add_argument("--upstream",type=Path,required=True);p.add_argument("--out",type=Path,required=True);a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument("--upstream",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--native-mapping",type=Path);a=p.parse_args()
     sys.path.insert(0,str(a.upstream/"Scripts"))
     from acnh303_r100_nso_decode import decode
     from acnh303_round11_elf_xref import parse_elf,get_bytes_va
@@ -854,7 +854,18 @@ def main():
     emu.mem_map(mapping_base,0x10000,UC_PROT_READ|UC_PROT_WRITE)
     mapping_rows=mapping_base+0x100
     emu.mem_write(mapping_base,struct.pack("<IIQ",len(irows),0,mapping_rows))
-    emu.mem_write(mapping_rows,struct.pack("<"+"H"*len(candidate_indices),*candidate_indices))
+    expected_mapping_bytes=struct.pack("<"+"H"*len(candidate_indices),*candidate_indices)
+    mapping_input_proof={"source":"independent_crc_fixture","native_artifact_verified":False}
+    if a.native_mapping:
+        native_bytes=a.native_mapping.read_bytes()
+        assert sha(native_bytes)=="96d5de5d553400564a2f15a6db6b47c17797edaa95d0e1985b6349086e74272a"
+        assert native_bytes==expected_mapping_bytes
+        mapping_input_proof={"source":"pinned_native_english_mapping_artifact","source_run":46828338837,
+            "native_artifact_verified":True,"rows":len(candidate_indices),"sha256":sha(native_bytes),
+            "independent_crc_comparison":True,"production_loader_verified":False}
+        expected_mapping_bytes=native_bytes
+    emu.mem_write(mapping_rows,expected_mapping_bytes)
+    print("REMAKE_MAPPING_INPUT_PROOF",json.dumps(mapping_input_proof),flush=True)
     aw,lw=struct.unpack("<II",raw(0x01ae1f50-BASE,8))
     mapping_got=BASE+adrp_target(aw,0x01ae1f50-BASE)+((lw>>10)&4095)*8
     assert lw&0xffc00000==0xf9400000
@@ -897,7 +908,7 @@ def main():
     runtime_mapping_probe={"mapping_got":hx(mapping_got-BASE),
         "candidate_table_rows":len(candidate_indices),"unresolved_crc_rows":unresolved_rows,
         "photo_mapping_cases_passed":479,"out_of_range_cases_passed":2,
-        "mapping_cases":mapping_cases,"synthetic_crc_mapping":True,
+        "mapping_cases":mapping_cases,"synthetic_crc_mapping":not mapping_input_proof["native_artifact_verified"],"mapping_input_proof":mapping_input_proof,
         "descriptor_hash":"87BF00E8","descriptor_offset":actual_offset,
         "descriptor_original_bytes_verified":True,"original_prefix":text(original_prefix),
         "live_loader_mapping_verified":False,"full_kind_resolver_emulated":False,"promotion_authorized":False}
@@ -1072,6 +1083,7 @@ def main():
     fixture_proof["stack_copy_vptr"]=hex(stack_vptr)
     fixture_proof["loaded_original_row_prefix_cases"]=loaded_prefix_cases
     fixture_proof["mapping_table_fixture_synthetic"]=True
+    fixture_proof["mapping_input_proof"]=mapping_input_proof
     print("REMAKE_INITIALIZER_FIXTURE_PROOF",json.dumps(fixture_proof))
     # Execute the complete original kind-name resolver with unchanged BCSV
     # rows and a synthetic registry/cache. No internal instruction or call
@@ -1178,6 +1190,6 @@ def main():
     print("REMAKE_CALLER_A",json.dumps(windows["caller_a"][:48]))
     print("REMAKE_CALLER_B",json.dumps(windows["caller_b"][:48]))
     a.out.mkdir(parents=True,exist_ok=False)
-    report={"schema":"acnh-remake-getter-proof-candidates-v22","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"id_path_proof":id_proof,"representative_flag_proof":flag_proof,"photo_kind_resource_proof":photo_kind_proof,"final_initializer_cfg":final_cfg_proof,"receiver_origin_analysis":origin_report,"representative_origin_proof":representative_proof,"native_emulator_proof":emulator_proof,"bcsv_row_geometry":geometry,"runtime_mapping_probe":runtime_mapping_probe,"initializer_fixture_proof":fixture_proof,"full_kind_resolver_proof":resolver_proof,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
+    report={"schema":"acnh-remake-getter-proof-candidates-v23","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"id_path_proof":id_proof,"representative_flag_proof":flag_proof,"photo_kind_resource_proof":photo_kind_proof,"final_initializer_cfg":final_cfg_proof,"receiver_origin_analysis":origin_report,"representative_origin_proof":representative_proof,"native_emulator_proof":emulator_proof,"bcsv_row_geometry":geometry,"runtime_mapping_probe":runtime_mapping_probe,"initializer_fixture_proof":fixture_proof,"full_kind_resolver_proof":resolver_proof,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
     (a.out/"native-getters.json").write_text(json.dumps(report,indent=2)+"\n")
 if __name__=="__main__":main()
