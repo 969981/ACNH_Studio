@@ -175,12 +175,36 @@ def main():
             prior=windows[name][i-3:i]
             call_args.append({"call":row["va"],"group":name,"args":prior})
     print("REMAKE_CALL_ARGS",json.dumps(call_args))
+    # Cross-check the first BodyColor/FabricColor member in each caller family.
+    # This verifies identical relative offsets, not enclosing-function identity.
+    member_pairs=[
+        ("BodyColor","caller_a",0x02BCCAA4,0x02BD17F0,0x298),
+        ("BodyColor","caller_b",0x035866A8,0x0358A990,0x268),
+        ("FabricColor","caller_a",0x02BCD098,0x02BD18D0,0xdd8),
+        ("FabricColor","caller_b",0x03586C9C,0x0358AA70,0xda8),
+    ]
+    member_matches=[]
+    for domain,group,store,call,offset in member_pairs:
+        matching=[r for r in stores[domain] if int(r["store_va"],16)==store and
+                  r["base_reg"]=="x19" and r["object_offset"]==offset and r["table_relative_offset"]==0]
+        assert len(matching)==1,(domain,group,matching)
+        args=next(r["args"] for r in call_args if int(r["call"],16)==call and r["group"]==group)
+        adds=[add_imm(int.from_bytes(bytes.fromhex(r["raw"]),"little")) for r in args]
+        assert {"rd":0,"rn":19,"imm":offset} in adds,(domain,group,args)
+        assert any(int.from_bytes(bytes.fromhex(r["raw"]),"little")==0x2a1f03e2 for r in args),(domain,group,args)
+        table,getter,_=domains[domain]
+        assert relative(table+16)==getter-BASE
+        member_matches.append({"domain":domain,"caller_group":group,"store_va":hx(store-BASE),
+            "call_va":hx(call-BASE),"object_offset":offset,"index":0,"stored_table":hex(table),
+            "getter_slot_offset":16,"getter":hex(getter),"relative_offset_match_verified":True})
+    print("REMAKE_MEMBER_OFFSET_MATCHES",json.dumps(member_matches))
+
     # Print concise native evidence to CI log for subsequent independent review.
     print("REMAKE_GETTERS",json.dumps({hex(x):window(x-8,x+24) for x in getter_addresses}))
     print("REMAKE_VTABLES",json.dumps(tables))
     print("REMAKE_CALLER_A",json.dumps(windows["caller_a"][:48]))
     print("REMAKE_CALLER_B",json.dumps(windows["caller_b"][:48]))
     a.out.mkdir(parents=True,exist_ok=False)
-    report={"schema":"acnh-remake-getter-proof-candidates-v2","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
+    report={"schema":"acnh-remake-getter-proof-candidates-v2","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
     (a.out/"native-getters.json").write_text(json.dumps(report,indent=2)+"\n")
 if __name__=="__main__":main()
