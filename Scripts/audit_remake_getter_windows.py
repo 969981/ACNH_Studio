@@ -532,6 +532,30 @@ def main():
         "representative_post_init_flags_verified":False,"runtime_kind_row_mapping_verified":False,
         "promotion_authorized":False}
     print("REMAKE_REPRESENTATIVE_FLAG_PROOF",json.dumps(flag_proof))
+    # Cross-check original ItemParam kind CRC against every original ItemKind
+    # row. Distinguish physical BCSV row position from native runtime indexing.
+    import zlib
+    from acnh303_item_resource_v12 import table
+    kind_raw,kcols,krows,_=table(a.upstream,"ItemKind")
+    item_raw,icols,irows,_=table(a.upstream,"ItemParam")
+    assert sha(item_raw)=="9f31230158ab9ace881fe6e5c64579e206f5318646d8d77d8ac7c197abed3609"
+    assert len(irows)==11178 and len(krows)==189
+    kind_crc=zlib.crc32(kind_name.encode("utf8"))
+    same_crc=[{"physical_row":n,"name":text(field(b,kcols,"87BF00E8"))}
+        for n,b in enumerate(krows) if zlib.crc32(text(field(b,kcols,"87BF00E8")).encode("utf8"))==kind_crc]
+    assert same_crc==[{"physical_row":116,"name":"Bromide"}],same_crc
+    photo_ids=sorted(int.from_bytes(field(b,icols,"54706054"),"little") for b in irows
+        if int.from_bytes(field(b,icols,"5270EB75"),"little")==kind_crc)
+    assert len(photo_ids)==len(set(photo_ids))==479 and 6426 in photo_ids
+    assert all(0<=i<=65535 for i in photo_ids)
+    photo_kind_proof={"item_kind_sha256":sha(kind_raw),"item_param_sha256":sha(item_raw),
+        "item_count":len(irows),"kind_count":len(krows),"kind_crc32":f"{kind_crc:08X}",
+        "kind_hash_matches":same_crc,"photo_item_ids":photo_ids,"photo_item_count":len(photo_ids),
+        "representative_item_id":6426,"other_photo_count":len(photo_ids)-1,
+        "ordinary_zero_flag_id_cases":len(photo_ids),
+        "native_row_mapping_verified":False,"promotion_authorized":False}
+    print("REMAKE_PHOTO_KIND_PROOF",json.dumps(photo_kind_proof))
+
 
 
 
@@ -547,6 +571,6 @@ def main():
     print("REMAKE_CALLER_A",json.dumps(windows["caller_a"][:48]))
     print("REMAKE_CALLER_B",json.dumps(windows["caller_b"][:48]))
     a.out.mkdir(parents=True,exist_ok=False)
-    report={"schema":"acnh-remake-getter-proof-candidates-v10","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"id_path_proof":id_proof,"representative_flag_proof":flag_proof,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
+    report={"schema":"acnh-remake-getter-proof-candidates-v11","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"id_path_proof":id_proof,"representative_flag_proof":flag_proof,"photo_kind_resource_proof":photo_kind_proof,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
     (a.out/"native-getters.json").write_text(json.dumps(report,indent=2)+"\n")
 if __name__=="__main__":main()
