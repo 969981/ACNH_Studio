@@ -596,6 +596,84 @@ def main():
         "all_path_receiver_alias_proven":False,"representative_path_proven":False,
         "cfg":cfg}
     print("REMAKE_FINAL_INIT_CFG",json.dumps({k:v for k,v in final_cfg_proof.items() if k!="cfg"}))
+    # Forward, path-merged register-origin analysis. Unknown loads, unmodeled
+    # instructions and external calls remain unknown; this is NOT an alias proof.
+    # AAPCS64 preservation is assumed only for x19-x29 and SP at calls.
+    from collections import deque
+    registers=["x"+str(n) for n in range(31)]+["sp"]
+    def norm(n):
+        return {"fp":"x29","lr":"x30","wsp":"sp"}.get(n,canonical(n))
+    def origins_for(graph):
+        entry=int(graph["entry"],16)
+        successors=defaultdict(list)
+        for a1,b1 in graph["edges"]:successors[int(a1,16)].append(int(b1,16))
+        instructions={int(r["va"],16):r for r in graph["instructions"]}
+        initial={r:frozenset({"unknown"}) for r in registers}
+        initial["x0"]=frozenset({"receiver"});initial["sp"]=frozenset({"stack"})
+        states={entry:initial};pending=deque([entry])
+        while pending:
+            va=pending.popleft();before=states[va];after=dict(before)
+            i=decode_at(va);o=i.operands;m=i.mnemonic
+            def rn(op):return norm(i.reg_name(op.reg)) if op.type==ARM64_OP_REG else None
+            for r in i.regs_access()[1]:
+                n=i.reg_name(r);key=norm(n)
+                if key in after:after[key]=frozenset({"scalar" if n.startswith("w") and n!="wsp" else "unknown"})
+            if m=="mov" and len(o)==2 and rn(o[0]) in after:
+                key=rn(o[0])
+                if i.reg_name(o[0].reg).startswith("x") or key=="sp":
+                    if o[1].type==ARM64_OP_REG:
+                        after[key]=before.get(rn(o[1]),frozenset({"unknown"}))
+                    elif o[1].type==ARM64_OP_IMM:after[key]=frozenset({"scalar"})
+            elif m in ("add","sub") and len(o)==3 and rn(o[0]) in after and rn(o[1]) in before and o[2].type==ARM64_OP_IMM:
+                key=rn(o[0])
+                if i.reg_name(o[0].reg).startswith("x") or key=="sp":
+                    after[key]=before[rn(o[1])]
+            elif m in ("adr","adrp") and o and rn(o[0]) in after:
+                after[rn(o[0])]=frozenset({"static_address"})
+            # Writeback on SP changes its offset, not its origin.
+            if i.writeback and any(op.type==ARM64_OP_MEM and norm(i.reg_name(op.mem.base))=="sp" for op in o):
+                after["sp"]=before["sp"]
+            if m in ("bl","blr"):
+                for r in registers[:19]+["x30"]:after[r]=frozenset({"unknown"})
+            for nxt in successors[va]:
+                if nxt not in instructions:continue
+                old=states.get(nxt)
+                merged=after if old is None else {r:old[r]|after[r] for r in registers}
+                if old!=merged:states[nxt]=merged;pending.append(nxt)
+        return states
+    def inspect_origins(graph):
+        states=origins_for(graph);writes=[];call_args=[]
+        for r in graph["instructions"]:
+            va=int(r["va"],16);i=decode_at(va);o=i.operands
+            st=states[va]
+            if i.mnemonic.startswith(("str","stur","stp","stnp","stxr","stlxr","stlr")):
+                for op in o:
+                    if op.type!=ARM64_OP_MEM:continue
+                    base=norm(i.reg_name(op.mem.base))
+                    writes.append(r|{"base":base,"base_origins":sorted(st.get(base,{"unknown"})),
+                        "offset":op.mem.disp,"indexed":bool(op.mem.index)})
+            if i.mnemonic in ("bl","blr"):
+                call_args.append({"site":r["va"],"target":hex(bl_target(va)) if i.mnemonic=="bl" else None,
+                    "arguments":{k:sorted(st[k]) for k in registers[:8]},
+                    "x19_origins":sorted(st["x19"]),"window":window(max(int(graph["entry"],16),va-24),va+4)})
+        return {"store_candidates":writes,"call_arguments":call_args,
+            "receiver_or_unknown_store_candidates":[r for r in writes if "receiver" in r["base_origins"] or "unknown" in r["base_origins"]],
+            "all_pointer_aliases_proven":False,"interprocedural_effects_verified":False}
+    init_cfg=reachable(init_helper,id_helper)
+    id_cfg=reachable(id_helper,0x0277d7b4)
+    final_origins=inspect_origins(cfg)
+    initial_origins=inspect_origins(init_cfg)
+    id_origins=inspect_origins(id_cfg)
+    assert len(final_origins["call_arguments"])==25
+    assert len(final_origins["receiver_or_unknown_store_candidates"])>=6
+    origin_report={"method":"conservative_register_origin_sets","abi_assumed":True,
+        "initial_initializer":initial_origins,"final_initializer":final_origins,
+        "id_helper":id_origins,"init_cfg":init_cfg,"id_cfg":id_cfg,
+        "representative_state_verified":False}
+    print("REMAKE_RECEIVER_ORIGINS",json.dumps({k:{"stores":v["receiver_or_unknown_store_candidates"],
+        "calls":[{a:b for a,b in r.items() if a!="window"} for r in v["call_arguments"]]}
+        for k,v in (("initial",initial_origins),("final",final_origins),("id",id_origins))}))
+
 
 
 
@@ -613,6 +691,6 @@ def main():
     print("REMAKE_CALLER_A",json.dumps(windows["caller_a"][:48]))
     print("REMAKE_CALLER_B",json.dumps(windows["caller_b"][:48]))
     a.out.mkdir(parents=True,exist_ok=False)
-    report={"schema":"acnh-remake-getter-proof-candidates-v12","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"id_path_proof":id_proof,"representative_flag_proof":flag_proof,"photo_kind_resource_proof":photo_kind_proof,"final_initializer_cfg":final_cfg_proof,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
+    report={"schema":"acnh-remake-getter-proof-candidates-v13","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"id_path_proof":id_proof,"representative_flag_proof":flag_proof,"photo_kind_resource_proof":photo_kind_proof,"final_initializer_cfg":final_cfg_proof,"receiver_origin_analysis":origin_report,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
     (a.out/"native-getters.json").write_text(json.dumps(report,indent=2)+"\n")
 if __name__=="__main__":main()
