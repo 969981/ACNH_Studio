@@ -125,6 +125,18 @@ def preview_fixture():
             if hashlib.sha256((base/r["path"]).read_bytes()).hexdigest()!=r["sha256"]:
                 raise RuntimeError("NPC photo fixture digest")
         fixture["npc_photos"]=rows
+    if os.environ.get("ACNH_REQUIRE_GENERAL_MODELS")=="1":
+        raw=(ROOT/"derived/studio/3.0.3/model-media-v1/manifest.json").read_bytes()
+        if hashlib.sha256(raw).hexdigest()!="39f6548196093822ee5878e1110cd8891ce275a61d273ead5a8165092870f90f":
+            raise RuntimeError("general model manifest digest")
+        rows=json.loads(raw)["records"]
+        if len(rows)!=119 or sum(r["scope"]=="remaining_gap" for r in rows)!=113:
+            raise RuntimeError("general model fixture partition")
+        for r in rows:
+            for key,digest in (("path","sha256"),("model_path","source_glb_sha256")):
+                if hashlib.sha256((ROOT/r[key]).read_bytes()).hexdigest()!=r[digest]:
+                    raise RuntimeError("general model fixture digest")
+        fixture["general_models"]=[{**r,"geometry_kind":"verified_textured_archive"} for r in rows]
     print("STATIC_PREVIEW_SMOKE_FIXTURE",json.dumps(fixture),flush=True)
     return fixture
 
