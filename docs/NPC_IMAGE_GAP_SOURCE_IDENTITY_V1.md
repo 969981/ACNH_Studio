@@ -38,3 +38,19 @@ Those records are explicitly pending original-source verification. No image is p
 5. Retain immutable catalog; only publish separately proven derived evidence. No change to the current 483/489 NPC association count.
 
 Current scope: static source-row and historical evidence audit only; runtime image selection remains unverified.
+
+## V2 actual binary readback
+
+Pinned original BCSV: `e10617820db06889e1638499478da0de_NCA/1/Bcsv/SpNpcParam.bcsv`, Git blob `93566eb89ac67bbc413670584946e0cbe0561315`, 15,372 bytes. Retrieved in base64 and decoded directly; header contains 74 rows, 204-byte records, 31 columns, first row at 276. Field descriptors confirm 71BF253B at 36, 2F1B930D at 120, 48EF0398 at 132. The pinned upstream metadata/villager-field-dictionary.csv names 71BF253B as BromideItemID s16 and the other two as Label string8 and ResName string64.
+
+| Row | ResName | Actual Label | Raw Label hex | BromideItemID |
+|---:|---|---|---|---:|
+| 67 | NpcSpCmlB | cmlB | 636d6c4200000000 | 377 |
+| 60 | NpcSpGstB | gstB | 6773744200000000 | 415 |
+| 53 | NpcSpOtgA | otg | 6f74670000000000 | 416 |
+| 66 | NpcSpOtgB | otgB | 6f74674200000000 | 416 |
+| 68 | NpcSpPgeB | pgeB | 7067654200000000 | 14611 |
+| 8 | NpcSpTkk | tkkA | 746b6b4100000000 | 378 |
+| 61 | NpcSpTkk | tkkB | 746b6b4200000000 | 423 |
+
+All 74 labels are unique. The five non-Tkk gaps share explicit BromideItemID values with other rows. This is static photo-item association evidence, not proof of a runtime icon choice. No thumbnail promotion.
