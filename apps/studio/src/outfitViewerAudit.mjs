@@ -34,19 +34,33 @@ export async function auditOutfitModels(host,records,readBytes,signal,scope="out
         const extent=Math.max(size.x,size.y,size.z);
         if(!Number.isFinite(extent)||extent<=0)throw new Error("invalid bounds");
         group=new THREE.Group();group.add(model);model.position.sub(center);group.scale.setScalar(1/extent);scene.add(group);
-        renderer.render(scene,camera);
-        if(renderer.info.render.calls<1||renderer.info.render.triangles<1)throw new Error("no draw calls");
-        gl.readPixels(0,0,128,128,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
-        let visible=0;const colors=new Set();
-        for(let i=0;i<pixels.length;i+=4)if(pixels[i+3]>0){visible++;colors.add((pixels[i]<<16)|(pixels[i+1]<<8)|pixels[i+2]);}
-        if(visible<32||colors.size<8)throw new Error("insufficient rendered pixels: "+visible+"/"+colors.size);
-        rows.push({item_id:record.item_id,geometry_kind:record.geometry_kind,meshes,vertices,textures:textures.size,visible,colors:colors.size,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles});
+        // Keep the same visibility/color floor, but permit a fixed alternate
+        // view for general models whose primary view is nearly monochrome.
+        // This tests derived rendering, not native shader equivalence.
+        const angles=scope==="general"?[[2.3,1.5,3],[-2.3,1.5,3],[3,2.8,-2.3],[0.2,4,2.8]]:[[2.3,1.5,3]];
+        const attempts=[];
+        let accepted;
+        for(let angle=0;angle<angles.length;angle++){
+          camera.position.set(...angles[angle]);camera.lookAt(0,0,0);
+          renderer.render(scene,camera);
+          const calls=renderer.info.render.calls,triangles=renderer.info.render.triangles;
+          gl.readPixels(0,0,128,128,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+          const glError=gl.getError();
+          if(glError!==gl.NO_ERROR)throw new Error("WebGL readPixels error "+glError);
+          let visible=0;const colors=new Set();
+          for(let i=0;i<pixels.length;i+=4)if(pixels[i+3]>0){visible++;colors.add((pixels[i]<<16)|(pixels[i+1]<<8)|pixels[i+2]);}
+          const measurement={angle,visible,colors:colors.size,calls,triangles};
+          attempts.push(measurement);
+          if(calls>=1&&triangles>=1&&visible>=32&&colors.size>=8){accepted=measurement;break;}
+        }
+        if(!accepted)throw new Error("insufficient rendered pixels across fixed views: "+JSON.stringify(attempts));
+        rows.push({item_id:record.item_id,geometry_kind:record.geometry_kind,meshes,vertices,textures:textures.size,...accepted,attempts});
       }catch(e){errors.push({item_id:record.item_id,error:String(e)});}
       finally{if(group)scene.remove(group);if(model)releaseOutfit(model);renderer.renderLists.dispose();}
       // Yield to the native WebView event loop between models.
       await new Promise(r=>setTimeout(r,0));
     }
     if(errors.length)throw new Error("full WebGL model audit "+JSON.stringify({passed:rows.length,failed:errors.length,errors:errors.slice(0,20)}));
-    return {passed:rows.length,independent:rows.filter(r=>r.geometry_kind==="independent_archive").length,form_composite:rows.filter(r=>r.geometry_kind==="native_form_composite").length,general:rows.filter(r=>r.geometry_kind==="verified_textured_archive").length,min_visible:Math.min(...rows.map(r=>r.visible)),min_colors:Math.min(...rows.map(r=>r.colors)),triangles:rows.reduce((a,r)=>a+r.triangles,0)};
+    return {passed:rows.length,independent:rows.filter(r=>r.geometry_kind==="independent_archive").length,form_composite:rows.filter(r=>r.geometry_kind==="native_form_composite").length,general:rows.filter(r=>r.geometry_kind==="verified_textured_archive").length,min_visible:Math.min(...rows.map(r=>r.visible)),min_colors:Math.min(...rows.map(r=>r.colors)),triangles:rows.reduce((a,r)=>a+r.triangles,0),alternate_views:rows.filter(r=>r.angle>0).length,alternate_view_details:rows.filter(r=>r.angle>0).map(r=>({item_id:r.item_id,attempts:r.attempts}))};
   }finally{renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();}
 }
