@@ -400,6 +400,38 @@ def main():
         "lookup_arguments":window(0x01c13518,0x01c1353c),
         "key_formula_verified":False,"runtime_verified":False}
     print("REMAKE_FORMAT_PROOF",json.dumps(format_proof))
+    # Check the original variadic formatter's internal PLT target, and isolate
+    # the ID conversion helpers used by the special representative path.
+    def import_at(va):
+        pc=va-BASE
+        w=struct.unpack("<IIII",raw(pc,16))
+        page=adrp_target(w[0],pc);assert page is not None and w[0]&31==16
+        assert w[1]&0xffc00000==0xf9400000 and (w[1]>>5)&31==16 and w[1]&31==17
+        slot=page+((w[1]>>10)&4095)*8
+        add=add_imm(w[2]);assert add=={"rd":16,"rn":16,"imm":slot-page} and w[3]==0xd61f0220
+        r=rel[slot];assert r["table"]=="JMPREL" and r["type"]==1026 and r["symbol"]>0
+        off,info,other,shndx,value,size=struct.unpack("<IBBHQQ",raw(dynsym+24*r["symbol"],24))
+        assert off<strsz
+        return {"plt":hex(va),"got":hx(slot),"relocation":r,"symbol":cstring(dynstr+off,strsz-off),"section":shndx}
+    assert formats[0]["literal"]==formats[1]["literal"]=="%s_%05d_%d"
+    formatter_import=import_at(bl_target(0x038d12f4))
+    assert formatter_import["symbol"]=="vsnprintf",formatter_import
+    assert struct.unpack("<I",raw(0x01c13404-BASE,4))[0]==0x52800e88 # mov w8,#0x74
+    assert struct.unpack("<I",raw(0x01c134cc-BASE,4))[0]==0x52832348 # mov w8,#0x191a
+    assert struct.unpack("<I",raw(0x01c134e4-BASE,4))[0]==0x2a0003e3 # mov w3,w0
+    assert struct.unpack("<I",raw(0x01c1350c-BASE,4))[0]==0x2a1603e3 # mov w3,w22
+    init_helper=bl_target(0x01c134d8)
+    id_helper=bl_target(0x01c134e0)
+    assert id_helper==bl_target(0x01c1329c)==bl_target(0x01c132b4)==bl_target(0x01c1332c)==bl_target(0x01c13378)
+    helpers={"formatter_import":formatter_import,"representative_raw_id":0x191a,"special_kind":0x74,
+        "init_helper":hex(init_helper),"id_helper":hex(id_helper),
+        "init_window":window(init_helper,init_helper+0x100),"id_window":window(id_helper,id_helper+0x100),
+        "kind_resolution_window":window(0x01c1340c,0x01c134a8),
+        "ordinary_id_source":window(0x01c1328c,0x01c132a8),
+        "id_helper_shared_by_paths":True,"id_helper_semantics_verified":False,
+        "kind_prefix_semantics_verified":False,"runtime_verified":False}
+    print("REMAKE_KEY_HELPERS",json.dumps(helpers))
+
 
 
 
@@ -411,6 +443,6 @@ def main():
     print("REMAKE_CALLER_A",json.dumps(windows["caller_a"][:48]))
     print("REMAKE_CALLER_B",json.dumps(windows["caller_b"][:48]))
     a.out.mkdir(parents=True,exist_ok=False)
-    report={"schema":"acnh-remake-getter-proof-candidates-v6","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
+    report={"schema":"acnh-remake-getter-proof-candidates-v7","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
     (a.out/"native-getters.json").write_text(json.dumps(report,indent=2)+"\n")
 if __name__=="__main__":main()
