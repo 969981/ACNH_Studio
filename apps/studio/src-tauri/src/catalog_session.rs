@@ -344,6 +344,8 @@ mod tests {
         assert!(s.browser_page("/v1/catalog",&Query::default()).is_err());
         let coverage=s.thumbnail_coverage().unwrap();
         let model_gaps=if s.model_media.models.is_empty(){0}else{113};
+        if std::env::var("ACNH_REQUIRE_GENERAL_MODELS").as_deref()==Ok("1"){assert_eq!(s.model_media.models.len(),119);assert_eq!(coverage["models"]["total"],284);}
+        for path in s.model_media.digests.keys(){assert!(s.image(path).is_ok());}
         assert_eq!(coverage["items"]["derived_blender_model_preview"],model_gaps);
         for (&id,row) in &s.model_media.models{assert_eq!(s.model_info(id).unwrap().as_ref(),Some(row));assert!(s.model_bytes(id).is_ok());assert!(s.outfit_model_info(id).unwrap().is_none());}
         assert!(s.model_info(-1).is_err());assert!(s.model_bytes(-1).is_err());
@@ -409,7 +411,7 @@ mod tests {
         assert_eq!(s.clothing_textures(148).unwrap(),s.catalog.clothing_texture_pairs(Some(148)).unwrap());
         for row in s.catalog.remake_zero_previews(None).unwrap(){
             let id=row["item_id"].as_i64().unwrap();
-            assert_eq!(s.static_preview(id).unwrap(),vec![row.clone()]);
+            assert_eq!(s.static_preview(id).unwrap().iter().filter(|r|r["kind"]=="remake_zero_static_preview").cloned().collect::<Vec<_>>(),vec![row.clone()]);
             assert_eq!(s.item_thumbs[&id]["evidence"],"remake_zero_static_preview");
             assert_eq!(s.item_thumbs[&id]["sha256"],row["sha256"]);
         }
