@@ -781,6 +781,105 @@ def main():
         "return_and_saved_registers_checked":True,"full_game_runtime_verified":False,
         "representative_full_initializer_emulated":False,"promotion_authorized":False}
     print("REMAKE_NATIVE_EMULATOR_PROOF",json.dumps(emulator_proof))
+    # Use an explicitly synthetic resource environment, not a claimed game
+    # snapshot. First execute the full no-manager path, then the successful
+    # manager lookup and flag-normalization prefix up to final_init entry.
+    def pointer(addr,value):
+        emu.mem_write(addr,struct.pack("<Q",value))
+    def u32(addr,value):
+        emu.mem_write(addr,struct.pack("<I",value))
+    def u16(addr,value):
+        emu.mem_write(addr,struct.pack("<H",value))
+    def got_at(adrp_va,ldr_va):
+        w=struct.unpack("<I",raw(adrp_va-BASE,4))[0]
+        q=struct.unpack("<I",raw(ldr_va-BASE,4))[0]
+        assert q&0xffc00000==0xf9400000
+        return BASE+adrp_target(w,adrp_va-BASE)+((q>>10)&4095)*8
+    primary_got=got_at(0x0277d4c4,0x0277d4cc)
+    secondary_got=got_at(0x0277d54c,0x0277d554)
+    assert primary_got==got_at(0x0277f278,0x0277f280)
+    for addr in (primary_got,secondary_got,0x05150358):
+        map_original(addr,8)
+    # The fallback singleton address is directly materialized by ADRP/ADD.
+    w,q=struct.unpack("<II",raw(0x0277f3dc-BASE,8))
+    fallback=BASE+adrp_target(w,0x0277f3dc-BASE)+add_imm(q)["imm"]
+    assert fallback==0x05150358
+    fixture=0x73000000
+    emu.mem_map(fixture,0x100000,UC_PROT_READ|UC_PROT_WRITE)
+    primary_global=fixture
+    secondary_global=fixture+8
+    pointer(primary_got,primary_global)
+    pointer(secondary_got,secondary_global)
+    pointer(fallback,0)
+    pointer(primary_global,0)
+    pointer(secondary_global,0)
+    for graph in (init_cfg,cfg,id_cfg):
+        for row in graph["instructions"]:map_original(int(row["va"],16),4)
+    # Full execution with both resource managers absent. The actual function
+    # must return without a call hook and preserve the initial Item bytes.
+    emu.mem_protect(item,page_size,UC_PROT_READ|UC_PROT_WRITE)
+    payload=struct.pack("<Q",6426)
+    emu.mem_write(item,payload)
+    execute(init_helper,item)
+    assert bytes(emu.mem_read(item,8))==payload
+    absent_result=bytes(emu.mem_read(item,8)).hex()
+    # Model a primary resource hit and a secondary row miss. The minimal
+    # fixture mirrors the exact offsets read by the original instructions.
+    manager=fixture+0x1000
+    primary_table=fixture+0x60000
+    secondary_table=fixture+0x61000
+    primary_rows=fixture+0x62000
+    secondary_rows=fixture+0x63000
+    opaque_row=fixture+0x64000
+    pointer(primary_global,manager)
+    pointer(manager+0x57e58,primary_table)
+    pointer(secondary_global,secondary_table)
+    for t,rows in ((primary_table,primary_rows),(secondary_table,secondary_rows)):
+        u16(t+0x1f8,6426);u32(t+0x1d8,1);pointer(t+0x1e0,rows)
+    pointer(primary_rows,opaque_row)
+    pointer(secondary_rows,0)
+    # Materialize the original relocated vptr used for the stack Item copy.
+    stack_got=got_at(0x0277d54c,0x0277d554)
+    assert stack_got==secondary_got
+    # No called function is replaced. Stop at the exact final-helper entry;
+    # this tests only the original initial normalization path.
+    def execute_prefix(entry,end,arg):
+        emu.reg_write(UC_ARM64_REG_X0,arg)
+        emu.reg_write(UC_ARM64_REG_SP,sp)
+        emu.reg_write(UC_ARM64_REG_X30,stop)
+        emu.emu_start(entry,end,count=1024)
+        assert emu.reg_read(UC_ARM64_REG_PC)==end
+    prefix_cases=[]
+    for flag in (0,4,0x80,0xfc):
+        original=struct.pack("<HBBI",6426,0x5a,flag,0x12345678)
+        emu.mem_write(item,original)
+        execute_prefix(init_helper,final_init,item)
+        assert emu.reg_read(UC_ARM64_REG_X0)==item
+        expected=struct.pack("<HBBI",6426,0x5a,flag&0x80,0x12345678)
+        after=bytes(emu.mem_read(item,8))
+        assert after==expected,(flag,after.hex(),expected.hex())
+        prefix_cases.append({"initial":original.hex(),"before_final_helper":after.hex()})
+    # Execute the exact four virtual dispatch instructions with a relocated
+    # original vtable address point. Stop just after the BLR returns.
+    dispatch_cases=[]
+    map_original(0x01c132f0,16)
+    for name,(table_va,getter,literal) in domains.items():
+        map_original(table_va+16,8)
+        pointer(table_va+16,getter)
+        pointer(item,table_va)
+        emu.reg_write(UC_ARM64_REG_X19,item)
+        emu.reg_write(UC_ARM64_REG_SP,sp)
+        emu.emu_start(0x01c132f0,0x01c13300,count=32)
+        assert emu.reg_read(UC_ARM64_REG_PC)==0x01c13300
+        assert emu.reg_read(UC_ARM64_REG_X0)==literal
+        dispatch_cases.append({"domain":name,"vptr":hex(table_va),"slot":16,"returned_pointer":hex(literal)})
+    fixture_proof={"fixture_synthetic":True,"no_manager_full_initializer_returned":True,
+        "no_manager_result":absent_result,"normalization_prefix_cases":prefix_cases,
+        "virtual_dispatch_cases":dispatch_cases,"manager_resource_hit_fixture":True,
+        "secondary_resource_row_missing":True,"production_resource_environment_verified":False,
+        "full_loaded_resource_initializer_verified":False,"promotion_authorized":False}
+    print("REMAKE_INITIALIZER_FIXTURE_PROOF",json.dumps(fixture_proof))
+
 
 
 
@@ -801,6 +900,6 @@ def main():
     print("REMAKE_CALLER_A",json.dumps(windows["caller_a"][:48]))
     print("REMAKE_CALLER_B",json.dumps(windows["caller_b"][:48]))
     a.out.mkdir(parents=True,exist_ok=False)
-    report={"schema":"acnh-remake-getter-proof-candidates-v15","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"id_path_proof":id_proof,"representative_flag_proof":flag_proof,"photo_kind_resource_proof":photo_kind_proof,"final_initializer_cfg":final_cfg_proof,"receiver_origin_analysis":origin_report,"representative_origin_proof":representative_proof,"native_emulator_proof":emulator_proof,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
+    report={"schema":"acnh-remake-getter-proof-candidates-v16","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"id_path_proof":id_proof,"representative_flag_proof":flag_proof,"photo_kind_resource_proof":photo_kind_proof,"final_initializer_cfg":final_cfg_proof,"receiver_origin_analysis":origin_report,"representative_origin_proof":representative_proof,"native_emulator_proof":emulator_proof,"initializer_fixture_proof":fixture_proof,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
     (a.out/"native-getters.json").write_text(json.dumps(report,indent=2)+"\n")
 if __name__=="__main__":main()
