@@ -10,7 +10,9 @@ from collections import Counter
 import acnh_formats as af
 from probe_acnh_babybed_textures import nested_files,valid_bntx_slices,parse_bntx,MAX_SIZE
 from acnh303_babybed_texture_export import convert
-from acnh303_media_l3 import validate_glb
+from acnh303_media_l3 import validate_glb,validate_png
+from audit_npc_outfit_shared_models import glb_parts
+from urllib.parse import unquote, urlsplit
 from audit_npc_outfit_model_inventory import UPSTREAM
 from build_static_preview_evidence import BASELINE,require
 
@@ -75,7 +77,32 @@ def main():
                             relative=Path("models")/str(item)/f"{idx}_{i}.glb"
                             dest=root/relative;dest.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(glb,dest)
                             raw=dest.read_bytes();total_bytes+=len(raw);require(total_bytes<=2*1024**3,"artifact byte cap")
-                            ge["outputs"].append({"path":relative.as_posix(),"sha256":sha(raw),"metadata":meta})
+                            doc,_=glb_parts(raw)
+                            external=[]
+                            for im in doc.get("images",[]):
+                                uri=im.get("uri","")
+                                if not uri or uri.startswith("data:"):continue
+                                parsed=urlsplit(uri);name=unquote(parsed.path)
+                                rel=Path(name)
+                                safe=not(parsed.scheme or parsed.netloc or parsed.query or parsed.fragment or rel.is_absolute() or ".." in rel.parts or "\\" in name or ":" in name)
+                                entry={"uri":uri,"status":"unsafe_uri" if not safe else "not_emitted"}
+                                if safe:
+                                    original=(glb.parent/rel).resolve()
+                                    if original.is_relative_to(t.resolve()) and original.is_file():
+                                        # Keep the exact decoder-emitted bytes, not an inferred texture.
+                                        raster=validate_png(original)
+                                        payload=original.read_bytes()
+                                        external_path=Path("decoder-sidecars")/str(item)/f"{idx}_{i}"/rel
+                                        external_dest=root/external_path;external_dest.parent.mkdir(parents=True,exist_ok=True)
+                                        if external_dest.exists():require(external_dest.read_bytes()==payload,"sidecar collision")
+                                        else:
+                                            external_dest.write_bytes(payload);total_bytes+=len(payload)
+                                        require(total_bytes<=2*1024**3,"artifact byte cap")
+                                        entry.update(status="decoder_emitted",path=external_path.as_posix(),sha256=sha(payload),width=raster["width"],height=raster["height"])
+                                external.append(entry)
+                                summary["external_uri_records"]+=1
+                                if entry["status"]=="decoder_emitted":summary["decoder_sidecar_records"]+=1
+                            ge["outputs"].append({"path":relative.as_posix(),"sha256":sha(raw),"metadata":meta,"external_images":external})
                             summary["validated_glb"]+=1
                 except Exception as e:record["errors"].append({"stage":"geometry","member":label,"error":str(e)})
         require(seen==set(expected),"BNTX scope changed")
