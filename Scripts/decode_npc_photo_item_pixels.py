@@ -11,6 +11,16 @@ from audit_npc_outfit_shared_models import rgba
 from build_static_preview_evidence import BASELINE,require
 from audit_npc_outfit_model_inventory import UPSTREAM
 
+# Historical PNG byte digests independently read at the pinned source revision.
+HISTORICAL={
+    377:("NpcSpCml","d165db93575487fd08f2346e0be6c2fd68e226fe","b6c43b5537bed274980fb69393f01afa330dcfbf6754be5f65b65348abf0fefa",True),
+    378:("NpcSpTkkA","3d3182933aa2aa6a503587ac275c45325ce6e9db","7e650757a460161159b90a610ede603f7b1d1f9751333924cbfe11e5ef4312c7",True),
+    415:("NpcSpGst","4d620c0bc7056ba75f8c8d41d275ef28eef60e83","6af2c1d0846600674377db892c203aa2802d1ddadf9d68e1dca3226b31ea5004",False),
+    416:("NpcSpOtg","7c41c92401c569b2a9b6bc65c2e6c9d9abe3b37f","7715036a8e03a7daf68870ba3742fcdb6aecca1a648ee0ace5942b3476da0413",True),
+    423:("NpcSpTkkB","64397a559444d15216a33827727d99710af334a8","c8479b13e1d56879c3f99cee9c2443e4cefd930bdd41a8795c0d394559b1fc72",True),
+    14611:("NpcSpPge","3ad81581cc39673f3a2661ee4852b71a39034ed9","e8ee322ca3b8279697b3610c9a21f627f21a8d15ed97ddbb613b4d14cbfae79c",True),
+}
+
 def sha(raw):return hashlib.sha256(raw).hexdigest()
 
 def main():
@@ -60,9 +70,19 @@ def main():
                         proofs.append({"member":leafname,"offset":offset,"brti_name":t["name"],"brti_index":t["index"],"width":t["width"],"height":t["height"],"bntx_sha256":sha(bn),"isolated_probe_sha256":probe_sha,"path":path.as_posix(),"sha256":sha(payload),"rgba_sha256":key[2]})
                         counts["verified_textures"]+=1
                 except Exception as e:errors.append({"member":leafname,"offset":offset,"error":str(e)})
+        historical_name,blob,digest,listed=HISTORICAL[item]
+        historical_path="assets/images/villager/photos/"+historical_name+".png"
+        old=git("show",UPSTREAM+":"+historical_path)
+        require(hashlib.sha1(b"blob "+str(len(old)).encode()+bytes([0])+old).hexdigest()==blob,"historical PNG blob")
+        require(sha(old)==digest,"historical PNG digest")
+        old_rgba=rgba(old);require(old_rgba[:2]==(256,256),"historical PNG dimensions")
+        matching=[v["path"] for v in proofs if (v["width"],v["height"],v["rgba_sha256"])==old_rgba]
+        historical={"path":historical_path,"git_blob":blob,"sha256":digest,"rgba_sha256":old_rgba[2],"previous_manifest_match":listed,"original_pixel_matches":matching,"pixel_equivalent":bool(matching)}
+        counts["historical_png_verified"]+=1
+        counts["historical_pixel_equivalent"]+=int(bool(matching))
         if proofs and not errors:counts["fully_verified_archives"]+=1
         counts["archives"]+=1
-        records.append({"photo_item_id":item,"source_rows":[{"source_index":r["source_index"],"res_name":r["res_name"],"label":r["label"]} for r in rows],"archive":src,"textures":proofs,"errors":errors,"native_icon_verified":False,"runtime_verified":False})
+        records.append({"photo_item_id":item,"source_rows":[{"source_index":r["source_index"],"res_name":r["res_name"],"label":r["label"]} for r in rows],"archive":src,"textures":proofs,"historical_png":historical,"errors":errors,"native_icon_verified":False,"runtime_verified":False})
     result={"schema":"acnh-npc-photo-item-pixel-proof-v1","source_sha256":BASELINE,"upstream_commit":UPSTREAM,"summary":dict(counts),"records":records,"native_icon_verified":False,"runtime_verified":False}
     (dst/"manifest.json").write_text(json.dumps(result,ensure_ascii=False,indent=2)+"\n","utf-8")
     print("NPC_PHOTO_PIXEL_PROOF",json.dumps(result,ensure_ascii=True))
