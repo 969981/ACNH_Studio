@@ -1,0 +1,38 @@
+name: Original ItemKind mapping producer candidates
+on:
+  push:
+    branches: [feat/item-instance-core-v1]
+    paths: ['Scripts/audit_itemkind_mapping_producer.py','.github/workflows/itemkind-mapping-producer.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  producer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: Scripts
+      - uses: actions/checkout@v4
+        with:
+          repository: 969981/ACNH_Resources
+          ref: 44ce9d269638f953429b37086195893724b9100c
+          path: upstream
+          filter: blob:none
+          lfs: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /Scripts/
+            /e10617820db06889e1638499478da0de_NCA/0/main
+            /e10617820db06889e1638499478da0de_NCA/0/main.elf
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install lz4==4.4.4 capstone==5.0.6
+      - run: python Scripts/audit_itemkind_mapping_producer.py --upstream upstream --out mapping-audit/producer.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: original-itemkind-mapping-producer-candidates
+          path: mapping-audit/
+          if-no-files-found: error
