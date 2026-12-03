@@ -20,6 +20,7 @@ def blob_sha(b):return hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdi
 def main():
     p=argparse.ArgumentParser()
     for k in ("upstream","gaps","output"):p.add_argument("--"+k,type=Path,required=True)
+    p.add_argument("--complete-snow-scan",action="store_true",help="Inspect all pinned seasonal candidates, not just the initial 500.")
     a=p.parse_args()
     def git(*args):return subprocess.check_output(["git","-C",str(a.upstream),*args])
     require(git("rev-parse","HEAD").decode().strip()==UPSTREAM,"upstream identity")
@@ -70,7 +71,8 @@ def main():
     # rather than asserting exhaustive coverage.
     require(len(snow_candidates)>0,"seasonal archive candidate domain")
     ordered=sorted(snow_candidates,key=lambda p:(not bool(re.search(r"snow|winter",Path(p).name,re.I)),not bool(re.search(r"common|shared|global",Path(p).name,re.I)),p))
-    selected=ordered[:500];found=[];errors=[];scanned=0
+    selected=ordered if a.complete_snow_scan else ordered[:500];found=[];errors=[];scanned=0
+    scanned_archives=[]
     for path in selected:
         blob=snow_candidates[path]
         try:
@@ -81,9 +83,9 @@ def main():
                     for t in parse_bntx(bn):
                         if t["name"]==TARGET:
                             found.append({"path":path,"git_blob":blob,"archive_sha256":sha(raw),"member":label,"offset":off,"bntx_sha256":sha(bn),"texture":t})
-            scanned+=1
+            scanned+=1;scanned_archives.append({"path":path,"git_blob":blob,"archive_sha256":sha(raw)})
         except Exception as e:errors.append({"path":path,"error":str(e)})
-    result={"schema":"acnh-studio-structure-resource-inventory-v1","source_sha256":BASELINE,"upstream_commit":UPSTREAM,"gap_sha256":sha(a.gaps.read_bytes()),"source_tables":sources,"summary":{"structure_items":16,**dict(counts),"snow_texture_name":TARGET,"snow_archive_candidates":len(ordered),"snow_archives_attempted":len(selected),"snow_archives_scanned":scanned,"snow_unscanned":len(ordered)-len(selected),"snow_exact_brti_matches":len(found),"snow_archive_errors":len(errors)},"records":sorted(records,key=lambda r:r["item_id"]),"snow_matches":found,"snow_errors":errors,"native_runtime_binding_verified":False}
+    result={"schema":"acnh-studio-structure-resource-inventory-v1","source_sha256":BASELINE,"upstream_commit":UPSTREAM,"gap_sha256":sha(a.gaps.read_bytes()),"source_tables":sources,"summary":{"structure_items":16,**dict(counts),"snow_texture_name":TARGET,"snow_archive_candidates":len(ordered),"snow_archives_attempted":len(selected),"snow_archives_scanned":scanned,"snow_unscanned":len(ordered)-len(selected),"snow_exact_brti_matches":len(found),"snow_archive_errors":len(errors)},"records":sorted(records,key=lambda r:r["item_id"]),"snow_scanned_archives":scanned_archives,"snow_matches":found,"snow_errors":errors,"native_runtime_binding_verified":False}
     a.output.parent.mkdir(parents=True,exist_ok=True);a.output.write_text(json.dumps(result,ensure_ascii=False,indent=2)+"\n","utf-8")
     print("STUDIO_STRUCTURE_RESOURCE_INVENTORY",json.dumps(result["summary"]))
     print("STUDIO_STRUCTURE_SNOW_MATCHES",json.dumps(found[:20],ensure_ascii=True))
