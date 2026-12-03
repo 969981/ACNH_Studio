@@ -1,0 +1,73 @@
+name: Studio structure isolated geometry
+on:
+  pull_request:
+    paths: ['Scripts/export_studio_structure_isolated_geometry.py','.github/workflows/studio-structure-isolated-geometry.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  geometry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: Scripts
+      - uses: actions/checkout@v4
+        with:
+          repository: 969981/ACNH_Resources
+          ref: 8070bdffdaf57066e76b022e2f0b18d8220510f5
+          path: upstream
+          filter: blob:none
+          sparse-checkout: Scripts
+          lfs: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r Scripts/requirements-media.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: studio-structure-native-fmdl
+          run-id: 47001568843
+          github-token: ${{ github.token }}
+          path: audit/native
+      - uses: actions/download-artifact@v4
+        with:
+          name: studio-model-geometry-pilot
+          run-id: 46805921008
+          github-token: ${{ github.token }}
+          path: audit/geometry
+      - name: Obtain pinned original geometry decoder
+        run: |
+          curl -fLsS --retry 3 https://github.com/quatric/nintoolbox/releases/download/v1.2/nintoolbox-linux-x86_64.tar.gz -o /tmp/nintoolbox.tar.gz
+          echo '7000aa867e1e78cf462d66405c3478559cd1d4149b1d2cbddb2afe813a6f0cfd  /tmp/nintoolbox.tar.gz' | sha256sum -c -
+          mkdir /tmp/nintoolbox
+          tar -xzf /tmp/nintoolbox.tar.gz -C /tmp/nintoolbox
+          find /tmp/nintoolbox -type f -name wmdlt -print -quit > /tmp/wmdlt.path
+          test -s /tmp/wmdlt.path
+          chmod +x "$(cat /tmp/wmdlt.path)"
+      - name: Record supported decoder options
+        run: |
+          "$(cat /tmp/wmdlt.path)" --help || true
+          "$(cat /tmp/wmdlt.path)" DECODE --help || true
+      - name: Attempt independent conversion of all 56 native structures
+        run: python Scripts/export_studio_structure_isolated_geometry.py --upstream upstream --native audit/native/native-fmdl.json --geometry audit/geometry --wmdlt "$(cat /tmp/wmdlt.path)" --output result
+      - name: Require complete attempt accounting
+        run: |
+          python - <<'PY'
+          import json
+          m=json.load(open("result/manifest.json"))
+          s=m["summary"]
+          assert s["attempted"]==56
+          assert s.get("converted",0)+s["errors"]==56
+          assert len({(r["item_id"],r["name"]) for r in m["records"]+m["errors"]})==56
+          assert not m["native_material_binding_verified"] and not m["runtime_verified"]
+          print("STUDIO_STRUCTURE_EXPORT_ACCOUNTING",s)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: studio-structure-isolated-geometry
+          path: result/
+          if-no-files-found: error
