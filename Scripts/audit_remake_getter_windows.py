@@ -1627,6 +1627,93 @@ def main():
             lookup_cfg=reachable(lookup,lookup+0x1000)
             selection_proof["lookup_cfg"]=lookup_cfg
             print("REMAKE_NATIVE_MESSAGE_LOOKUP_CFG",json.dumps(lookup_cfg),flush=True)
+            # Execute the original formatter wrapper, returning through an
+            # explicit host compatibility implementation of the imported
+            # VSNPrintf ABI. This is NOT the original Nintendo library.
+            # The original caller constructs both lookup string wrappers.
+            plt_va=int(formatter_import["plt"],16)
+            map_original(formatter,0xc0)
+            map_original(plt_va,16)
+            lookup_call=0x01c13538
+            map_original(0x01c13514,lookup_call-0x01c13514+4)
+            resource_got=got_at(0x01c13518,0x01c13520)
+            resource_base=relative(resource_got)
+            assert isinstance(resource_base,int)
+            resource_vptr=BASE+resource_base+16
+            map_original(resource_got,8);pointer(resource_got,BASE+resource_base)
+            buffer_vptr=BASE+buffer_target+16
+            fmt_count=[0]
+            def host_vsnprintf(uc,addr,size,user):
+                buf,cap,fmt_ptr,ap=[uc.reg_read(r) for r in (UC_ARM64_REG_X0,UC_ARM64_REG_X1,UC_ARM64_REG_X2,UC_ARM64_REG_X3)]
+                assert cap==64 and fmt_ptr==format_va
+                assert bytes(uc.mem_read(fmt_ptr,len(b"%s_%05d_%d")+1))==b"%s_%05d_%d"+bytes(1)
+                _,gr,_,go,vo=struct.unpack("<QQQii",bytes(uc.mem_read(ap,32)))
+                assert go==-48 and vo==-128
+                p,ident,slot=struct.unpack("<QQQ",bytes(uc.mem_read(gr+go,24)))
+                assert p==expected_pointer and ident&0xffffffff==6426 and 0<=slot<=7
+                assert bytes(uc.mem_read(p,8))==b"Bromide"+bytes(1)
+                key=("%s_%05d_%d"%("Bromide",ident&0xffffffff,slot&0xffffffff)).encode("ascii")
+                assert len(key)<cap
+                uc.mem_write(buf,key+bytes(1))
+                uc.reg_write(UC_ARM64_REG_X0,len(key))
+                uc.reg_write(UC_ARM64_REG_PC,uc.reg_read(UC_ARM64_REG_X30))
+                fmt_count[0]+=1
+            emu.ctl_flush_tb()
+            fmt_hook=emu.hook_add(UC_HOOK_CODE,host_vsnprintf,begin=plt_va,end=plt_va)
+            lookup_cases=[]
+            try:
+                for name,(table_va,getter,literal) in domains.items():
+                    pointer(receiver,table_va)
+                    for ident in photo_ids:
+                        emu.mem_write(item,struct.pack("<Q",ident))
+                        for slot in range(8):
+                            emu.reg_write(UC_ARM64_REG_SP,sp)
+                            emu.reg_write(UC_ARM64_REG_X30,stop)
+                            emu.reg_write(UC_ARM64_REG_X0,receiver)
+                            emu.reg_write(UC_ARM64_REG_X1,item)
+                            emu.reg_write(UC_ARM64_REG_X2,slot)
+                            emu.emu_start(0x01c13270,lookup_call,count=4096)
+                            assert emu.reg_read(UC_ARM64_REG_PC)==lookup_call,(name,ident,slot,hex(emu.reg_read(UC_ARM64_REG_PC)))
+                            live_sp=emu.reg_read(UC_ARM64_REG_SP)
+                            args=[emu.reg_read(r) for r in (UC_ARM64_REG_X0,UC_ARM64_REG_X1,UC_ARM64_REG_X2,UC_ARM64_REG_X3)]
+                            assert live_sp==sp-0xe0 and args==[receiver+8,live_sp,live_sp+0x10,0]
+                            rv,rp=struct.unpack("<QQ",bytes(emu.mem_read(args[1],16)))
+                            kv,kp=struct.unpack("<QQ",bytes(emu.mem_read(args[2],16)))
+                            assert (rv,rp)==(resource_vptr,literal)
+                            assert (kv,kp)==(buffer_vptr,live_sp+0x24)
+                            member=f"STR_Remake_{name}"
+                            key=f"Bromide_06426_{slot}"
+                            assert bytes(emu.mem_read(rp,len(member)+1))==member.encode()+bytes(1)
+                            assert bytes(emu.mem_read(kp,len(key)+1))==key.encode()+bytes(1)
+                            lookup_cases.append({"id":ident,"domain":name,"slot":slot,"member":member+".msbt","key":key})
+            finally:
+                emu.hook_del(fmt_hook);emu.ctl_flush_tb()
+            assert fmt_count[0]==len(lookup_cases)==479*5*8
+            lookup_boundary_proof={"cases":lookup_cases,"case_count":len(lookup_cases),
+                "native_caller_and_formatter_wrapper_executed":True,
+                "host_compatible_formatter_calls":fmt_count[0],
+                "native_external_formatter_executed":False,
+                "lookup_call_boundary_reached":True,"native_lookup_executed":False,
+                "resource_wrapper_vptr":hex(resource_vptr),"key_wrapper_vptr":hex(buffer_vptr),
+                "promotion_authorized":False}
+            selection_proof["lookup_boundary_proof"]=lookup_boundary_proof
+            print("REMAKE_LOOKUP_ARGUMENTS",json.dumps({k:v for k,v in lookup_boundary_proof.items() if k!="cases"}),flush=True)
+            # Resolve the wrapper methods and recover the next native
+            # message processing function's bounded CFG.
+            wrapper_slots=[]
+            for role,vptr in (("resource",resource_vptr),("key",buffer_vptr)):
+                slot=vptr+0x18;dest=relative(slot)
+                wrapper_slots.append({"role":role,"vptr":hex(vptr),"slot":hex(slot),
+                    "target":hex(BASE+dest) if isinstance(dest,int) else None,
+                    "prefix":window(BASE+dest,BASE+dest+0x80) if isinstance(dest,int) else []})
+            core_target=bl_target(0x006f511c)
+            assert core_target==0x03d4cd40
+            core_cfg=reachable(core_target,core_target+0x1000)
+            selection_proof["message_core_candidate_cfg"]=core_cfg
+            selection_proof["lookup_wrapper_slots"]=wrapper_slots
+            print("REMAKE_LOOKUP_WRAPPER_SLOTS",json.dumps(wrapper_slots),flush=True)
+            print("REMAKE_MESSAGE_CORE_CFG",json.dumps(core_cfg),flush=True)
+
         else:
             print("REMAKE_LINKED_MESSAGE_ARGUMENTS",json.dumps({"cases":0,"reason":"destructor closure not established",
                 "promotion_authorized":False}),flush=True)
@@ -1639,6 +1726,6 @@ def main():
     print("REMAKE_CALLER_A",json.dumps(windows["caller_a"][:48]))
     print("REMAKE_CALLER_B",json.dumps(windows["caller_b"][:48]))
     a.out.mkdir(parents=True,exist_ok=False)
-    report={"schema":"acnh-remake-getter-proof-candidates-v31","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"id_path_proof":id_proof,"representative_flag_proof":flag_proof,"photo_kind_resource_proof":photo_kind_proof,"final_initializer_cfg":final_cfg_proof,"receiver_origin_analysis":origin_report,"representative_origin_proof":representative_proof,"native_emulator_proof":emulator_proof,"bcsv_row_geometry":geometry,"runtime_mapping_probe":runtime_mapping_probe,"initializer_fixture_proof":fixture_proof,"full_kind_resolver_proof":resolver_proof,"formatter_argument_proof":formatter_argument_proof,"final_loaded_prefix_proof":final_prefix_proof,"final_kind_predicate_proof":predicate_proof,"special_formatter_argument_proof":special_proof,"dual_mapping_proof":dual_mapping_proof,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
+    report={"schema":"acnh-remake-getter-proof-candidates-v32","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"id_path_proof":id_proof,"representative_flag_proof":flag_proof,"photo_kind_resource_proof":photo_kind_proof,"final_initializer_cfg":final_cfg_proof,"receiver_origin_analysis":origin_report,"representative_origin_proof":representative_proof,"native_emulator_proof":emulator_proof,"bcsv_row_geometry":geometry,"runtime_mapping_probe":runtime_mapping_probe,"initializer_fixture_proof":fixture_proof,"full_kind_resolver_proof":resolver_proof,"formatter_argument_proof":formatter_argument_proof,"final_loaded_prefix_proof":final_prefix_proof,"final_kind_predicate_proof":predicate_proof,"special_formatter_argument_proof":special_proof,"dual_mapping_proof":dual_mapping_proof,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
     (a.out/"native-getters.json").write_text(json.dumps(report,indent=2)+"\n")
 if __name__=="__main__":main()
