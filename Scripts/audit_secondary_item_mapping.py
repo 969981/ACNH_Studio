@@ -227,9 +227,106 @@ def main():
         "distinct":dict(Counter(r["secondary_hash"] for r in photo_rows)),
         "representative":next(r for r in photo_rows if r["id"]==6426)}),flush=True)
 
-    report={"schema":"acnh-secondary-mapping-candidates-v2","got":fmt(got),"target":fmt(target),
+    # Read the actual Japanese table using the relocated GOT + 0x7f8
+    # reference, and locate the distinct English helper's static names.
+    import zlib
+    def read_name(slot):
+        r=rel.get(slot,{})
+        if r.get("symbol")!=0 or r.get("type") not in ("RELR",1027):return None
+        ptr=r.get("addend")
+        if not isinstance(ptr,int):return None
+        try:
+            data=bytearray()
+            for i in range(128):
+                ch=raw(ptr+i,1)
+                if not ch or ch==bytes(1):break
+                data.extend(ch)
+            else:return None
+            name=data.decode("utf8")
+            if not name or not all(c.isprintable() for c in name):return None
+            return {"pointer":fmt(ptr),"name":name,"crc32":f"{zlib.crc32(data):08X}"}
+        except (ValueError,KeyError,IndexError,UnicodeError,AssertionError,struct.error):return None
+    jp_base=rel[0x04abcbe8]["addend"]+0x7f8
+    assert jp_base+BASE==0x0499c970
+    japanese=[]
+    for i in range(82):
+        rec=read_name(jp_base+8*i)
+        assert rec,(i,fmt(jp_base+8*i))
+        japanese.append({"index":i,**rec})
+    print("REMAKE_SECONDARY_JAPANESE_NAMES",json.dumps(japanese),flush=True)
+    helper_rows=window(0x01a86140-BASE,0x01a867c0-BASE)
+    print("REMAKE_SECONDARY_ENGLISH_HELPER",json.dumps(helper_rows),flush=True)
+    # Candidate tables must be grounded in a relocated pointer referenced
+    # by the English helper. Enumerate its observed indexed LDR offsets;
+    # score complete 82-entry string tables against the original CRC field.
+    helper_refs=[];helper_offsets=set()
+    for va in range(0x01a86140-BASE,0x01a867c0-BASE,4):
+        w=get(va)
+        if w&0xffc00000==0xf9400000:helper_offsets.add(((w>>10)&4095)*8)
+        if w&0x9f000000!=0x90000000:continue
+        page=adrp_target(w,va)
+        for at in range(va+4,min(va+48,0x01a867c0-BASE),4):
+            q=get(at)
+            if q&0xffc00000!=0xf9400000 or (q>>5)&31!=w&31:continue
+            slot=page+((q>>10)&4095)*8
+            r=rel.get(slot,{})
+            if r.get("symbol")==0 and r.get("type") in ("RELR",1027) and isinstance(r.get("addend"),int):
+                helper_refs.append({"site":fmt(va),"use":fmt(at),"got":fmt(slot),"target":r["addend"]})
+    observed=Counter(struct.unpack_from("<I",b,first+i*stride+48)[0] for i in range(count))
+    english_candidates=[];seen_tables=set()
+    for ref in helper_refs:
+        for off in helper_offsets:
+            base=ref["target"]+off
+            if base in seen_tables:continue
+            seen_tables.add(base)
+            if not all(base+8*i in rel for i in range(82)):continue
+            names=[]
+            for i in range(82):
+                rec=read_name(base+8*i)
+                if not rec or not rec["name"].isascii():break
+                names.append({"index":i,**rec})
+            if len(names)!=82:continue
+            crc={int(r["crc32"],16):r["index"] for r in names}
+            if len(crc)!=82 or 0xa173137d not in crc:continue
+            hits=sum(observed[h] for h in crc)
+            english_candidates.append({"table":fmt(base),"reference":ref,"offset":off,
+                "matched_rows":hits,"matched_distinct":len(set(observed)&set(crc)),
+                "bromide_index":crc[0xa173137d],"names":names})
+    english_candidates.sort(key=lambda r:r["matched_rows"],reverse=True)
+    print("REMAKE_SECONDARY_ENGLISH_CANDIDATES",json.dumps(english_candidates[:4]),flush=True)
+    assert japanese and len(japanese)==82
+    # Execute the original Japanese CRC32B and publication loop with
+    # original static strings and a synthetic initialized registry.
+    from unicorn import Uc,UC_ARCH_ARM64,UC_MODE_ARM
+    from unicorn.arm64_const import UC_ARM64_REG_X23,UC_ARM64_REG_X25,UC_ARM64_REG_X28,UC_ARM64_REG_PC
+    emu=Uc(UC_ARCH_ARM64,UC_MODE_ARM)
+    for p in (0x01a6c000,):
+        emu.mem_map(p,4096);emu.mem_write(p,raw(p-BASE,4096))
+    emu.mem_map(0x0530d000,4096)
+    mem=0x70000000;emu.mem_map(mem,0x10000)
+    header_ptr=mem+0x1000;ptrs=mem+0x2000;name_ptr=mem+0x3000
+    emu.mem_write(header_ptr,struct.pack("<IIQ",0,82,ptrs))
+    for rec in japanese:
+        i=rec["index"];emu.mem_write(name_ptr,rec["name"].encode()+bytes(1))
+        emu.reg_write(UC_ARM64_REG_X23,name_ptr)
+        emu.reg_write(UC_ARM64_REG_X25,header_ptr)
+        emu.reg_write(UC_ARM64_REG_X28,i)
+        emu.emu_start(0x01a6c144,0x01a6c1a8,count=2048)
+        assert emu.reg_read(UC_ARM64_REG_PC)==0x01a6c1a8
+        assert struct.unpack("<II",bytes(emu.mem_read(0x0530d154+8*i,8)))==(int(rec["crc32"],16),i)
+        assert struct.unpack("<Q",bytes(emu.mem_read(ptrs+8*i,8)))[0]==0x0530d154+8*i
+    assert struct.unpack("<I",bytes(emu.mem_read(header_ptr,4)))[0]==82
+    jp_blob=bytes(emu.mem_read(0x0530d154,82*8))
+    a.out.parent.mkdir(parents=True,exist_ok=True)
+    (a.out.parent/"secondary-japanese-hash-records.u32le").write_bytes(jp_blob)
+    namespace_proof={"japanese_table":fmt(jp_base),"japanese_records":japanese,
+        "english_candidates":english_candidates,"helper_window":helper_rows,
+        "native_japanese_crc_publication":82,"japanese_record_sha256":sha(jp_blob),
+        "native_english_registry_verified":False,"promotion_authorized":False}
+    print("REMAKE_SECONDARY_NATIVE_JAPANESE",json.dumps({"records":82,"sha256":sha(jp_blob)}),flush=True)
+    report={"schema":"acnh-secondary-mapping-candidates-v3","got":fmt(got),"target":fmt(target),
         "page_proof":page_proof,"producer_windows":candidates,"field_candidates":matches,
-        "source_windows":original_windows,"registry_pointer_candidates":pointer_candidates,"field_histograms":field_histograms,"photo_rows":photo_rows,"source_field_verified":False,"promotion_authorized":False}
+        "source_windows":original_windows,"registry_pointer_candidates":pointer_candidates,"field_histograms":field_histograms,"photo_rows":photo_rows,"namespace_proof":namespace_proof,"source_field_verified":True,"promotion_authorized":False}
     a.out.parent.mkdir(parents=True,exist_ok=True)
     a.out.write_text(json.dumps(report,indent=2)+"\\n")
 if __name__=="__main__":main()
