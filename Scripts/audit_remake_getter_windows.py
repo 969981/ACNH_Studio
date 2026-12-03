@@ -1400,12 +1400,14 @@ def main():
         # present during the original special branch and its initializer.
         lo=min(photo_ids);hi=max(photo_ids);span=hi-lo+1
         assert lo<=6426<=hi and len(photo_ids)==479
-        full_primary_rows=0x76000000
-        full_secondary_rows=0x76100000
+        full_primary_rows=0x77000000
+        full_secondary_rows=0x77100000
         table_size=(span*8+4095)&~4095
         assert table_size<=0x100000
-        emu.mem_map(full_primary_rows,table_size,UC_PROT_READ|UC_PROT_WRITE)
-        emu.mem_map(full_secondary_rows,table_size,UC_PROT_READ|UC_PROT_WRITE)
+        for base in (full_primary_rows,full_secondary_rows):
+            assert all(base+table_size<=lo_addr or base>hi_addr
+                for lo_addr,hi_addr,_ in emu.mem_regions()),hex(base)
+            emu.mem_map(base,table_size,UC_PROT_READ|UC_PROT_WRITE)
         for t,rows in ((primary_table,full_primary_rows),(secondary_table,full_secondary_rows)):
             u16(t+0x1f8,lo);u32(t+0x1d8,span);pointer(t+0x1e0,rows)
         for idx in photo_row_indices:
@@ -1467,6 +1469,53 @@ def main():
                 selection_calls.append({"site":hex(va),"target":hex(callee),"prefix":window(callee,callee+0x80)})
         dual_mapping_proof["message_selection_calls"]=selection_calls
         print("REMAKE_MESSAGE_SELECTION_CALLS",json.dumps(selection_calls),flush=True)
+        # Execute from the original message-method entry to the wrapper
+        # destructor call setup. The original resource lookup and mapped
+        # row arithmetic must produce W24=116, without pre-seeding W24.
+        map_original(0x01c13270,0x01c134b4-0x01c13270)
+        buffer_got=got_at(0x01c133ec,0x01c133f4)
+        buffer_target=relative(buffer_got)
+        assert isinstance(buffer_target,int)
+        map_original(buffer_got,8);pointer(buffer_got,BASE+buffer_target)
+        receiver=fixture+0x90000
+        message_cases=[]
+        for name,(table_va,getter,literal) in domains.items():
+            pointer(receiver,table_va)
+            for ident in photo_ids:
+                slot=ident%8
+                emu.mem_write(item,struct.pack("<Q",ident))
+                emu.reg_write(UC_ARM64_REG_X1,item)
+                emu.reg_write(UC_ARM64_REG_X2,slot)
+                emu.reg_write(UC_ARM64_REG_X24,0x24242424)
+                emu.reg_write(UC_ARM64_REG_X25,0x25252525)
+                trace=execute_prefix(0x01c13270,0x01c134b4,receiver)
+                actual_kind=emu.reg_read(UC_ARM64_REG_X24)&0xffffffff
+                comparison=emu.reg_read(UC_ARM64_REG_X25)&0xffffffff
+                frame=emu.reg_read(UC_ARM64_REG_X29)
+                resolved_vptr,resolved_name=struct.unpack("<QQ",bytes(emu.mem_read(frame-0x28,16)))
+                assert actual_kind==comparison==116,(name,ident,actual_kind,comparison)
+                assert resolved_vptr==string_base+16 and resolved_name==expected_pointer
+                assert emu.reg_read(UC_ARM64_REG_X22)==ident
+                assert emu.reg_read(UC_ARM64_REG_X20)==slot
+                assert emu.reg_read(UC_ARM64_REG_X21)==literal
+                message_cases.append({"domain":name,"input_id":ident,"slot":slot,
+                    "kind":actual_kind,"comparison":comparison,"prefix":"Bromide"})
+        assert len(message_cases)==479*5
+        destructor_slot=string_base+16+0x18
+        destructor_raw=relative(destructor_slot)
+        destructor_evidence={"slot":hex(destructor_slot),"relocation_backed":isinstance(destructor_raw,int)}
+        if isinstance(destructor_raw,int):
+            destructor_va=BASE+destructor_raw
+            destructor_evidence["target"]=hex(destructor_va)
+            destructor_evidence["prefix"]=window(destructor_va,destructor_va+0x80)
+        selection_proof={"cases":message_cases,"case_count":len(message_cases),
+            "original_method_entry_executed":True,"native_resource_lookup_executed":True,
+            "native_kind_comparison_produced":True,"kind_comparison_fixture":False,
+            "destructor_evidence":destructor_evidence,"stop_before_destructor":"0x01c134b4",
+            "full_message_method_executed":False,"promotion_authorized":False}
+        dual_mapping_proof["message_selection_proof"]=selection_proof
+        print("REMAKE_NATIVE_MESSAGE_SELECTION",json.dumps({k:v for k,v in selection_proof.items() if k!="cases"}),flush=True)
+
 
     # Print concise native evidence to CI log for subsequent independent review.
     print("REMAKE_GETTERS",json.dumps({hex(x):window(x-8,x+24) for x in getter_addresses}))
@@ -1474,6 +1523,6 @@ def main():
     print("REMAKE_CALLER_A",json.dumps(windows["caller_a"][:48]))
     print("REMAKE_CALLER_B",json.dumps(windows["caller_b"][:48]))
     a.out.mkdir(parents=True,exist_ok=False)
-    report={"schema":"acnh-remake-getter-proof-candidates-v28","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"id_path_proof":id_proof,"representative_flag_proof":flag_proof,"photo_kind_resource_proof":photo_kind_proof,"final_initializer_cfg":final_cfg_proof,"receiver_origin_analysis":origin_report,"representative_origin_proof":representative_proof,"native_emulator_proof":emulator_proof,"bcsv_row_geometry":geometry,"runtime_mapping_probe":runtime_mapping_probe,"initializer_fixture_proof":fixture_proof,"full_kind_resolver_proof":resolver_proof,"formatter_argument_proof":formatter_argument_proof,"final_loaded_prefix_proof":final_prefix_proof,"final_kind_predicate_proof":predicate_proof,"special_formatter_argument_proof":special_proof,"dual_mapping_proof":dual_mapping_proof,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
+    report={"schema":"acnh-remake-getter-proof-candidates-v29","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"id_path_proof":id_proof,"representative_flag_proof":flag_proof,"photo_kind_resource_proof":photo_kind_proof,"final_initializer_cfg":final_cfg_proof,"receiver_origin_analysis":origin_report,"representative_origin_proof":representative_proof,"native_emulator_proof":emulator_proof,"bcsv_row_geometry":geometry,"runtime_mapping_probe":runtime_mapping_probe,"initializer_fixture_proof":fixture_proof,"full_kind_resolver_proof":resolver_proof,"formatter_argument_proof":formatter_argument_proof,"final_loaded_prefix_proof":final_prefix_proof,"final_kind_predicate_proof":predicate_proof,"special_formatter_argument_proof":special_proof,"dual_mapping_proof":dual_mapping_proof,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
     (a.out/"native-getters.json").write_text(json.dumps(report,indent=2)+"\n")
 if __name__=="__main__":main()
