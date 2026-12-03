@@ -1,0 +1,77 @@
+name: Studio structure material proof
+on:
+  pull_request:
+    paths: ['Scripts/prove_studio_structure_materials.py','.github/workflows/studio-structure-material-proof.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: Scripts
+      - uses: actions/checkout@v4
+        with:
+          repository: 969981/ACNH_Resources
+          ref: 8070bdffdaf57066e76b022e2f0b18d8220510f5
+          path: upstream
+          filter: blob:none
+          sparse-checkout: Scripts
+          lfs: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r Scripts/requirements-media.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: studio-structure-native-fmdl
+          run-id: 47001568843
+          github-token: ${{ github.token }}
+          path: audit/native
+      - uses: actions/download-artifact@v4
+        with:
+          name: studio-structure-internal-variants
+          run-id: 46888753524
+          github-token: ${{ github.token }}
+          path: audit/internal
+      - uses: actions/download-artifact@v4
+        with:
+          name: studio-structure-isolated-geometry
+          run-id: 47002375046
+          github-token: ${{ github.token }}
+          path: audit/geometry
+      - name: Obtain pinned original texture decoder
+        run: |
+          curl -fLsS --retry 3 https://github.com/quatric/nintoolbox/releases/download/v1.2/nintoolbox-linux-x86_64.tar.gz -o /tmp/nintoolbox.tar.gz
+          echo '7000aa867e1e78cf462d66405c3478559cd1d4149b1d2cbddb2afe813a6f0cfd  /tmp/nintoolbox.tar.gz' | sha256sum -c -
+          mkdir /tmp/nintoolbox
+          tar -xzf /tmp/nintoolbox.tar.gz -C /tmp/nintoolbox
+          find /tmp/nintoolbox -type f -name wimgt -print -quit > /tmp/wimgt.path
+          test -s /tmp/wimgt.path
+          chmod +x "$(cat /tmp/wimgt.path)"
+      - name: Prove native texture pixels and classify actual GLB material slots
+        run: python Scripts/prove_studio_structure_materials.py --upstream upstream --native audit/native/native-fmdl.json --internal audit/internal/internal-variants.json --geometry audit/geometry --wimgt "$(cat /tmp/wimgt.path)" --output result
+      - name: Verify variant accounting and original texture proof coverage
+        run: |
+          python - <<'PY'
+          import json
+          m=json.load(open("result/manifest.json"))
+          s=m["summary"]
+          assert s["attempted"]==56
+          assert sum(s["states"].values())==56
+          assert len({(r["item_id"],r["name"]) for r in m["records"]})==56
+          assert s.get("expected_textures",0)>0
+          assert s.get("proven_textures",0)<=s["expected_textures"]
+          assert not m["native_material_binding_verified"] and not m["runtime_verified"]
+          print("STUDIO_STRUCTURE_MATERIAL_ACCOUNTING",s)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: studio-structure-material-proof
+          path: result/
+          if-no-files-found: error
