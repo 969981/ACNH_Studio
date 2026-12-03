@@ -1713,6 +1713,136 @@ def main():
             selection_proof["lookup_wrapper_slots"]=wrapper_slots
             print("REMAKE_LOOKUP_WRAPPER_SLOTS",json.dumps(wrapper_slots),flush=True)
             print("REMAKE_MESSAGE_CORE_CFG",json.dumps(core_cfg),flush=True)
+            # Resolve the second format literal and manager indirection
+            # from original instruction words, not from guessed paths.
+            member_format=literal_pair(0x03d4cdb8,0x03d4cdbc)
+            member_format_va=int(member_format["literal_va"],16)
+            manager_got=got_at(0x03d4cd5c,0x03d4cd64)
+            manager_target=relative(manager_got)
+            core_buffer_got=got_at(0x03d4cd8c,0x03d4cd94)
+            core_buffer_target=relative(core_buffer_got)
+            assert isinstance(manager_target,int) and isinstance(core_buffer_target,int)
+            resource_find=bl_target(0x03d4ce10)
+            label_find=bl_target(0x03d4ce38)
+            output_copy=bl_target(0x03d4ce68)
+            assert (resource_find,label_find,output_copy)==(0x03d54360,0x03b0d9a0,0x03d4ce90)
+            resolver_layout={"format":member_format,"manager_got":hex(manager_got),
+                "manager_global":hex(BASE+manager_target),"manager_member_offset":0x408,
+                "nested_container_offset":8,"list_head_offset":0x10,"list_sentinel_offset":8,
+                "list_node_offset_field":0x1c,"resource_find":hex(resource_find),
+                "label_find":hex(label_find),"output_copy":hex(output_copy),
+                "temporary_string_vptr":hex(BASE+core_buffer_target+16)}
+            print("REMAKE_MESSAGE_RESOLVER_LAYOUT",json.dumps(resolver_layout),flush=True)
+            downstream_cfg={}
+            for role,target in (("resource_find",resource_find),("label_find",label_find),("output_copy",output_copy)):
+                sub=reachable(target,target+0x1000)
+                downstream_cfg[role]=sub
+                print("REMAKE_MESSAGE_RESOLVER_CALLEE",role,json.dumps(sub),flush=True)
+            selection_proof["resolver_layout"]=resolver_layout
+            selection_proof["resolver_downstream_cfg"]=downstream_cfg
+            # Test the real core-function prefix with one synthetic list
+            # node; no resource-find result is injected. Accept only an
+            # observed one-string format supported by the host adapter.
+            template=member_format["literal"]
+            if template.count("%s")==1 and template.count("%")==1:
+                map_original(core_target,0x03d4ce14-core_target)
+                map_original(member_format_va,len(template.encode())+1)
+                map_original(manager_got,8)
+                map_original(core_buffer_got,8)
+                pointer(core_buffer_got,BASE+core_buffer_target)
+                core_fixture=0x78000000
+                assert all(core_fixture+0x10000<=lo or core_fixture>hi for lo,hi,_ in emu.mem_regions())
+                emu.mem_map(core_fixture,0x10000,UC_PROT_READ|UC_PROT_WRITE)
+                manager_cell=core_fixture
+                message_manager=core_fixture+0x1000
+                member408=core_fixture+0x2000
+                container=core_fixture+0x3000
+                list_object=core_fixture+0x4000
+                output_wrapper=core_fixture+0x5000
+                pointer(manager_got,manager_cell)
+                pointer(manager_cell,message_manager)
+                pointer(message_manager+0x408,member408)
+                pointer(member408+8,container)
+                pointer(container+0x10,list_object+0x20)
+                u32(container+0x1c,0x20)
+                pointer(list_object+0x28,container+8)
+                resource_method=relative(resource_vptr+0x18)
+                assert resource_method is not None
+                map_original(resource_vptr+0x18,8)
+                pointer(resource_vptr+0x18,BASE+resource_method)
+                map_original(BASE+resource_method,4)
+                core_fmt_calls=[0]
+                def host_two_formats(uc,addr,size,user):
+                    fmt_ptr=uc.reg_read(UC_ARM64_REG_X2)
+                    if fmt_ptr==format_va:
+                        host_vsnprintf(uc,addr,size,user)
+                        return
+                    buf,cap,ap=[uc.reg_read(r) for r in (UC_ARM64_REG_X0,UC_ARM64_REG_X1,UC_ARM64_REG_X3)]
+                    assert fmt_ptr==member_format_va and cap==256
+                    _,gr,_,go,vo=struct.unpack("<QQQii",bytes(uc.mem_read(ap,32)))
+                    assert go==-48 and vo==-128
+                    p=struct.unpack("<Q",bytes(uc.mem_read(gr+go,8)))[0]
+                    data=bytearray()
+                    for n in range(128):
+                        ch=bytes(uc.mem_read(p+n,1))
+                        if ch==bytes(1):break
+                        data.extend(ch)
+                    else:raise AssertionError("unterminated member")
+                    assert data.startswith(b"STR_Remake_")
+                    value=(template%data.decode("ascii")).encode("utf8")
+                    assert len(value)<cap
+                    uc.mem_write(buf,value+bytes(1))
+                    uc.reg_write(UC_ARM64_REG_X0,len(value))
+                    uc.reg_write(UC_ARM64_REG_PC,uc.reg_read(UC_ARM64_REG_X30))
+                    core_fmt_calls[0]+=1
+                emu.ctl_flush_tb()
+                h=emu.hook_add(UC_HOOK_CODE,host_two_formats,begin=plt_va,end=plt_va)
+                prefix_cases=[]
+                try:
+                    for name,(table_va,getter,literal) in domains.items():
+                        pointer(receiver,table_va)
+                        for slot in range(8):
+                            emu.mem_write(item,struct.pack("<Q",6426))
+                            emu.reg_write(UC_ARM64_REG_SP,sp)
+                            emu.reg_write(UC_ARM64_REG_X30,stop)
+                            emu.reg_write(UC_ARM64_REG_X0,receiver)
+                            emu.reg_write(UC_ARM64_REG_X1,item)
+                            emu.reg_write(UC_ARM64_REG_X2,slot)
+                            emu.emu_start(0x01c13270,lookup_call,count=4096)
+                            assert emu.reg_read(UC_ARM64_REG_PC)==lookup_call
+                            resource_arg=emu.reg_read(UC_ARM64_REG_X1)
+                            key_arg=emu.reg_read(UC_ARM64_REG_X2)
+                            # Preserve the live caller's wrappers, then
+                            # enter the core with a separate output object.
+                            emu.reg_write(UC_ARM64_REG_X0,output_wrapper)
+                            emu.reg_write(UC_ARM64_REG_X30,stop)
+                            core_sp=emu.reg_read(UC_ARM64_REG_SP)
+                            emu.emu_start(core_target,0x03d4ce10,count=4096)
+                            assert emu.reg_read(UC_ARM64_REG_PC)==0x03d4ce10
+                            assert emu.reg_read(UC_ARM64_REG_X0)==list_object
+                            arg=emu.reg_read(UC_ARM64_REG_X1)
+                            assert arg==core_sp-0x180+0x18
+                            vptr,p,capacity=struct.unpack("<QQI",bytes(emu.mem_read(arg,20)))
+                            assert vptr==BASE+core_buffer_target+16 and capacity==256
+                            member=f"STR_Remake_{name}"
+                            expected=(template%member).encode("utf8")+bytes(1)
+                            assert bytes(emu.mem_read(p,len(expected)))==expected
+                            assert emu.reg_read(UC_ARM64_REG_X20)==key_arg
+                            assert bytes(emu.mem_read(resource_arg,16))==struct.pack("<QQ",resource_vptr,literal)
+                            prefix_cases.append({"domain":name,"slot":slot,"resource_name":expected[:-1].decode("utf8")})
+                finally:
+                    emu.hook_del(h);emu.ctl_flush_tb()
+                assert len(prefix_cases)==core_fmt_calls[0]==40
+                resolver_prefix={"cases":prefix_cases,"case_count":len(prefix_cases),
+                    "original_core_prefix_executed":True,"actual_list_node_address_verified":True,
+                    "host_compatible_member_formatter":True,"synthetic_manager_and_container":True,
+                    "resource_find_executed":False,"promotion_authorized":False}
+                selection_proof["resolver_prefix_proof"]=resolver_prefix
+                print("REMAKE_MESSAGE_RESOLVER_PREFIX",json.dumps({k:v for k,v in resolver_prefix.items() if k!="cases"}),flush=True)
+            else:
+                print("REMAKE_MESSAGE_RESOLVER_PREFIX",json.dumps({"case_count":0,
+                    "reason":"member formatter template requires separate ABI implementation","template":template}),flush=True)
+
 
         else:
             print("REMAKE_LINKED_MESSAGE_ARGUMENTS",json.dumps({"cases":0,"reason":"destructor closure not established",
@@ -1726,6 +1856,6 @@ def main():
     print("REMAKE_CALLER_A",json.dumps(windows["caller_a"][:48]))
     print("REMAKE_CALLER_B",json.dumps(windows["caller_b"][:48]))
     a.out.mkdir(parents=True,exist_ok=False)
-    report={"schema":"acnh-remake-getter-proof-candidates-v32","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"id_path_proof":id_proof,"representative_flag_proof":flag_proof,"photo_kind_resource_proof":photo_kind_proof,"final_initializer_cfg":final_cfg_proof,"receiver_origin_analysis":origin_report,"representative_origin_proof":representative_proof,"native_emulator_proof":emulator_proof,"bcsv_row_geometry":geometry,"runtime_mapping_probe":runtime_mapping_probe,"initializer_fixture_proof":fixture_proof,"full_kind_resolver_proof":resolver_proof,"formatter_argument_proof":formatter_argument_proof,"final_loaded_prefix_proof":final_prefix_proof,"final_kind_predicate_proof":predicate_proof,"special_formatter_argument_proof":special_proof,"dual_mapping_proof":dual_mapping_proof,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
+    report={"schema":"acnh-remake-getter-proof-candidates-v33","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"id_path_proof":id_proof,"representative_flag_proof":flag_proof,"photo_kind_resource_proof":photo_kind_proof,"final_initializer_cfg":final_cfg_proof,"receiver_origin_analysis":origin_report,"representative_origin_proof":representative_proof,"native_emulator_proof":emulator_proof,"bcsv_row_geometry":geometry,"runtime_mapping_probe":runtime_mapping_probe,"initializer_fixture_proof":fixture_proof,"full_kind_resolver_proof":resolver_proof,"formatter_argument_proof":formatter_argument_proof,"final_loaded_prefix_proof":final_prefix_proof,"final_kind_predicate_proof":predicate_proof,"special_formatter_argument_proof":special_proof,"dual_mapping_proof":dual_mapping_proof,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
     (a.out/"native-getters.json").write_text(json.dumps(report,indent=2)+"\n")
 if __name__=="__main__":main()
