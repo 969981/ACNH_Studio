@@ -324,7 +324,108 @@ def main():
         "native_japanese_crc_publication":82,"japanese_record_sha256":sha(jp_blob),
         "native_english_registry_verified":False,"promotion_authorized":False}
     print("REMAKE_SECONDARY_NATIVE_JAPANESE",json.dumps({"records":82,"sha256":sha(jp_blob)}),flush=True)
-    report={"schema":"acnh-secondary-mapping-candidates-v3","got":fmt(got),"target":fmt(target),
+    # Verify the exact English table referenced by the native helper.
+    assert len(english_candidates)==1
+    en=english_candidates[0]
+    assert en["table"]=="0x04965EF0" and en["offset"]==0x430
+    assert en["bromide_index"]==69 and en["matched_rows"]==count
+    from unicorn.arm64_const import UC_ARM64_REG_X0,UC_ARM64_REG_X1,UC_ARM64_REG_X8,UC_ARM64_REG_X9,UC_ARM64_REG_X13,UC_ARM64_REG_X14,UC_ARM64_REG_X22,UC_ARM64_REG_X29,UC_ARM64_REG_X30,UC_ARM64_REG_SP
+    mapped_pages={0x01a6c000}
+    def map_code(lo,hi):
+        for p in range(lo&~4095,(hi+4095)&~4095,4096):
+            if p not in mapped_pages:
+                emu.mem_map(p,4096);emu.mem_write(p,raw(p-BASE,4096));mapped_pages.add(p)
+    map_code(0x01a86140,0x01a867b0)
+    map_code(0x01a6bea0,0x01a6c4ac)
+    en_page=0x0530c000
+    emu.mem_map(en_page,4096)
+    en_header=en_page+0x950
+    en_ptrs=mem+0x4000
+    en_records=en_page+0xbfc
+    emu.mem_write(en_header,struct.pack("<IIQ",0,82,en_ptrs))
+    for rec in en["names"]:
+        i=rec["index"];emu.mem_write(name_ptr,rec["name"].encode()+bytes(1))
+        emu.reg_write(UC_ARM64_REG_X22,name_ptr)
+        emu.reg_write(UC_ARM64_REG_X25,en_header)
+        emu.reg_write(UC_ARM64_REG_X28,i)
+        emu.emu_start(0x01a8629c,0x01a862fc,count=2048)
+        assert emu.reg_read(UC_ARM64_REG_PC)==0x01a862fc
+        assert struct.unpack("<II",bytes(emu.mem_read(en_records+8*i,8)))==(int(rec["crc32"],16),i)
+        assert struct.unpack("<Q",bytes(emu.mem_read(en_ptrs+8*i,8)))[0]==en_records+8*i
+    assert struct.unpack("<I",bytes(emu.mem_read(en_header,4)))[0]==82
+    en_blob=bytes(emu.mem_read(en_records,82*8))
+    emu.reg_write(UC_ARM64_REG_X9,82)
+    emu.emu_start(0x01a863bc,0x01a86334,count=1000000)
+    assert emu.reg_read(UC_ARM64_REG_PC)==0x01a86334
+    en_sorted=[struct.unpack("<II",bytes(emu.mem_read(p,8))) for p in struct.unpack("<82Q",bytes(emu.mem_read(en_ptrs,82*8)))]
+    assert en_sorted==sorted(struct.iter_unpack("<II",en_blob))
+    for off in (0xbf0,0xbf8,0x94c):emu.mem_write(en_page+off,bytes([1]))
+    lookup_sp=mem+0xc000;stop=mem+0xe000
+    def lookup(h):
+        emu.reg_write(UC_ARM64_REG_X0,h);emu.reg_write(UC_ARM64_REG_X1,0)
+        emu.reg_write(UC_ARM64_REG_SP,lookup_sp);emu.reg_write(UC_ARM64_REG_X30,stop)
+        emu.emu_start(0x01a86140,stop,count=2048)
+        assert emu.reg_read(UC_ARM64_REG_PC)==stop
+        assert emu.reg_read(UC_ARM64_REG_SP)==lookup_sp
+        return emu.reg_read(UC_ARM64_REG_X0)&0xffffffff
+    expected_by_hash=dict(struct.iter_unpack("<II",en_blob))
+    assert len(expected_by_hash)==82
+    for h,i in expected_by_hash.items():
+        emu.mem_write(en_page+0x940,bytes(1))
+        assert lookup(h)==i and lookup(h)==i
+    misses=[h for h in (0,1,0xffffffff) if h not in expected_by_hash]
+    for h in misses:assert lookup(h)==0xffffffff
+    print("REMAKE_SECONDARY_ENGLISH_EXECUTION",json.dumps({"publication":82,"sort":82,
+        "cold_lookup":82,"warm_lookup":82,"negative":len(misses),"record_sha256":sha(en_blob)}),flush=True)
+    # Original field descriptor + native English BL + native row write.
+    # The registry/allocator and cache flag are explicitly fixture state.
+    bcsv=0x71000000
+    emu.mem_map(bcsv,(len(b)+4095)&~4095);emu.mem_write(bcsv,b)
+    mapping_page=0x04bc0000;cache_got_page=0x04bbf000
+    emu.mem_map(mapping_page,4096);emu.mem_map(cache_got_page,4096)
+    descriptor_flag=mem+0x5000;descriptor_cache=mem+0x5100
+    mapping=mem+0x6000;array=0x72000000
+    emu.mem_map(array,0x10000)
+    array+=8
+    emu.mem_write(mapping,struct.pack("<IIQ",count,0,array))
+    emu.mem_write(mapping_page+0x48,struct.pack("<Q",mapping))
+    emu.mem_write(cache_got_page+0xe88,struct.pack("<Q",descriptor_flag))
+    emu.mem_write(cache_got_page+0xe90,struct.pack("<Q",descriptor_cache))
+    emu.mem_write(descriptor_flag,bytes([1]))
+    emu.mem_write(descriptor_cache,bytes([255])*0x1ac)
+    emu.mem_write(array-8,bytes([165])*8+bytes(count*2)+bytes([165])*8)
+    sp=mem+0xb000;frame=mem+0xa000
+    expected=[]
+    for i in range(count):
+        offset=first+i*stride;row=bcsv+offset
+        assert struct.unpack_from("<I",b,offset)[0]==offset
+        h=struct.unpack_from("<I",b,offset+48)[0]
+        expected.append(expected_by_hash[h])
+        emu.reg_write(UC_ARM64_REG_SP,sp)
+        emu.reg_write(UC_ARM64_REG_X29,frame)
+        emu.reg_write(UC_ARM64_REG_X13,descriptor_flag)
+        emu.reg_write(UC_ARM64_REG_X14,row)
+        emu.reg_write(UC_ARM64_REG_X8,offset)
+        emu.mem_write(sp+8,struct.pack("<Q",row))
+        emu.emu_start(0x01a6bea0,0x01a6c4ac,count=4096)
+        assert emu.reg_read(UC_ARM64_REG_PC)==0x01a6c4ac,(i,hex(emu.reg_read(UC_ARM64_REG_PC)))
+        assert struct.unpack("<H",bytes(emu.mem_read(array+2*i,2)))[0]==expected[-1],i
+    out=bytes(emu.mem_read(array,count*2))
+    assert out==struct.pack("<"+"H"*count,*expected)
+    assert bytes(emu.mem_read(array-8,8))==bytes(emu.mem_read(array+count*2,8))==bytes([165])*8
+    assert bytes(emu.mem_read(bcsv,len(b)))==b
+    assert struct.unpack("<I",bytes(emu.mem_read(descriptor_cache+0x2c,4)))[0]==48
+    assert all(expected[r["index"]]==69 for r in photo_rows)
+    linked_proof={"rows":count,"photo_rows":len(photo_rows),"bromide_index":69,
+        "native_descriptor_offset":48,"native_english_lookup_called":True,
+        "output_sha256":sha(out),"original_bcsv_bytes_unchanged":True,"array_guards_unchanged":True,
+        "synthetic_initialized_registry_and_allocation":True,"promotion_authorized":False}
+    print("REMAKE_SECONDARY_LINKED_ALL_ROWS",json.dumps(linked_proof),flush=True)
+    (a.out.parent/"secondary-english-hash-records.u32le").write_bytes(en_blob)
+    (a.out.parent/"secondary-mapping-indices-native-english.u16le").write_bytes(out)
+    namespace_proof["native_english_registry_verified"]=True
+    namespace_proof["linked_native_mapping"]=linked_proof
+    report={"schema":"acnh-secondary-mapping-candidates-v4","got":fmt(got),"target":fmt(target),
         "page_proof":page_proof,"producer_windows":candidates,"field_candidates":matches,
         "source_windows":original_windows,"registry_pointer_candidates":pointer_candidates,"field_histograms":field_histograms,"photo_rows":photo_rows,"namespace_proof":namespace_proof,"source_field_verified":True,"promotion_authorized":False}
     a.out.parent.mkdir(parents=True,exist_ok=True)
