@@ -117,6 +117,36 @@ def main():
             counts["preview_models"]+=1;counts["base_color_slots"]+=len(mapping)
         except Exception as exc:rec.update(status="blocked",error=str(exc));counts["blocked_models"]+=1
         rows.append(rec)
+    # Diagnose every native material, including ones behind the first model blocker.
+    # A nonidentity assignment or cross-archive pixel match is evidence only.
+    diagnosis=[];categories=Counter();signature_counts=Counter()
+    for sr in s["records"]:
+        for n in sr["native_materials"]:
+            pairs=n["array_order_candidates"]
+            direct=[x for x in pairs if x["sampler"]=="_a0"]
+            identity=[x for x in direct if {"key":"_a0","value":"_a0"} in x["shader_assignments"]]
+            aliases=[x for x in n["shader_assign"]["sampler_assignments"] if "_a0" in (x["key"],x["value"]) and x["key"]!=x["value"]]
+            related=[x for x in pairs if x["sampler"] in {v for a in aliases for v in (a["key"],a["value"])}]
+            if len(identity)==1: reason="unique_identity"
+            elif len(identity)>1: reason="multiple_identity"
+            elif aliases: reason="nonidentity_shader_assignment"
+            elif direct: reason="native_a0_without_identity"
+            else: reason="no_a0_assignment_or_native_sampler"
+            categories[reason]+=1
+            signature=json.dumps({"reason":reason,"samplers":[x["sampler"] for x in pairs],"assignments":n["shader_assign"]["sampler_assignments"]},sort_keys=True)
+            signature_counts[signature]+=1
+            diagnosis.append({"item_id":sr["item_id"],"model":sr["name"],"material":n["name"],"fmat_offset":n["header_offset"],"reason":reason,"native_sampler_names":[x["sampler"] for x in pairs],"shader_assignments":n["shader_assign"]["sampler_assignments"],"direct_a0_candidates":direct,"identity_candidates":identity,"alias_candidates":related,"all_array_order_candidates":pairs,"runtime_binding_verified":False})
+    require(len(diagnosis)==s["summary"]["native_materials_parsed"]==115,"complete material diagnosis")
+    cliff=[]
+    for (archive,blob),index in sorted(cache.items()):
+        for proof,_ in index.get("mCliff_Alb",[]):
+            cliff.append({"archive":archive,"git_blob":blob,**proof})
+    signatures=[{"count":v,**json.loads(k)} for k,v in sorted(signature_counts.items())]
+    report={"schema":"acnh-studio-structure-albedo-diagnostics-v1","source_sha256":BASELINE,"upstream_commit":UPSTREAM,"sampler_audit_sha256":sh,"summary":{"materials":len(diagnosis),"categories":dict(categories),"cliff_pixel_candidates_in_accepted_archives":len(cliff)},"signatures":signatures,"records":diagnosis,"cliff_pixel_candidates":cliff,"runtime_binding_verified":False}
+    (dst/"albedo-diagnostics.json").write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n","utf-8")
+    print("STUDIO_STRUCTURE_ALBEDO_DIAGNOSTICS",json.dumps(report["summary"],sort_keys=True))
+    print("STUDIO_STRUCTURE_ALBEDO_SIGNATURES",json.dumps(signatures,sort_keys=True))
+    print("STUDIO_STRUCTURE_CLIFF_CANDIDATES",json.dumps(cliff,sort_keys=True))
     require(len(rows)==56 and counts["preview_models"]+counts["blocked_models"]==56,"complete attempt accounting")
     result={"schema":"acnh-studio-structure-albedo-preview-v1","source_sha256":BASELINE,"upstream_commit":UPSTREAM,"input_sha256":{"geometry":gh,"materials":mh,"samplers":sh,"internal":ih},"summary":{"attempted":56,"packed_bytes":total,**dict(counts)},"records":rows,"native_material_binding_verified":False,"native_icon_verified":False,"runtime_verified":False}
     (dst/"manifest.json").write_text(json.dumps(result,ensure_ascii=False,indent=2)+"\n","utf-8")
