@@ -4,7 +4,7 @@ import argparse,hashlib,json,struct,sys
 from pathlib import Path
 BASE=0x100000
 def main():
-    p=argparse.ArgumentParser();p.add_argument("--upstream",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--native-mapping",type=Path);a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument("--upstream",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--native-mapping",type=Path);p.add_argument("--secondary-mapping",type=Path);p.add_argument("--secondary-records",type=Path);a=p.parse_args()
     sys.path.insert(0,str(a.upstream/"Scripts"))
     from acnh303_r100_nso_decode import decode
     from acnh303_round11_elf_xref import parse_elf,get_bytes_va
@@ -1328,12 +1328,79 @@ def main():
     next_final_window=window(0x0277f528,0x0277f780)
     print("REMAKE_FINAL_INITIALIZER_SUFFIX",json.dumps(next_final_window),flush=True)
     predicate_proof["final_initializer_suffix"]=next_final_window
+    # Consume the independently executed second native mapping and validate
+    # every row against the accepted original English hash records.
+    dual_mapping_proof={"secondary_artifact_verified":False,"full_loaded_initializer_cases":0,
+        "promotion_authorized":False}
+    if a.secondary_mapping or a.secondary_records:
+        assert a.secondary_mapping and a.secondary_records
+        assert mapping_input_proof["native_artifact_verified"]
+        secondary_bytes=a.secondary_mapping.read_bytes()
+        secondary_records=a.secondary_records.read_bytes()
+        assert sha(secondary_bytes)=="aab45e080492b4cd8913599305e7e3b32abd292b989bc82b66f45145a7fe41f3"
+        assert sha(secondary_records)=="b41825ce9d9e067f032a559bd7b993c46f7c3671778c42c33cdcdb89478236fc"
+        act_by_hash=dict(struct.iter_unpack("<II",secondary_records))
+        assert len(act_by_hash)==82 and set(act_by_hash.values())==set(range(82))
+        assert act_by_hash[0xa173137d]==69
+        assert icols["F1246E5F"]==(48,4)
+        act_indices=[act_by_hash[int.from_bytes(field(row,icols,"F1246E5F"),"little")] for row in irows]
+        assert secondary_bytes==struct.pack("<"+"H"*len(act_indices),*act_indices)
+        assert all(act_indices[i]==69 and candidate_indices[i]==116 for i in photo_row_indices)
+        wa,qa=struct.unpack("<II",raw(0x0277f5a0-BASE,8))
+        ai=add_imm(qa);assert ai
+        act_global=BASE+adrp_target(wa,0x0277f5a0-BASE)+ai["imm"]
+        assert act_global==0x05326d48
+        act_array=fixture+0x80000
+        emu.mem_write(act_array,secondary_bytes)
+        emu.mem_write(act_global,struct.pack("<IIQ",len(irows),0,act_array))
+        assert got_at(0x01b03364,0x01b03368)==0x04bc0048
+        act_got=got_at(0x01b03364,0x01b03368)
+        map_original(act_got,8);pointer(act_got,act_global)
+        dual_mapping_proof={"secondary_artifact_verified":True,"source_run":47002108883,
+            "secondary_sha256":sha(secondary_bytes),"secondary_records_sha256":sha(secondary_records),
+            "independent_row_comparison":len(act_indices),"photo_rows":len(photo_row_indices),
+            "itemkind_index":116,"interaction_index":69,"direct_mapping":hex(act_global),
+            "synthetic_resource_manager":True,"promotion_authorized":False}
+        print("REMAKE_DUAL_MAPPING_INPUT",json.dumps(dual_mapping_proof),flush=True)
+        # Run the complete original initializer, including the actual final
+        # helper and resource-backed predicate, not a patched return.
+        # For each original physical row expose only its own ID in both
+        # resource manager lookup fixtures. No game loader is simulated.
+        full_cases=[]
+        for idx in photo_row_indices:
+            ident=int.from_bytes(field(irows[idx],icols,"54706054"),"little")
+            row=0x75000000+item_first+idx*len(irows[idx])
+            assert ident not in (0x1618,0x315a,0x3805,0x342f),(ident,"special id")
+            for t,rows in ((primary_table,primary_rows),(secondary_table,secondary_rows)):
+                u16(t+0x1f8,ident);pointer(rows,row)
+            for flag in (0,4,0x80,0xfc):
+                original=struct.pack("<HBBI",ident,0x5a,flag,0x12345678)
+                expected=struct.pack("<HBBI",ident,0x5a,flag&0x80,0x12345678)
+                emu.mem_write(item,original)
+                try:
+                    execute(init_helper,item,budget=4096)
+                    after=bytes(emu.mem_read(item,8))
+                    assert after==expected,(ident,flag,after.hex(),expected.hex())
+                except (UcError,AssertionError):
+                    print("REMAKE_FULL_LOADED_INITIALIZER_FAULT",json.dumps({"id":ident,
+                        "row":idx,"flag":flag,"pc":hex(emu.reg_read(UC_ARM64_REG_PC)),
+                        "lr":hex(emu.reg_read(UC_ARM64_REG_X30)),
+                        "item":bytes(emu.mem_read(item,8)).hex()}),flush=True)
+                    raise
+                full_cases.append({"id":ident,"row":idx,"initial":original.hex(),"result":after.hex()})
+        assert len(full_cases)==479*4
+        assert bytes(emu.mem_read(act_array,len(secondary_bytes)))==secondary_bytes
+        assert bytes(emu.mem_read(mapping_rows,len(expected_mapping_bytes)))==expected_mapping_bytes
+        dual_mapping_proof["full_loaded_initializer_cases"]=len(full_cases)
+        dual_mapping_proof["cases"]=full_cases
+        dual_mapping_proof["full_loaded_photo_initializer_verified"]=True
+        print("REMAKE_FULL_LOADED_PHOTO_INITIALIZER",json.dumps({k:v for k,v in dual_mapping_proof.items() if k!="cases"}),flush=True)
     # Print concise native evidence to CI log for subsequent independent review.
     print("REMAKE_GETTERS",json.dumps({hex(x):window(x-8,x+24) for x in getter_addresses}))
     print("REMAKE_VTABLES",json.dumps(tables))
     print("REMAKE_CALLER_A",json.dumps(windows["caller_a"][:48]))
     print("REMAKE_CALLER_B",json.dumps(windows["caller_b"][:48]))
     a.out.mkdir(parents=True,exist_ok=False)
-    report={"schema":"acnh-remake-getter-proof-candidates-v26","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"id_path_proof":id_proof,"representative_flag_proof":flag_proof,"photo_kind_resource_proof":photo_kind_proof,"final_initializer_cfg":final_cfg_proof,"receiver_origin_analysis":origin_report,"representative_origin_proof":representative_proof,"native_emulator_proof":emulator_proof,"bcsv_row_geometry":geometry,"runtime_mapping_probe":runtime_mapping_probe,"initializer_fixture_proof":fixture_proof,"full_kind_resolver_proof":resolver_proof,"formatter_argument_proof":formatter_argument_proof,"final_loaded_prefix_proof":final_prefix_proof,"final_kind_predicate_proof":predicate_proof,"special_formatter_argument_proof":special_proof,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
+    report={"schema":"acnh-remake-getter-proof-candidates-v27","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"id_path_proof":id_proof,"representative_flag_proof":flag_proof,"photo_kind_resource_proof":photo_kind_proof,"final_initializer_cfg":final_cfg_proof,"receiver_origin_analysis":origin_report,"representative_origin_proof":representative_proof,"native_emulator_proof":emulator_proof,"bcsv_row_geometry":geometry,"runtime_mapping_probe":runtime_mapping_probe,"initializer_fixture_proof":fixture_proof,"full_kind_resolver_proof":resolver_proof,"formatter_argument_proof":formatter_argument_proof,"final_loaded_prefix_proof":final_prefix_proof,"final_kind_predicate_proof":predicate_proof,"special_formatter_argument_proof":special_proof,"dual_mapping_proof":dual_mapping_proof,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
     (a.out/"native-getters.json").write_text(json.dumps(report,indent=2)+"\n")
 if __name__=="__main__":main()
