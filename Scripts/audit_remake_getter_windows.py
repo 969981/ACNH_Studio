@@ -1395,12 +1395,85 @@ def main():
         dual_mapping_proof["cases"]=full_cases
         dual_mapping_proof["full_loaded_photo_initializer_verified"]=True
         print("REMAKE_FULL_LOADED_PHOTO_INITIALIZER",json.dumps({k:v for k,v in dual_mapping_proof.items() if k!="cases"}),flush=True)
+        # Publish a sparse but complete photo ID lookup table including
+        # the representative 6426. Both resource managers now remain
+        # present during the original special branch and its initializer.
+        lo=min(photo_ids);hi=max(photo_ids);span=hi-lo+1
+        assert lo<=6426<=hi and len(photo_ids)==479
+        full_primary_rows=0x76000000
+        full_secondary_rows=0x76100000
+        table_size=(span*8+4095)&~4095
+        assert table_size<=0x100000
+        emu.mem_map(full_primary_rows,table_size,UC_PROT_READ|UC_PROT_WRITE)
+        emu.mem_map(full_secondary_rows,table_size,UC_PROT_READ|UC_PROT_WRITE)
+        for t,rows in ((primary_table,full_primary_rows),(secondary_table,full_secondary_rows)):
+            u16(t+0x1f8,lo);u32(t+0x1d8,span);pointer(t+0x1e0,rows)
+        for idx in photo_row_indices:
+            ident=int.from_bytes(field(irows[idx],icols,"54706054"),"little")
+            row=0x75000000+item_first+idx*len(irows[idx])
+            pointer(full_primary_rows+(ident-lo)*8,row)
+            pointer(full_secondary_rows+(ident-lo)*8,row)
+        # Verify the representative branch with its real loaded resource
+        # row and full original initialization. Trace actual call entry
+        # and final initializer return, rather than infer from output.
+        loaded_special_cases=[]
+        trace_counts={"initializer":0,"final_initializer":0,"final_return":0,"predicate":0,"id_helper":0}
+        sites={init_helper:"initializer",final_init:"final_initializer",0x0277f774:"final_return",
+            kind_predicate:"predicate",id_helper:"id_helper"}
+        def count_calls(uc,addr,size,user):
+            if addr in sites:trace_counts[sites[addr]]+=1
+        emu.ctl_flush_tb()
+        hooks=[emu.hook_add(UC_HOOK_CODE,count_calls,begin=addr,end=addr) for addr in sites]
+        try:
+            for ident in photo_ids:
+                for slot in range(8):
+                    emu.reg_write(UC_ARM64_REG_SP,sp)
+                    emu.reg_write(UC_ARM64_REG_X24,116)
+                    emu.reg_write(UC_ARM64_REG_X25,116)
+                    emu.reg_write(UC_ARM64_REG_X20,slot)
+                    emu.reg_write(UC_ARM64_REG_X22,ident)
+                    emu.reg_write(UC_ARM64_REG_X23,expected_pointer)
+                    emu.mem_write(sp,b"\xa5"*0x40)
+                    emu.emu_start(0x01c134c4,0x01c13514,count=4096)
+                    assert emu.reg_read(UC_ARM64_REG_PC)==0x01c13514
+                    args=[emu.reg_read(r) for r in (UC_ARM64_REG_X0,UC_ARM64_REG_X1,UC_ARM64_REG_X2,UC_ARM64_REG_X3,UC_ARM64_REG_X4)]
+                    assert args==[sp+0x10,format_va,expected_pointer,6426,slot],(ident,slot,args)
+                    assert bytes(emu.mem_read(sp,8))==struct.pack("<Q",6426)
+                    loaded_special_cases.append({"input_id":ident,"slot":slot,"representative_id":6426,
+                        "expected_key":f"Bromide_06426_{slot}"})
+        finally:
+            for hook in hooks:emu.hook_del(hook)
+            emu.ctl_flush_tb()
+        assert len(loaded_special_cases)==3832
+        for key in ("initializer","final_initializer","final_return","predicate"):
+            assert trace_counts[key]==3832,(key,trace_counts)
+        loaded_special_proof={"cases":loaded_special_cases,"case_count":len(loaded_special_cases),
+            "trace_counts":trace_counts,"resource_managers_present":True,
+            "sparse_original_photo_rows":479,"id_table_span":span,"representative_id":6426,
+            "kind_comparison_fixture":116,"native_formatter_import_executed":False,
+            "full_message_method_executed":False,"production_loader_verified":False,"promotion_authorized":False}
+        dual_mapping_proof["loaded_special_branch"]=loaded_special_proof
+        print("REMAKE_LOADED_SPECIAL_BRANCH",json.dumps({k:v for k,v in loaded_special_proof.items() if k!="cases"}),flush=True)
+        # Recover the preceding original message-method block and its
+        # callees. This must independently establish W24 before treating
+        # the tested special branch as the live path for every photo.
+        selection_window=window(0x01c13270,0x01c134cc)
+        print("REMAKE_MESSAGE_SELECTION_WINDOW",json.dumps(selection_window),flush=True)
+        selection_calls=[]
+        for r in selection_window:
+            ins=decode_at(int(r["va"],16))
+            if ins.mnemonic=="bl":
+                va=int(r["va"],16);callee=bl_target(va)
+                selection_calls.append({"site":hex(va),"target":hex(callee),"prefix":window(callee,callee+0x80)})
+        dual_mapping_proof["message_selection_calls"]=selection_calls
+        print("REMAKE_MESSAGE_SELECTION_CALLS",json.dumps(selection_calls),flush=True)
+
     # Print concise native evidence to CI log for subsequent independent review.
     print("REMAKE_GETTERS",json.dumps({hex(x):window(x-8,x+24) for x in getter_addresses}))
     print("REMAKE_VTABLES",json.dumps(tables))
     print("REMAKE_CALLER_A",json.dumps(windows["caller_a"][:48]))
     print("REMAKE_CALLER_B",json.dumps(windows["caller_b"][:48]))
     a.out.mkdir(parents=True,exist_ok=False)
-    report={"schema":"acnh-remake-getter-proof-candidates-v27","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"id_path_proof":id_proof,"representative_flag_proof":flag_proof,"photo_kind_resource_proof":photo_kind_proof,"final_initializer_cfg":final_cfg_proof,"receiver_origin_analysis":origin_report,"representative_origin_proof":representative_proof,"native_emulator_proof":emulator_proof,"bcsv_row_geometry":geometry,"runtime_mapping_probe":runtime_mapping_probe,"initializer_fixture_proof":fixture_proof,"full_kind_resolver_proof":resolver_proof,"formatter_argument_proof":formatter_argument_proof,"final_loaded_prefix_proof":final_prefix_proof,"final_kind_predicate_proof":predicate_proof,"special_formatter_argument_proof":special_proof,"dual_mapping_proof":dual_mapping_proof,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
+    report={"schema":"acnh-remake-getter-proof-candidates-v28","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"id_path_proof":id_proof,"representative_flag_proof":flag_proof,"photo_kind_resource_proof":photo_kind_proof,"final_initializer_cfg":final_cfg_proof,"receiver_origin_analysis":origin_report,"representative_origin_proof":representative_proof,"native_emulator_proof":emulator_proof,"bcsv_row_geometry":geometry,"runtime_mapping_probe":runtime_mapping_probe,"initializer_fixture_proof":fixture_proof,"full_kind_resolver_proof":resolver_proof,"formatter_argument_proof":formatter_argument_proof,"final_loaded_prefix_proof":final_prefix_proof,"final_kind_predicate_proof":predicate_proof,"special_formatter_argument_proof":special_proof,"dual_mapping_proof":dual_mapping_proof,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
     (a.out/"native-getters.json").write_text(json.dumps(report,indent=2)+"\n")
 if __name__=="__main__":main()
