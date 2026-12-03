@@ -1,0 +1,62 @@
+name: Studio structure native FMDL audit
+on:
+  pull_request:
+    paths: ['Scripts/audit_studio_structure_native_fmdl.py','.github/workflows/studio-structure-native-fmdl.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: Scripts
+      - uses: actions/checkout@v4
+        with:
+          repository: 969981/ACNH_Resources
+          ref: 8070bdffdaf57066e76b022e2f0b18d8220510f5
+          path: upstream
+          filter: blob:none
+          sparse-checkout: Scripts
+          lfs: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r Scripts/requirements-media.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: studio-structure-internal-variants
+          run-id: 46888753524
+          github-token: ${{ github.token }}
+          path: audit/internal
+      - uses: actions/download-artifact@v4
+        with:
+          name: studio-model-geometry-pilot
+          run-id: 46805921008
+          github-token: ${{ github.token }}
+          path: audit/geometry
+      - name: Read original FMDL and FMAT arrays, compare existing GLB names
+        run: python Scripts/audit_studio_structure_native_fmdl.py --upstream upstream --internal audit/internal/internal-variants.json --geometry audit/geometry --output audit/native-fmdl.json
+      - name: Verify complete variant accounting
+        run: |
+          python - <<'PY'
+          import json
+          m=json.load(open("audit/native-fmdl.json"))
+          s=m["summary"]
+          assert len(m["variant_coverage"])==56
+          assert s["bridge_parameter_variants"]==48 and s["slope_parameter_variants"]==8
+          assert len({(r["item_id"],r["name"]) for r in m["variant_coverage"]})==56
+          assert s["archives_read"]==17
+          assert s.get("native_model_entries",0)>0
+          assert not m["native_runtime_binding_verified"]
+          print("STUDIO_NATIVE_FMDL_ACCOUNTING",s)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: studio-structure-native-fmdl
+          path: audit/native-fmdl.json
+          if-no-files-found: error
