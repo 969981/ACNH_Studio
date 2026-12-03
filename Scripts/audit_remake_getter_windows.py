@@ -1187,7 +1187,7 @@ def main():
     # Verify ordinary formatter call arguments using the original
     # branch suffix, and an independently validated native ID resolver.
     # Do not call or emulate an imported VSNPrintf implementation here.
-    from unicorn.arm64_const import UC_ARM64_REG_X1,UC_ARM64_REG_X2,UC_ARM64_REG_X3,UC_ARM64_REG_X4,UC_ARM64_REG_X20,UC_ARM64_REG_X22,UC_ARM64_REG_X23
+    from unicorn.arm64_const import UC_ARM64_REG_X1,UC_ARM64_REG_X2,UC_ARM64_REG_X3,UC_ARM64_REG_X4,UC_ARM64_REG_X20,UC_ARM64_REG_X21,UC_ARM64_REG_X22,UC_ARM64_REG_X23
     format_va=0x040bb5b5
     map_original(format_va,16)
     map_original(0x01c134fc,0x18)
@@ -1478,6 +1478,25 @@ def main():
         assert isinstance(buffer_target,int)
         map_original(buffer_got,8);pointer(buffer_got,BASE+buffer_target)
         receiver=fixture+0x90000
+        destructor_slot=string_base+16+0x18
+        destructor_raw=relative(destructor_slot)
+        destructor_evidence={"slot":hex(destructor_slot),"relocation_backed":isinstance(destructor_raw,int)}
+        if isinstance(destructor_raw,int):
+            destructor_va=BASE+destructor_raw
+            destructor_evidence["target"]=hex(destructor_va)
+            destructor_evidence["prefix"]=window(destructor_va,destructor_va+0x80)
+        print("REMAKE_STRING_WRAPPER_DESTRUCTOR",json.dumps(destructor_evidence),flush=True)
+        # Only execute the relocated destructor automatically when the
+        # original CFG is closed and contains no further calls.
+        destructor_cfg=None
+        if isinstance(destructor_raw,int):
+            destructor_cfg=reachable(destructor_va,destructor_va+0x400)
+            print("REMAKE_STRING_WRAPPER_DESTRUCTOR_CFG",json.dumps(destructor_cfg),flush=True)
+            if not destructor_cfg["calls"] and all(e["reason"]=="ret" for e in destructor_cfg["exits"]):
+                for r in destructor_cfg["instructions"]:map_original(int(r["va"],16),4)
+                map_original(destructor_slot,8)
+                pointer(destructor_slot,destructor_va)
+                destructor_evidence["closed_leaf_candidate"]=True
         message_cases=[]
         for name,(table_va,getter,literal) in domains.items():
             pointer(receiver,table_va)
@@ -1501,13 +1520,6 @@ def main():
                 message_cases.append({"domain":name,"input_id":ident,"slot":slot,
                     "kind":actual_kind,"comparison":comparison,"prefix":"Bromide"})
         assert len(message_cases)==479*5
-        destructor_slot=string_base+16+0x18
-        destructor_raw=relative(destructor_slot)
-        destructor_evidence={"slot":hex(destructor_slot),"relocation_backed":isinstance(destructor_raw,int)}
-        if isinstance(destructor_raw,int):
-            destructor_va=BASE+destructor_raw
-            destructor_evidence["target"]=hex(destructor_va)
-            destructor_evidence["prefix"]=window(destructor_va,destructor_va+0x80)
         selection_proof={"cases":message_cases,"case_count":len(message_cases),
             "original_method_entry_executed":True,"native_resource_lookup_executed":True,
             "native_kind_comparison_produced":True,"kind_comparison_fixture":False,
@@ -1515,6 +1527,37 @@ def main():
             "full_message_method_executed":False,"promotion_authorized":False}
         dual_mapping_proof["message_selection_proof"]=selection_proof
         print("REMAKE_NATIVE_MESSAGE_SELECTION",json.dumps({k:v for k,v in selection_proof.items() if k!="cases"}),flush=True)
+        # For a closed leaf destructor, attempt the original continuation
+        # through the comparison and representative initialization.
+        # The call-argument trace is separate from the external formatter.
+        if destructor_evidence.get("closed_leaf_candidate"):
+            linked_cases=[]
+            # No pre-seeded kind comparison or prefix. Execute the original
+            # entry, then continue the live register and stack state.
+            for name,(table_va,getter,literal) in domains.items():
+                pointer(receiver,table_va)
+                for slot in range(8):
+                    emu.mem_write(item,struct.pack("<Q",6426))
+                    emu.reg_write(UC_ARM64_REG_X1,item)
+                    emu.reg_write(UC_ARM64_REG_X2,slot)
+                    execute_prefix(0x01c13270,0x01c134b4,receiver)
+                    frame=emu.reg_read(UC_ARM64_REG_X29)
+                    live_sp=emu.reg_read(UC_ARM64_REG_SP)
+                    emu.emu_start(0x01c134b4,0x01c13514,count=4096)
+                    assert emu.reg_read(UC_ARM64_REG_PC)==0x01c13514
+                    assert emu.reg_read(UC_ARM64_REG_X29)==frame
+                    assert emu.reg_read(UC_ARM64_REG_SP)==live_sp
+                    args=[emu.reg_read(r) for r in (UC_ARM64_REG_X0,UC_ARM64_REG_X1,UC_ARM64_REG_X2,UC_ARM64_REG_X3,UC_ARM64_REG_X4)]
+                    assert args==[live_sp+0x10,format_va,expected_pointer,6426,slot],(name,slot,args)
+                    linked_cases.append({"domain":name,"id":6426,"slot":slot,"key":f"Bromide_06426_{slot}"})
+            selection_proof["linked_representative_cases"]=linked_cases
+            print("REMAKE_LINKED_MESSAGE_ARGUMENTS",json.dumps({"cases":len(linked_cases),
+                "native_destructor_executed":True,"native_selection_and_initializer_executed":True,
+                "external_formatter_executed":False,"promotion_authorized":False}),flush=True)
+        else:
+            print("REMAKE_LINKED_MESSAGE_ARGUMENTS",json.dumps({"cases":0,"reason":"destructor closure not established",
+                "promotion_authorized":False}),flush=True)
+
 
 
     # Print concise native evidence to CI log for subsequent independent review.
@@ -1523,6 +1566,6 @@ def main():
     print("REMAKE_CALLER_A",json.dumps(windows["caller_a"][:48]))
     print("REMAKE_CALLER_B",json.dumps(windows["caller_b"][:48]))
     a.out.mkdir(parents=True,exist_ok=False)
-    report={"schema":"acnh-remake-getter-proof-candidates-v29","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"id_path_proof":id_proof,"representative_flag_proof":flag_proof,"photo_kind_resource_proof":photo_kind_proof,"final_initializer_cfg":final_cfg_proof,"receiver_origin_analysis":origin_report,"representative_origin_proof":representative_proof,"native_emulator_proof":emulator_proof,"bcsv_row_geometry":geometry,"runtime_mapping_probe":runtime_mapping_probe,"initializer_fixture_proof":fixture_proof,"full_kind_resolver_proof":resolver_proof,"formatter_argument_proof":formatter_argument_proof,"final_loaded_prefix_proof":final_prefix_proof,"final_kind_predicate_proof":predicate_proof,"special_formatter_argument_proof":special_proof,"dual_mapping_proof":dual_mapping_proof,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
+    report={"schema":"acnh-remake-getter-proof-candidates-v30","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"id_path_proof":id_proof,"representative_flag_proof":flag_proof,"photo_kind_resource_proof":photo_kind_proof,"final_initializer_cfg":final_cfg_proof,"receiver_origin_analysis":origin_report,"representative_origin_proof":representative_proof,"native_emulator_proof":emulator_proof,"bcsv_row_geometry":geometry,"runtime_mapping_probe":runtime_mapping_probe,"initializer_fixture_proof":fixture_proof,"full_kind_resolver_proof":resolver_proof,"formatter_argument_proof":formatter_argument_proof,"final_loaded_prefix_proof":final_prefix_proof,"final_kind_predicate_proof":predicate_proof,"special_formatter_argument_proof":special_proof,"dual_mapping_proof":dual_mapping_proof,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
     (a.out/"native-getters.json").write_text(json.dumps(report,indent=2)+"\n")
 if __name__=="__main__":main()
