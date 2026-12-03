@@ -1,0 +1,67 @@
+name: Studio structure sampler audit
+on:
+  pull_request:
+    paths: ['Scripts/audit_studio_structure_samplers.py','.github/workflows/studio-structure-sampler-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: Scripts
+      - uses: actions/checkout@v4
+        with:
+          repository: 969981/ACNH_Resources
+          ref: 8070bdffdaf57066e76b022e2f0b18d8220510f5
+          path: upstream
+          filter: blob:none
+          sparse-checkout: Scripts
+          lfs: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r Scripts/requirements-media.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: studio-structure-native-fmdl
+          run-id: 47001568843
+          github-token: ${{ github.token }}
+          path: audit/native
+      - uses: actions/download-artifact@v4
+        with:
+          name: studio-structure-isolated-geometry
+          run-id: 47002375046
+          github-token: ${{ github.token }}
+          path: audit/geometry
+      - uses: actions/download-artifact@v4
+        with:
+          name: studio-structure-material-proof
+          run-id: 47008639596
+          github-token: ${{ github.token }}
+          path: audit/materials
+      - name: Compare native shader assignments and sampler records with actual exported material slots
+        run: python Scripts/audit_studio_structure_samplers.py --upstream upstream --native audit/native/native-fmdl.json --geometry audit/geometry --materials audit/materials/manifest.json --output result/sampler-audit.json
+      - name: Verify all source model and missing texture references are accounted for
+        run: |
+          python - <<'PY'
+          import json
+          m=json.load(open("result/sampler-audit.json"))
+          s=m["summary"]
+          assert s["models"]==56 and len(m["records"])==56
+          assert len({(r["item_id"],r["name"]) for r in m["records"]})==56
+          assert s["snow_missing_images"]==175
+          assert s.get("native_materials_parsed",0)>0
+          assert not m["native_runtime_binding_verified"]
+          print("STUDIO_STRUCTURE_SAMPLER_ACCOUNTING",s)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: studio-structure-sampler-audit
+          path: result/
+          if-no-files-found: error
