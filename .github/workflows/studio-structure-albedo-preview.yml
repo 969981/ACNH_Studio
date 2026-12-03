@@ -1,0 +1,88 @@
+name: Studio structure albedo preview
+on:
+  pull_request:
+    paths: ['Scripts/build_studio_structure_albedo_preview.py','.github/workflows/studio-structure-albedo-preview.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: Scripts
+      - uses: actions/checkout@v4
+        with:
+          repository: 969981/ACNH_Resources
+          ref: 8070bdffdaf57066e76b022e2f0b18d8220510f5
+          path: upstream
+          filter: blob:none
+          sparse-checkout: Scripts
+          lfs: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r Scripts/requirements-media.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: studio-structure-internal-variants
+          run-id: 46888753524
+          github-token: ${{ github.token }}
+          path: audit/internal
+      - uses: actions/download-artifact@v4
+        with:
+          name: studio-structure-isolated-geometry
+          run-id: 47002375046
+          github-token: ${{ github.token }}
+          path: audit/geometry
+      - uses: actions/download-artifact@v4
+        with:
+          name: studio-structure-material-proof
+          run-id: 47008639596
+          github-token: ${{ github.token }}
+          path: audit/materials
+      - uses: actions/download-artifact@v4
+        with:
+          name: studio-structure-sampler-audit
+          run-id: 47009056055
+          github-token: ${{ github.token }}
+          path: audit/samplers
+      - name: Obtain pinned texture decoder
+        run: |
+          curl -fLsS --retry 3 https://github.com/quatric/nintoolbox/releases/download/v1.2/nintoolbox-linux-x86_64.tar.gz -o /tmp/nintoolbox.tar.gz
+          echo '7000aa867e1e78cf462d66405c3478559cd1d4149b1d2cbddb2afe813a6f0cfd  /tmp/nintoolbox.tar.gz' | sha256sum -c -
+          mkdir /tmp/nintoolbox
+          tar -xzf /tmp/nintoolbox.tar.gz -C /tmp/nintoolbox
+          find /tmp/nintoolbox -type f -name wimgt -print -quit > /tmp/wimgt.path
+          test -s /tmp/wimgt.path
+          chmod +x "$(cat /tmp/wimgt.path)"
+      - name: Build separately labeled static base-color previews
+        run: python Scripts/build_studio_structure_albedo_preview.py --upstream upstream --geometry audit/geometry --materials audit/materials --samplers audit/samplers/sampler-audit.json --internal audit/internal/internal-variants.json --wimgt "$(cat /tmp/wimgt.path)" --output result
+      - name: Verify explicit preview partition and file readback
+        run: |
+          python - <<'PY'
+          import json,hashlib,pathlib
+          root=pathlib.Path("result")
+          m=json.loads((root/"manifest.json").read_text())
+          s=m["summary"]
+          assert s["attempted"]==56 and s.get("preview_models",0)+s.get("blocked_models",0)==56
+          assert len({(r["item_id"],r["name"]) for r in m["records"]})==56
+          assert s.get("reproven_textures",0)==49
+          for r in m["records"]:
+              assert r["kind"]=="derived_static_base_color_preview"
+              assert not r["native_material_binding_verified"] and not r["native_icon_verified"] and not r["runtime_verified"]
+              if r["status"]=="preview":
+                  assert r["geometry_bytes_unchanged"] and not r["complete_native_material"]
+                  assert r["mapping"] and all(x["sampler"]=="_a0" and x["texture"]!="mWinterSnow_Nrm" for x in r["mapping"])
+                  assert hashlib.sha256((root/r["path"]).read_bytes()).hexdigest()==r["sha256"]
+          print("STUDIO_STRUCTURE_ALBEDO_ACCOUNTING",s)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: studio-structure-albedo-preview
+          path: result/
+          if-no-files-found: error
