@@ -39,7 +39,13 @@ jobs:
           run-id: 46828338837
           github-token: ${{ github.token }}
           path: native-mapping
-      - run: python Scripts/audit_remake_getter_windows.py --upstream upstream --out getter-audit --native-mapping native-mapping/mapping-indices-native-english.u16le
+      - uses: actions/download-artifact@v4
+        with:
+          name: original-itemkind-mapping-producer-candidates
+          run-id: 47002108883
+          github-token: ${{ github.token }}
+          path: secondary-mapping
+      - run: python Scripts/audit_remake_getter_windows.py --upstream upstream --out getter-audit --native-mapping native-mapping/mapping-indices-native-english.u16le --secondary-mapping secondary-mapping/secondary-mapping-indices-native-english.u16le --secondary-records secondary-mapping/secondary-english-hash-records.u32le
       - uses: actions/upload-artifact@v4
         with:
           name: original-remake-getter-windows
