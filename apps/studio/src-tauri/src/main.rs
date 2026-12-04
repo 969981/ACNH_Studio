@@ -2,6 +2,7 @@
 mod catalog_session;
 mod npc_photos;
 mod model_media;
+mod bridge_variants;
 use acnh_catalog_core::Query;
 use catalog_session::Session;
 use serde_json::Value;
@@ -69,6 +70,16 @@ async fn catalog_outfit_model_bytes(state:State<'_,StudioState>,item_id:i64)->Co
     tauri::async_runtime::spawn_blocking(move||session.outfit_model_bytes(item_id).map(tauri::ipc::Response::new).map_err(err)).await.map_err(err)?
 }
 #[tauri::command]
+async fn catalog_bridge_variant_info(state:State<'_,StudioState>,item_id:i64)->CommandResult<Option<Value>>{
+    let session=current(&state)?;
+    tauri::async_runtime::spawn_blocking(move||session.bridge_variant_info(item_id).map_err(err)).await.map_err(err)?
+}
+#[tauri::command]
+async fn catalog_bridge_variant_bytes(state:State<'_,StudioState>,item_id:i64,variant_id:String)->CommandResult<tauri::ipc::Response>{
+    let session=current(&state)?;
+    tauri::async_runtime::spawn_blocking(move||session.bridge_variant_bytes(item_id,&variant_id).map(tauri::ipc::Response::new).map_err(err)).await.map_err(err)?
+}
+#[tauri::command]
 async fn catalog_model_info(state:State<'_,StudioState>,item_id:i64)->CommandResult<Option<Value>>{
     let session=current(&state)?;
     tauri::async_runtime::spawn_blocking(move||session.model_info(item_id).map_err(err)).await.map_err(err)?
@@ -99,6 +110,6 @@ fn smoke_finish(app:AppHandle,passed:bool,message:String)->CommandResult<()>{
 }
 fn main(){
     tauri::Builder::default().manage(StudioState::default())
-        .invoke_handler(tauri::generate_handler![catalog_open,catalog_search_status,catalog_query,catalog_browser_page,catalog_static_preview,catalog_clothing_textures,catalog_image,catalog_outfit_model_info,catalog_outfit_model_bytes,catalog_model_info,catalog_model_bytes,smoke_root,smoke_preview_fixture,smoke_finish])
+        .invoke_handler(tauri::generate_handler![catalog_open,catalog_search_status,catalog_query,catalog_browser_page,catalog_static_preview,catalog_clothing_textures,catalog_image,catalog_outfit_model_info,catalog_outfit_model_bytes,catalog_model_info,catalog_model_bytes,catalog_bridge_variant_info,catalog_bridge_variant_bytes,smoke_root,smoke_preview_fixture,smoke_finish])
         .run(tauri::generate_context!()).expect("ACNH Studio failed to start");
 }
