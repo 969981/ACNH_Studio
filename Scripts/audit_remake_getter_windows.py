@@ -4388,6 +4388,62 @@ def main():
                     "scope":"ADD shifted immediate seeds 0x30000/0x31000/0x32000; 24-instruction fallthrough, no indexed addressing or interprocedural tracking",
                     "receiver_identity_verified":False,"increment_verified":False,
                     "initialization_verified":False,"promotion_authorized":False}
+                # Execute the actual bounded append suffix, including the
+                # original indexed store. Do not assume that the enclosing
+                # function or constructor has already been identified.
+                increment_entry=0x009017ac;increment_stop=0x009017ec
+                increment_cfg=reachable(increment_entry,increment_stop)
+                assert len(increment_cfg["instructions"])==16
+                assert all(e.get("target")==hex(increment_stop) for e in increment_cfg["exits"])
+                re=Uc(UC_ARCH_ARM64,UC_MODE_ARM);rpages=set()
+                re.mem_map(rf,0x10000,UC_PROT_READ|UC_PROT_WRITE|UC_PROT_EXEC)
+                re.mem_map(target_obj,0x33000,UC_PROT_READ|UC_PROT_WRITE)
+                for graph in (increment_cfg,second_cfg):
+                    for ins in graph["instructions"]:rmap(int(ins["va"],16))
+                ring=rf+0xb000
+                ring_base=0x315a8
+                increment_cases=[]
+                for capacity in (1,2,3,4,8):
+                    for head in range(capacity):
+                        for count in range(capacity+1):
+                            ti=bytearray([0x5a])*0x33000
+                            struct.pack_into("<Qiii",ti,ring_base,ring,capacity,head,count)
+                            records=bytearray(struct.pack("<I",0xa5a5a5a5)*(capacity+4))
+                            # Two guard words at each end; actual array starts
+                            # at ring, with no valid index outside capacity.
+                            re.mem_write(ring-8,bytes(records));re.mem_write(target_obj,bytes(ti))
+                            re.reg_write(UC_ARM64_REG_X19,target_obj)
+                            re.reg_write(UC_ARM64_REG_SP,rsp)
+                            re.emu_start(increment_entry,increment_stop,count=128)
+                            assert re.reg_read(UC_ARM64_REG_PC)==increment_stop
+                            assert re.reg_read(UC_ARM64_REG_SP)==rsp
+                            assert re.reg_read(UC_ARM64_REG_X19)==target_obj
+                            index=None
+                            if count<capacity:
+                                index=(head+count)%capacity
+                                struct.pack_into("<i",ti,count_off,count+1)
+                                struct.pack_into("<I",records,8+4*index,1)
+                            assert bytes(re.mem_read(target_obj,len(ti)))==bytes(ti)
+                            assert bytes(re.mem_read(ring-8,len(records)))==bytes(records)
+                            increment_cases.append({"capacity":capacity,"head":head,"initial_count":count,
+                                "final_count":count+int(count<capacity),"index":index,
+                                "wrapped":index is not None and head+count>=capacity,
+                                "complete_memory_verified":True})
+                assert len(increment_cases)==112
+                # Preserve original producer context for identifying the entry
+                # and the constructor's record array assignment next.
+                producer_window=window(0x00901630,0x00901830)
+                assert any(int(row["va"],16)==increment_entry for row in producer_window)
+                increment_proof={"entry":hex(increment_entry),"stop":hex(increment_stop),
+                    "cfg":increment_cfg,"cases":increment_cases,"native_increment_executed":True,
+                    "native_indexed_store_executed":True,"ring_base":hex(ring_base),
+                    "array_pointer_offset":"0x315a8","capacity_offset":"0x315b0",
+                    "head_offset":"0x315b4","count_offset":hex(count_off),
+                    "producer_window":producer_window,"full_producer_entry_verified":False,
+                    "initialization_verified":False,"production_ownership_verified":False,
+                    "promotion_authorized":False}
+                selection_proof["native_internal_counter_increment_proof"]=increment_proof
+                print("REMAKE_INTERNAL_COUNTER_INCREMENT_PROOF",json.dumps(increment_proof),flush=True)
                 selection_proof["native_internal_counter_inventory"]=counter_inventory
                 print("REMAKE_INTERNAL_COUNTER_INVENTORY",json.dumps(counter_inventory),flush=True)
                 selection_proof["native_second_internal_cleanup_proof"]=second_proof
