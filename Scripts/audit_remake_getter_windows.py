@@ -3351,6 +3351,98 @@ def main():
                     "virtual_teardown_fixture":True,"sync_teardown_fixture":True,
                     "active_state_cfg":active_state_cfg,"active_state_dynamic_verified":False,
                     "production_ownership_verified":False,"promotion_authorized":False}
+                # Exercise the actual state transition via the recursive
+                # helper's tail branch. Model only the unresolved virtual
+                # callbacks, parent notification functions and lock imports.
+                re=Uc(UC_ARCH_ARM64,UC_MODE_ARM);rpages=set()
+                re.mem_map(rf,0x10000,UC_PROT_READ|UC_PROT_WRITE|UC_PROT_EXEC)
+                for graph in (tail_first,active_state_cfg):
+                    for ins in graph["instructions"]:rmap(int(ins["va"],16))
+                parent_notify=bl_target(0x03868f14);alternate_notify=bl_target(0x03869034)
+                assert parent_notify==0x03869930 and alternate_notify==0x0386af30
+                notify_graphs=[reachable(v,v+0x1000) for v in (parent_notify,alternate_notify)]
+                for v in (parent_notify,alternate_notify,lock_enter,lock_exit):rmap(v)
+                parent=rf+0xd000;state_vtable=rf+0xc100;state_cb80=rf+0xc200;state_cb88=rf+0xc300
+                eptr(state_vtable+0x80,state_cb80);eptr(state_vtable+0x88,state_cb88)
+                state_trace=[]
+                def state_boundary(uc,addr,size,user):
+                    x0=uc.reg_read(UC_ARM64_REG_X0);x1=uc.reg_read(UC_ARM64_REG_X1)
+                    if addr==0x03868eb8:
+                        assert x0==outer;state_trace.append("transition");return
+                    if addr in (state_cb80,state_cb88):
+                        assert x0==outer
+                        state_trace.append("v80" if addr==state_cb80 else "v88")
+                    elif addr in (parent_notify,alternate_notify):
+                        assert x0==parent and x1==outer
+                        state_trace.append("primary_notify" if addr==parent_notify else "alternate_notify")
+                    else:
+                        assert addr in (lock_enter,lock_exit)
+                        assert x0 in (outer+0x188,parent+0x188,parent+0xf0)
+                        state_trace.append(("lock" if addr==lock_enter else "unlock",x0))
+                    uc.reg_write(UC_ARM64_REG_PC,uc.reg_read(UC_ARM64_REG_X30))
+                for v in (0x03868eb8,state_cb80,state_cb88,parent_notify,alternate_notify,lock_enter,lock_exit):
+                    re.hook_add(unicorn.UC_HOOK_CODE,state_boundary,begin=v,end=v)
+                state_cases=[]
+                # Include both direct entry and recursive helper entry,
+                # with parent, alternate owner, or no owner.
+                for via_helper in (False,True):
+                    for initial_state in (0,4,5,6,7,8):
+                        for owner in (("none","primary","alternate") if initial_state in (5,7) else ("none",)):
+                            for off in ((0x20,0x30) if owner!="none" else (0x20,)):
+                                si=bytearray(0x210);pi=bytearray(0x210)
+                                si[:8]=si[-8:]=bytes([0xa5])*8;pi[:8]=pi[-8:]=bytes([0xa5])*8
+                                struct.pack_into("<Q",si,8,state_vtable)
+                                struct.pack_into("<Q",si,8+0x68,outer+0x68)
+                                struct.pack_into("<I",si,8+0xa8,initial_state)
+                                si[8+0x164]=0x7f
+                                lock_offset=0x188 if owner=="primary" else 0xf0
+                                count_offset=0x78 if owner=="primary" else 0x68
+                                node_offset=0x7c if owner=="primary" else 0x6c
+                                # Separate synthetic sentinel avoids overlapping
+                                # the parent's count or offset fields.
+                                sentinel=parent+0x100;node=outer+off
+                                if owner!="none":
+                                    struct.pack_into("<Q",si,8+(0x48 if owner=="primary" else 0x98),parent)
+                                    struct.pack_into("<QQ",si,8+off,sentinel,sentinel)
+                                    struct.pack_into("<QQ",pi,8+0x100,node,node)
+                                    struct.pack_into("<Ii",pi,8+count_offset,1,off)
+                                es=bytearray(si);ep=bytearray(pi)
+                                active=initial_state in (5,6,7)
+                                executes_transition=active or not via_helper
+                                final_state={5:2,6:3,7:8}.get(initial_state,initial_state)
+                                want=[]
+                                if via_helper:want.extend([("lock",outer+0x188),("unlock",outer+0x188)])
+                                if executes_transition:
+                                    want.extend(["transition","v80","v88"])
+                                    es[8+0x164]=0
+                                    struct.pack_into("<I",es,8+0xa8,final_state)
+                                    if owner!="none":
+                                        if owner=="primary":want.append("primary_notify")
+                                        want.extend([("lock",parent+lock_offset),("unlock",parent+lock_offset)])
+                                        if owner=="alternate":want.append("alternate_notify")
+                                        struct.pack_into("<QQ",es,8+off,0,0)
+                                        struct.pack_into("<QQ",ep,8+0x100,sentinel,sentinel)
+                                        struct.pack_into("<I",ep,8+count_offset,0)
+                                re.mem_write(outer-8,bytes(si));re.mem_write(parent-8,bytes(pi))
+                                state_trace.clear()
+                                re.reg_write(UC_ARM64_REG_X0,outer);re.reg_write(UC_ARM64_REG_SP,rsp)
+                                re.reg_write(UC_ARM64_REG_X30,rstop)
+                                re.emu_start(0x03868800 if via_helper else 0x03868eb8,rstop,count=32768)
+                                assert re.reg_read(UC_ARM64_REG_PC)==rstop and re.reg_read(UC_ARM64_REG_SP)==rsp
+                                assert state_trace==want,(via_helper,initial_state,owner,off,state_trace,want)
+                                assert bytes(re.mem_read(outer-8,0x210))==bytes(es),(initial_state,owner,"object")
+                                assert bytes(re.mem_read(parent-8,0x210))==bytes(ep),(initial_state,owner,"parent")
+                                state_cases.append({"via_recursive_helper":via_helper,"initial_state":initial_state,
+                                    "final_state":final_state,"owner":owner,"intrusive_offset":off,
+                                    "transition_executed":executes_transition,"memory_verified":True,
+                                    "trace":[list(v) if isinstance(v,tuple) else v for v in state_trace]})
+                assert len(state_cases)==28
+                state_proof={"cases":state_cases,"native_state_transition_executed":True,
+                    "recursive_helper_tail_transfer_verified":True,"primary_alternate_unlink_verified":True,
+                    "virtual_callback_fixture":True,"parent_notification_fixture":True,"lock_import_fixture":True,
+                    "notification_cfgs":notify_graphs,"production_ownership_verified":False,"promotion_authorized":False}
+                selection_proof["native_active_state_transition_proof"]=state_proof
+                print("REMAKE_ACTIVE_STATE_TRANSITION_PROOF",json.dumps(state_proof),flush=True)
                 selection_proof["native_tail_nonempty_list_proof"]=list_proof
                 print("REMAKE_TAIL_NONEMPTY_LIST_PROOF",json.dumps(list_proof),flush=True)
                 selection_proof["native_tail_destructor_dynamic_proof"]=tail_dynamic
