@@ -4,7 +4,7 @@ import argparse,hashlib,json,struct,sys
 from pathlib import Path
 BASE=0x100000
 def main():
-    p=argparse.ArgumentParser();p.add_argument("--upstream",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--native-mapping",type=Path);p.add_argument("--secondary-mapping",type=Path);p.add_argument("--secondary-records",type=Path);a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument("--upstream",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--native-mapping",type=Path);p.add_argument("--secondary-mapping",type=Path);p.add_argument("--secondary-records",type=Path);p.add_argument("--message-dispatch",type=Path);a=p.parse_args()
     sys.path.insert(0,str(a.upstream/"Scripts"))
     from acnh303_r100_nso_decode import decode
     from acnh303_round11_elf_xref import parse_elf,get_bytes_va
@@ -1839,6 +1839,156 @@ def main():
                     "resource_find_executed":False,"promotion_authorized":False}
                 selection_proof["resolver_prefix_proof"]=resolver_prefix
                 print("REMAKE_MESSAGE_RESOLVER_PREFIX",json.dumps({k:v for k,v in resolver_prefix.items() if k!="cases"}),flush=True)
+                # Recover actual construction neighborhoods for the nested
+                # message receiver at outer offset +8. Do not assume a
+                # candidate virtual table is its real address point.
+                nested_construction=[]
+                for domain,group,store,call,offset in member_pairs:
+                    evidence=window(store-0x80,store+0x80)
+                    nested_construction.append({"domain":domain,"group":group,
+                        "outer_vptr_offset":offset,"nested_vptr_offset":offset+8,
+                        "window":evidence})
+                selection_proof["nested_message_receiver_construction"]=nested_construction
+                print("REMAKE_NESTED_MESSAGE_RECEIVER_CONSTRUCTION",json.dumps(nested_construction),flush=True)
+                if a.message_dispatch:
+                    # Join the proven native Item caller with the proven
+                    # message core in the same invocation. An explicit
+                    # outer-lookup adapter bypasses ONLY the unresolved
+                    # 0x006F50A0 receiver wrapper (not resource/label lookup).
+                    import zlib
+                    from audit_item_remake_names import get,parse_sarc,parse_msbt,decompress,visible_msbt,LOCALES
+                    pinned_dispatch=json.loads((a.message_dispatch/"message-dispatch.json").read_text())
+                    assert pinned_dispatch["elf_sha256"]==sha(elf) and pinned_dispatch["nso_sha256"]==sha(nso)
+                    assert sha((a.message_dispatch/"message-dispatch.json").read_bytes())=="8d9b9a52be6a66f8c55f426c8a32188535c453ea50bcaf0b27931da39dfd0781"
+                    pinned={(r["locale"],r["member"],r["label"]):r for r in pinned_dispatch["photo_representative"]["exact_original_key_records"]}
+                    assert len(pinned)==112
+                    assert template=="%s.msbt"
+                    map_original(0x01c13270,0x01c13540-0x01c13270)
+                    map_original(lookup,4)
+                    for cfg2 in [core_cfg,*downstream_cfg.values()]:
+                        for r in cfg2["instructions"]:map_original(int(r["va"],16),4)
+                    map_original(0x041e0148,12)
+                    assert struct.unpack("<iii",raw(0x041e0148-BASE,12))==(-1,-2,-4)
+                    def relocate_slot(addr):
+                        target=relative(addr);assert isinstance(target,int),hex(addr)
+                        map_original(addr,8);pointer(addr,BASE+target)
+                        return BASE+target
+                    for vptr2 in (resource_vptr,buffer_vptr,BASE+core_buffer_target+16):
+                        t=relocate_slot(vptr2+0x18);map_original(t,0x14)
+                    relocate_slot(0x04bb2d88)
+                    output_vptr=relocate_slot(0x04bb4ca0)+16
+                    terminator=relocate_slot(output_vptr+0x18)
+                    assert terminator==0x038d125c
+                    map_original(terminator,0x14)
+                    memcpy_plt=0x04004470;map_original(memcpy_plt,16)
+                    msgmem=0x79000000;msgsize=0x2000000
+                    assert all(msgmem+msgsize<=lo_addr or msgmem>hi_addr for lo_addr,hi_addr,_ in emu.mem_regions())
+                    emu.mem_map(msgmem,msgsize,UC_PROT_READ|UC_PROT_WRITE)
+                    msg_array=msgmem+0x1000;msg_records=msgmem+0x2000;msg_ptrs=msgmem+0x3000
+                    msg_out=msgmem+0x4008;capacity=1024
+                    adapters=[0];copies=[0];trace_counts={k:0 for k in ("item","lookup_adapter","core","resource","label","output")}
+                    def host_copy(uc,addr,size,user):
+                        dst,src,n=[uc.reg_read(r) for r in (UC_ARM64_REG_X0,UC_ARM64_REG_X1,UC_ARM64_REG_X2)]
+                        assert 0<=n<=0x10000
+                        uc.mem_write(dst,bytes(uc.mem_read(src,n)))
+                        uc.reg_write(UC_ARM64_REG_X0,dst)
+                        uc.reg_write(UC_ARM64_REG_PC,uc.reg_read(UC_ARM64_REG_X30))
+                        copies[0]+=1
+                    def bridge_lookup(uc,addr,size,user):
+                        assert uc.reg_read(UC_ARM64_REG_X0)==receiver+8
+                        assert uc.reg_read(UC_ARM64_REG_X3)==0
+                        uc.reg_write(UC_ARM64_REG_X0,output_wrapper)
+                        uc.reg_write(UC_ARM64_REG_PC,core_target)
+                        adapters[0]+=1
+                    trace_sites={0x01c13270:"item",lookup:"lookup_adapter",core_target:"core",
+                        resource_find:"resource",label_find:"label",output_copy:"output"}
+                    def count_linked(uc,addr,size,user):trace_counts[trace_sites[addr]]+=1
+                    emu.ctl_flush_tb()
+                    link_hooks=[emu.hook_add(UC_HOOK_CODE,count_linked,begin=addr,end=addr) for addr in trace_sites]
+                    link_hooks.extend([emu.hook_add(UC_HOOK_CODE,bridge_lookup,begin=lookup,end=lookup),
+                        emu.hook_add(UC_HOOK_CODE,host_copy,begin=memcpy_plt,end=memcpy_plt),
+                        emu.hook_add(UC_HOOK_CODE,host_two_formats,begin=plt_va,end=plt_va)])
+                    # Keep the original MSBT section bytes unchanged. Use
+                    # fixture descriptors and a CRC-sorted resource registry
+                    # identical to the accepted V3 message-core test.
+                    text_cases=[]
+                    try:
+                        for loc in LOCALES:
+                            archive_path=f"Message/String_{loc}.sarc.zs";blob=get(archive_path)
+                            assert sha(blob)==pinned_dispatch["message_archives"][archive_path]
+                            plain,_=decompress(blob,limit=64*1024*1024);_,entries=parse_sarc(plain)
+                            wanted={f"Remake/STR_Remake_{d}.msbt" for d in domains}
+                            files={name:blob for name,blob in entries if name in wanted}
+                            assert set(files)==wanted
+                            cursor=msgmem+0x10000;records2=[];original_sections=[]
+                            for i,(member,blob) in enumerate(sorted(files.items())):
+                                assert blob[:8]==b"MsgStdBn" and blob[8:10]==bytes.fromhex("fffe") and blob[12]==1
+                                header=cursor;desc=cursor+0x100;cursor+=0x1000
+                                n=struct.unpack_from("<H",blob,14)[0];at=32;section_tags=[]
+                                for j in range(n):
+                                    tag=blob[at:at+4].decode("ascii");length=struct.unpack_from("<I",blob,at+4)[0]
+                                    body=blob[at+16:at+16+length];assert len(body)==length
+                                    data=cursor;cursor=(cursor+len(body)+15)&~15
+                                    assert cursor<msgmem+msgsize
+                                    emu.mem_write(data,body);original_sections.append((data,body))
+                                    pointer(desc+j*24,data);u32(desc+j*24+12,len(body));section_tags.append(tag)
+                                    if tag=="TXT2":count=struct.unpack_from("<I",body)[0]
+                                    at=(at+16+length+15)&~15
+                                assert section_tags.count("LBL1")==section_tags.count("TXT2")==1
+                                u32(header+0x20,section_tags.index("LBL1"));u32(header+0x24,section_tags.index("TXT2"))
+                                pointer(header+0x18,desc);emu.mem_write(header+0x10,bytes([1]))
+                                handle=msg_array+i*16;pointer(handle,header);u32(handle+8,count)
+                                rec=msg_records+i*0x100;name=member.split("/")[-1].encode("ascii")
+                                emu.mem_write(rec+0x10,name+bytes(1));pointer(rec,resource_vptr);pointer(rec+8,rec+0x10)
+                                crc=zlib.crc32(name);u32(rec+0x98,crc);u32(rec+0x9c,i);records2.append((crc,rec))
+                            u32(list_object+0x38,len(records2));pointer(list_object+0x40,msg_array)
+                            u32(list_object+0xf0,len(records2));pointer(list_object+0xf8,msg_ptrs)
+                            for j,(_,rec) in enumerate(sorted(records2)):pointer(msg_ptrs+j*8,rec)
+                            for name,(table_va,getter,literal) in domains.items():
+                                pointer(receiver,table_va)
+                                # Exercise every photo for BodyColor; sample
+                                # representative and boundary IDs in other
+                                # domains to verify explicit negative cases.
+                                selected=photo_ids if name=="BodyColor" else sorted({min(photo_ids),6426,max(photo_ids)})
+                                for ident in selected:
+                                    for slot in range(8):
+                                        emu.mem_write(item,struct.pack("<Q",ident))
+                                        emu.mem_write(msg_out-8,bytes([165])*8+bytes(capacity*2)+bytes([165])*8)
+                                        emu.mem_write(output_wrapper,bytes(0x20))
+                                        pointer(output_wrapper,output_vptr);pointer(output_wrapper+8,msg_out);u32(output_wrapper+0x10,capacity)
+                                        emu.reg_write(UC_ARM64_REG_X1,item);emu.reg_write(UC_ARM64_REG_X2,slot)
+                                        ret=execute(0x01c13270,receiver,budget=20000)
+                                        key=f"Bromide_06426_{slot}";member=f"Remake/STR_Remake_{name}.msbt"
+                                        proof=pinned.get((loc,member,key))
+                                        assert ret==int(proof is not None),(loc,name,ident,slot,ret)
+                                        n=struct.unpack("<I",bytes(emu.mem_read(output_wrapper+0x18,4)))[0]
+                                        assert n<capacity
+                                        data=bytes(emu.mem_read(msg_out,n*2))
+                                        assert bytes(emu.mem_read(msg_out+n*2,2))==bytes(2)
+                                        assert bytes(emu.mem_read(msg_out-8,8))==bytes([165])*8
+                                        assert bytes(emu.mem_read(msg_out+capacity*2,8))==bytes([165])*8
+                                        if proof:
+                                            visible,_,err=visible_msbt(data.decode("utf-16-le"))
+                                            assert not err and visible==proof["text"],(loc,name,ident,slot,visible)
+                                        else:assert n==0
+                                        text_cases.append({"id":ident,"domain":name,"slot":slot,"locale":loc,
+                                            "key":key,"found":bool(ret),"output_sha256":sha(data)})
+                            for addr,body in original_sections:assert bytes(emu.mem_read(addr,len(body)))==body
+                    finally:
+                        for hook in link_hooks:emu.hook_del(hook)
+                        emu.ctl_flush_tb()
+                    assert len(text_cases)==14*(479+4*3)*8
+                    assert sum(r["found"] for r in text_cases)==479*8*14
+                    assert adapters[0]==len(text_cases) and all(n==len(text_cases) for n in trace_counts.values())
+                    linked_text={"cases":text_cases,"case_count":len(text_cases),
+                        "hits":sum(r["found"] for r in text_cases),"misses":sum(not r["found"] for r in text_cases),
+                        "trace_counts":trace_counts,"outer_lookup_adapter_calls":adapters[0],
+                        "native_outer_lookup_wrapper_executed":False,"native_item_and_message_core_same_execution":True,
+                        "host_memcpy_calls":copies[0],"host_formatter_compatibility":True,
+                        "production_loader_verified":False,"promotion_authorized":False}
+                    selection_proof["linked_item_text_proof"]=linked_text
+                    print("REMAKE_LINKED_ITEM_TEXT",json.dumps({k:v for k,v in linked_text.items() if k!="cases"}),flush=True)
+
             else:
                 print("REMAKE_MESSAGE_RESOLVER_PREFIX",json.dumps({"case_count":0,
                     "reason":"member formatter template requires separate ABI implementation","template":template}),flush=True)
@@ -1856,6 +2006,6 @@ def main():
     print("REMAKE_CALLER_A",json.dumps(windows["caller_a"][:48]))
     print("REMAKE_CALLER_B",json.dumps(windows["caller_b"][:48]))
     a.out.mkdir(parents=True,exist_ok=False)
-    report={"schema":"acnh-remake-getter-proof-candidates-v33","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"id_path_proof":id_proof,"representative_flag_proof":flag_proof,"photo_kind_resource_proof":photo_kind_proof,"final_initializer_cfg":final_cfg_proof,"receiver_origin_analysis":origin_report,"representative_origin_proof":representative_proof,"native_emulator_proof":emulator_proof,"bcsv_row_geometry":geometry,"runtime_mapping_probe":runtime_mapping_probe,"initializer_fixture_proof":fixture_proof,"full_kind_resolver_proof":resolver_proof,"formatter_argument_proof":formatter_argument_proof,"final_loaded_prefix_proof":final_prefix_proof,"final_kind_predicate_proof":predicate_proof,"special_formatter_argument_proof":special_proof,"dual_mapping_proof":dual_mapping_proof,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
+    report={"schema":"acnh-remake-getter-proof-candidates-v34","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"id_path_proof":id_proof,"representative_flag_proof":flag_proof,"photo_kind_resource_proof":photo_kind_proof,"final_initializer_cfg":final_cfg_proof,"receiver_origin_analysis":origin_report,"representative_origin_proof":representative_proof,"native_emulator_proof":emulator_proof,"bcsv_row_geometry":geometry,"runtime_mapping_probe":runtime_mapping_probe,"initializer_fixture_proof":fixture_proof,"full_kind_resolver_proof":resolver_proof,"formatter_argument_proof":formatter_argument_proof,"final_loaded_prefix_proof":final_prefix_proof,"final_kind_predicate_proof":predicate_proof,"special_formatter_argument_proof":special_proof,"dual_mapping_proof":dual_mapping_proof,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
     (a.out/"native-getters.json").write_text(json.dumps(report,indent=2)+"\n")
 if __name__=="__main__":main()
