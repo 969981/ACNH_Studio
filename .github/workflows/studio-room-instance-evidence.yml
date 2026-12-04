@@ -1,0 +1,68 @@
+name: Studio room instance evidence
+on:
+  pull_request:
+    paths:
+      - Scripts/audit_studio_room_instance_evidence.py
+      - .github/workflows/studio-room-instance-evidence.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            Scripts
+            derived/studio/3.0.3/final-release
+      - uses: actions/checkout@v4
+        with:
+          repository: 969981/ACNH_Resources
+          ref: 8070bdffdaf57066e76b022e2f0b18d8220510f5
+          path: upstream
+          filter: blob:none
+          sparse-checkout: Scripts
+          lfs: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: studio-npc-room-inventory-aggregate
+          run-id: 47274583774
+          github-token: ${{ github.token }}
+          path: inventory
+      - uses: actions/download-artifact@v4
+        with:
+          name: studio-npc-room-field-evidence-v1
+          run-id: 47275772047
+          github-token: ${{ github.token }}
+          path: profiles
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r Scripts/requirements-media.txt
+      - run: python Scripts/audit_studio_room_instance_evidence.py --inventory inventory --profiles profiles --upstream upstream --output result
+      - name: Verify original record accounting and packed byte roundtrip
+        run: |
+          python - <<'PY'
+          import json,hashlib,pathlib,struct
+          p=pathlib.Path("result")
+          m=json.loads((p/"manifest.json").read_text())
+          s=m["summary"]
+          assert (s["rooms"],s["instance_records"],s["packed_values"])==(426,6961,8239)
+          assert not m["packed_binding_verified"] and not m["transform_semantics_verified"] and not m["runtime_binding_verified"]
+          for n,h in m["files"].items():
+              assert hashlib.sha256((p/n).read_bytes()).hexdigest()==h
+          records=json.loads((p/"packed-item-candidates.json").read_text())
+          assert len(records)==8239
+          for r in records:
+              b=struct.pack("<HBBI",r["item_id_candidate"],r["flag2_raw"],r["flag3_raw"],r["free_param_raw"])
+              assert b.hex()==r["raw_hex_le"] and int.from_bytes(b,"little")==r["raw_value"]%2**64
+          assert sum(r["catalog_match"] for r in records)==s["packed_catalog_matches"]
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studio-room-instance-evidence-v1
+          path: result/
+          if-no-files-found: error
