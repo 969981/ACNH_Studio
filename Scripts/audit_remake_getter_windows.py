@@ -3636,6 +3636,117 @@ def main():
                     "native_recursive_predicate_executed":True,"native_notification_predicate_same_execution":True,
                     "predicate_adapter_calls":0,"lock_import_fixture":True,
                     "production_ownership_verified":False,"promotion_authorized":False}
+                # Join lifecycle transition, both owner notification functions
+                # and the shared recursive predicate in one native execution.
+                # The lifecycle virtual callbacks and synchronization imports
+                # are the only fixture boundaries in this test.
+                re=Uc(UC_ARCH_ARM64,UC_MODE_ARM);rpages=set()
+                re.mem_map(rf,0x10000,UC_PROT_READ|UC_PROT_WRITE|UC_PROT_EXEC)
+                for graph in (active_state_cfg,tail_first,predicate_cfg,*notify_graphs):
+                    for ins in graph["instructions"]:rmap(int(ins["va"],16))
+                for v in (lock_enter,lock_exit):rmap(v)
+                state_vtable=rf+0xc100;state_cb80=rf+0xc200;state_cb88=rf+0xc300
+                eptr(state_vtable+0x80,state_cb80);eptr(state_vtable+0x88,state_cb88)
+                joined_state_trace=[]
+                def joined_state_boundary(uc,addr,size,user):
+                    x0=uc.reg_read(UC_ARM64_REG_X0);x1=uc.reg_read(UC_ARM64_REG_X1)
+                    if addr in (state_cb80,state_cb88):
+                        assert x0==outer
+                        joined_state_trace.append(("v80" if addr==state_cb80 else "v88",x0))
+                        uc.reg_write(UC_ARM64_REG_PC,uc.reg_read(UC_ARM64_REG_X30))
+                    elif addr in (lock_enter,lock_exit):
+                        assert x0 in (outer+0x188,parent+0x188,parent+0xf0,pred_nodes[1]+0x188)
+                        joined_state_trace.append(("lock" if addr==lock_enter else "unlock",x0))
+                        uc.reg_write(UC_ARM64_REG_PC,uc.reg_read(UC_ARM64_REG_X30))
+                    elif addr in (parent_notify,alternate_notify):
+                        assert x0==parent and x1==outer
+                        joined_state_trace.append(("notify",addr))
+                    elif addr==notification_predicate:
+                        assert x0 in pred_nodes[:2] and x1 in (0,1)
+                        joined_state_trace.append(("predicate",x0,x1))
+                    else:
+                        assert addr==0x03868eb8 and x0==outer
+                        joined_state_trace.append(("transition",x0))
+                for v in (state_cb80,state_cb88,lock_enter,lock_exit,parent_notify,alternate_notify,
+                          notification_predicate,0x03868eb8):
+                    re.hook_add(unicorn.UC_HOOK_CODE,joined_state_boundary,begin=v,end=v)
+                joined_state_cases=[]
+                for initial_state in (5,7):
+                    for primary in (False,True):
+                        for mask in (0,1,2,3):
+                            for descendant in (False,True):
+                                imgs=pred_images([0,mask,0,0] if descendant else [mask,0,0,0],
+                                    {0:[1]} if descendant else {},0x20)
+                                si=imgs[0];pi=bytearray(0x210);pi[:8]=pi[-8:]=bytes([0xa5])*8
+                                struct.pack_into("<Q",si,8,state_vtable)
+                                struct.pack_into("<I",si,8+0xa8,initial_state)
+                                si[8+0x164]=0x7f
+                                struct.pack_into("<Q",si,8+(0x48 if primary else 0x98),parent)
+                                # Owner membership link is independent of the
+                                # child hierarchy and both notification links.
+                                off=0x30;sentinel=parent+0x100;member_node=outer+off
+                                countoff=0x78 if primary else 0x68
+                                lockoff=0x188 if primary else 0xf0
+                                head=0x128 if primary else 0x70
+                                struct.pack_into("<QQ",si,8+off,sentinel,sentinel)
+                                struct.pack_into("<QQ",pi,8+0x100,member_node,member_node)
+                                struct.pack_into("<Ii",pi,8+countoff,1,off)
+                                es=[bytearray(img) for img in imgs];ep=bytearray(pi)
+                                struct.pack_into("<I",es[0],8+0xa8,2 if initial_state==5 else 8)
+                                es[0][8+0x164]=0
+                                struct.pack_into("<QQ",es[0],8+off,0,0)
+                                struct.pack_into("<QQ",ep,8+0x100,sentinel,sentinel)
+                                struct.pack_into("<I",ep,8+countoff,0)
+                                for idx in (0,1):
+                                    base=head+idx*0x18;ls=parent+base
+                                    own_off=0xb0+idx*0x38+0x10;own_node=outer+own_off
+                                    struct.pack_into("<QQIi",pi,8+base,own_node,own_node,1,0x10)
+                                    struct.pack_into("<QQ",si,8+own_off,ls,ls)
+                                    if mask&(1<<idx):
+                                        struct.pack_into("<QQIi",ep,8+base,ls,ls,0,0x10)
+                                        struct.pack_into("<QQ",es[0],8+own_off,0,0)
+                                    else:
+                                        struct.pack_into("<QQIi",ep,8+base,own_node,own_node,1,0x10)
+                                        struct.pack_into("<QQ",es[0],8+own_off,ls,ls)
+                                for node,img in zip(pred_nodes,imgs):re.mem_write(node-8,bytes(img))
+                                re.mem_write(parent-8,bytes(pi));joined_state_trace.clear()
+                                re.reg_write(UC_ARM64_REG_X0,outer);re.reg_write(UC_ARM64_REG_SP,rsp)
+                                re.reg_write(UC_ARM64_REG_X30,rstop)
+                                re.emu_start(0x03868eb8,rstop,count=32768)
+                                assert re.reg_read(UC_ARM64_REG_PC)==rstop and re.reg_read(UC_ARM64_REG_SP)==rsp
+                                target=parent_notify if primary else alternate_notify
+                                notify_expected=[("notify",target),("lock",parent+lockoff)]
+                                for idx in (0,1):
+                                    notify_expected.append(("predicate",outer,idx))
+                                    if descendant or not mask&(1<<idx):
+                                        notify_expected.append(("lock",outer+0x188))
+                                        if descendant:
+                                            notify_expected.append(("predicate",pred_nodes[1],idx))
+                                            if not mask&(1<<idx):
+                                                notify_expected.extend([("lock",pred_nodes[1]+0x188),
+                                                    ("unlock",pred_nodes[1]+0x188)])
+                                        notify_expected.append(("unlock",outer+0x188))
+                                notify_expected.append(("unlock",parent+lockoff))
+                                unlink_expected=[("lock",parent+lockoff),("unlock",parent+lockoff)]
+                                want=[("transition",outer),("v80",outer),("v88",outer)]
+                                want.extend(notify_expected+unlink_expected if primary else unlink_expected+notify_expected)
+                                assert joined_state_trace==want,(initial_state,primary,mask,descendant,joined_state_trace,want)
+                                assert bytes(re.mem_read(parent-8,0x210))==bytes(ep)
+                                for node,img in zip(pred_nodes,es):
+                                    assert bytes(re.mem_read(node-8,0x210))==bytes(img)
+                                joined_state_cases.append({"initial_state":initial_state,"final_state":2 if initial_state==5 else 8,
+                                    "primary_owner":primary,"mask":mask,"descendant":descendant,
+                                    "removed_notification_groups":[idx for idx in (0,1) if mask&(1<<idx)],
+                                    "native_trace":[list(t) for t in joined_state_trace],
+                                    "complete_memory_verified":True})
+                assert len(joined_state_cases)==32
+                joined_state_proof={"cases":joined_state_cases,
+                    "native_state_notification_predicate_same_execution":True,
+                    "notification_adapter_calls":0,"predicate_adapter_calls":0,
+                    "virtual_callback_fixture":True,"lock_import_fixture":True,
+                    "production_ownership_verified":False,"promotion_authorized":False}
+                selection_proof["native_state_notification_joined_proof"]=joined_state_proof
+                print("REMAKE_STATE_NOTIFICATION_JOINED_PROOF",json.dumps(joined_state_proof),flush=True)
                 selection_proof["native_owner_predicate_proof"]=pred_proof
                 print("REMAKE_OWNER_PREDICATE_PROOF",json.dumps(pred_proof),flush=True)
                 selection_proof["native_owner_notification_proof"]=notify_proof
