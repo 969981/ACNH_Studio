@@ -2867,7 +2867,12 @@ def main():
                     if page not in rpages:
                         re.mem_map(page,4096,UC_PROT_READ|UC_PROT_WRITE|UC_PROT_EXEC)
                         re.mem_write(page,raw(page-BASE,4096));rpages.add(page)
-                for graph in (release_body_cfg,derived_proof["match_cfg"]):
+                # Fresh emulator: hooks must be installed before the first
+                # translation of any block; do not reuse the recycler TB cache.
+                re=Uc(UC_ARCH_ARM64,UC_MODE_ARM)
+                rpages=set()
+                re.mem_map(rf,0x10000,UC_PROT_READ|UC_PROT_WRITE|UC_PROT_EXEC)
+                for graph in (recycle_cfg,release_body_cfg,derived_proof["match_cfg"]):
                     for ins in graph["instructions"]:rmap(int(ins["va"],16))
                 for va in (release_va,derived_vptr+0x88,lock_enter,lock_exit):rmap(va)
                 re.mem_write(derived_vptr+0x88,struct.pack("<Q",match_va))
@@ -2945,6 +2950,103 @@ def main():
                 release_join_proof={"cases":release_join_cases,"native_release_match_recycle_same_execution":True,
                     "match_adapter_calls":0,"recycle_adapter_calls":0,"lock_import_fixture":True,
                     "actual_production_heap_ownership_verified":False,"promotion_authorized":False}
+                # Independent end-to-end cleanup fixture, with the actual
+                # registered-type vtable, manager and allocator instructions.
+                re=Uc(UC_ARCH_ARM64,UC_MODE_ARM);rpages=set()
+                re.mem_map(rf,0x10000,UC_PROT_READ|UC_PROT_WRITE|UC_PROT_EXEC)
+                for graph in (helper_cfg,manager_cfg,recycle_cfg,release_body_cfg,derived_proof["match_cfg"]):
+                    for ins in graph["instructions"]:rmap(int(ins["va"],16))
+                for va in (release_va,derived_vptr+0x38,derived_vptr+0x88,lock_enter,lock_exit,manager_got,tls_got):
+                    rmap(va)
+                re.mem_map(global_page,4096,UC_PROT_READ|UC_PROT_WRITE)
+                def eptr(addr,value):re.mem_write(addr,struct.pack("<Q",value))
+                eptr(derived_vptr+0x38,release_va);eptr(derived_vptr+0x88,match_va)
+                clean_obj=rf+0x6000;clean_cell=rf+0x6100;clean_manager=rf+0x6200
+                clean_tls=rf+0x6300;clean_array=rf+0x6400
+                eptr(manager_got,clean_cell);eptr(clean_cell,clean_manager)
+                eptr(tls_got,clean_tls);eptr(clean_tls,0)
+                re.mem_write(list_a,struct.pack("<IIQ",1,1,clean_array))
+                eptr(clean_array,robj)
+                re.mem_write(list_b,struct.pack("<IIQ",0,0,0))
+                full_trace=[]
+                def full_chain_site(uc,addr,size,user):
+                    x0=uc.reg_read(UC_ARM64_REG_X0);x1=uc.reg_read(UC_ARM64_REG_X1)
+                    if addr in (lock_enter,lock_exit):
+                        assert x0 in (robj+0xb0,lock_obj)
+                        full_trace.append(("lock" if addr==lock_enter else "unlock",x0))
+                        uc.reg_write(UC_ARM64_REG_PC,uc.reg_read(UC_ARM64_REG_X30))
+                    elif addr==lookup_boundary:
+                        assert x0==clean_manager
+                        full_trace.append(("lookup",x1))
+                    else:
+                        assert x0==robj
+                        full_trace.append(({match_va:"match",release_va:"release",recycle_va:"recycle"}[addr],x1))
+                for va in (lock_enter,lock_exit,lookup_boundary,match_va,release_va,recycle_va):
+                    re.hook_add(unicorn.UC_HOOK_CODE,full_chain_site,begin=va,end=va)
+                full_cases=[]
+                for locking in (0,1):
+                    for first in (False,True):
+                        for second in (False,True):
+                            oi=bytearray(0x210);hi=bytearray(0x1010)
+                            oi[:8]=oi[-8:]=bytes([0xa5])*8;hi[:8]=hi[-8:]=bytes([0xa5])*8
+                            struct.pack_into("<Q",oi,8,derived_vptr)
+                            struct.pack_into("<QQ",oi,8+0x30,rheap,0x1000)
+                            struct.pack_into("<Q",oi,8+0x50,robj+0x48)
+                            struct.pack_into("<I",oi,8+0xd0,0x12340000|locking);oi[8+0xd5]=1
+                            write_list(oi,hi,())
+                            allocated=[off for off,enabled in ((0x400,first),(0x4a0,second)) if enabled]
+                            used=robj+0xf0;nodes=[rheap+off for off in allocated]
+                            struct.pack_into("<QQ",oi,8+0xf0,nodes[-1] if nodes else used,nodes[0] if nodes else used)
+                            struct.pack_into("<I",oi,8+0x100,len(nodes))
+                            for j,off in enumerate(allocated):
+                                struct.pack_into("<QQ",hi,8+off,nodes[j-1] if j else used,nodes[j+1] if j+1<len(nodes) else used)
+                                struct.pack_into("<HH",hi,8+off+0x10,0x1234,0)
+                                struct.pack_into("<Q",hi,8+off+0x18,0x80)
+                            co=bytearray([0xa5])*0x70
+                            struct.pack_into("<Q",co,8+0x40,rheap+0x428 if first else 0)
+                            struct.pack_into("<Q",co,8+0x30,rheap+0x4c0 if second else 0)
+                            eo=bytearray(oi);eh=bytearray(hi);ec=bytearray(co)
+                            struct.pack_into("<QQ",ec,8+8,0xffffffff,0xffffffff)
+                            struct.pack_into("<I",ec,8+0x1c,0)
+                            if first:
+                                struct.pack_into("<Q",ec,8+0x40,0);struct.pack_into("<I",ec,8+0x38,0)
+                            if second:
+                                struct.pack_into("<Q",ec,8+0x30,0);struct.pack_into("<I",ec,8+0x28,0)
+                            struct.pack_into("<QQ",eo,8+0xf0,used,used);struct.pack_into("<I",eo,8+0x100,0)
+                            for off in allocated:struct.pack_into("<QQ",eh,8+off,0,0)
+                            free_nodes=[]
+                            if allocated:
+                                off=allocated[0];sz=0x120 if len(allocated)==2 else 0x80
+                                struct.pack_into("<H",eh,8+off+0x10,0xffff)
+                                struct.pack_into("<Q",eh,8+off+0x18,sz)
+                                free_nodes=[(off,sz)]
+                            struct.pack_into("<I",eo,8+0xe8,len(free_nodes));write_list(eo,eh,free_nodes)
+                            re.mem_write(robj-8,bytes(oi));re.mem_write(rheap-8,bytes(hi));re.mem_write(clean_obj-8,bytes(co))
+                            full_trace.clear()
+                            re.reg_write(UC_ARM64_REG_X0,clean_obj);re.reg_write(UC_ARM64_REG_SP,rsp)
+                            re.reg_write(UC_ARM64_REG_X30,rstop);re.emu_start(cleanup_helper,rstop,count=16384)
+                            assert re.reg_read(UC_ARM64_REG_PC)==rstop and re.reg_read(UC_ARM64_REG_SP)==rsp
+                            want=[]
+                            for off in allocated:
+                                arg=rheap+off+0x20
+                                want.extend([("lookup",arg),("lock",lock_obj),("match",arg),("unlock",lock_obj),
+                                    ("release",arg),("match",arg)])
+                                if locking:want.append(("lock",robj+0xb0))
+                                want.append(("recycle",rheap+off))
+                                if locking:want.append(("unlock",robj+0xb0))
+                            assert full_trace==want,(locking,first,second,full_trace,want)
+                            assert bytes(re.mem_read(robj-8,0x210))==bytes(eo),(locking,first,second,"object")
+                            assert bytes(re.mem_read(rheap-8,0x1010))==bytes(eh),(locking,first,second,"heap")
+                            assert bytes(re.mem_read(clean_obj-8,0x70))==bytes(ec),(locking,first,second,"cleanup")
+                            full_cases.append({"locking":bool(locking),"first":first,"second":second,
+                                "native_recycle_calls":len(allocated),"final_free_nodes":free_nodes,
+                                "trace":[[k,hex(v)] for k,v in full_trace],"complete_memory_and_guards_verified":True})
+                assert len(full_cases)==8
+                full_proof={"cases":full_cases,"native_cleanup_manager_match_release_recycle_same_execution":True,
+                    "lookup_adapter_calls":0,"match_adapter_calls":0,"release_adapter_calls":0,"recycle_adapter_calls":0,
+                    "lock_import_fixture":True,"production_heap_ownership_verified":False,"promotion_authorized":False}
+                selection_proof["native_cleanup_full_chain_proof"]=full_proof
+                print("REMAKE_CLEANUP_FULL_CHAIN_PROOF",json.dumps(full_proof),flush=True)
                 selection_proof["native_release_recycle_joined_proof"]=release_join_proof
                 print("REMAKE_RELEASE_RECYCLE_JOINED_PROOF",json.dumps(release_join_proof),flush=True)
                 selection_proof["native_resource_recycler_proof"]=recycler_proof
