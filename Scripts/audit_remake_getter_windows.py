@@ -3897,6 +3897,28 @@ def main():
                     "first_helper_null_global_fixture":True,"tail_first_state_zero_fixture":True,
                     "virtual_callback_fixture":True,"sync_teardown_fixture":True,"lock_import_fixture":True,
                     "production_ownership_verified":False,"promotion_authorized":False}
+                # Recover synchronization teardown and exact relocated
+                # callback slots without assigning unverified member types.
+                sync_cfg=reachable(tail_sync,tail_sync+0x1000)
+                callback_inventory=[]
+                for vptr in (outer_vptrs[2],tail_vptr,outer_vptrs[0],outer_vptrs[1]):
+                    slots=[]
+                    for off in (0x8,0x18,0x80,0x88):
+                        target=relative(vptr+off)
+                        if not isinstance(target,int) or not start<=target<start+len(code):continue
+                        va=BASE+target
+                        slots.append({"slot":hex(off),"target":hex(va),"entry_window":window(va,va+0x20)})
+                    callback_inventory.append({"vptr":hex(vptr),"slots":slots})
+                sync_downstream=[]
+                for va in sorted({int(c["target"],16) for c in sync_cfg["calls"] if c["target"]}):
+                    if start<=va-BASE<start+len(code):
+                        sync_downstream.append({"target":hex(va),"entry_window":window(va,va+0x40)})
+                boundary_inventory={"sync_target":hex(tail_sync),"sync_cfg":sync_cfg,
+                    "sync_direct_call_inventory":sync_downstream,"callback_candidates":callback_inventory,
+                    "actual_member_type_verified":False,"sync_teardown_executed":False,
+                    "promotion_authorized":False}
+                selection_proof["native_destructor_boundary_inventory"]=boundary_inventory
+                print("REMAKE_DESTRUCTOR_BOUNDARY_INVENTORY",json.dumps(boundary_inventory),flush=True)
                 selection_proof["native_complete_destructor_proof"]=complete_proof
                 print("REMAKE_COMPLETE_DESTRUCTOR_PROOF",json.dumps(complete_proof),flush=True)
                 selection_proof["native_state_notification_joined_proof"]=joined_state_proof
