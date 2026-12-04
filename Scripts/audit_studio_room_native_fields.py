@@ -61,8 +61,9 @@ def main():
         if key!="b3a97a50":row["named_fields"][name]=val
     arr=body["b3a97a50"];require(isinstance(arr,list),"furniture list")
     named=[]
-    for entry in arr:
-        obj={}
+    entries=[("furniture",i,x) for i,x in enumerate(arr)]+[("diy_workbench",0,body["3b0c4ece"]),("kitchen",0,body["96be42d5"])]
+    for role,i,entry in entries:
+        obj={"role":role,"index":i}
         for k,n in ENTRY_FIELDS.items():
             if k=="5bc12308":continue
             require(k in entry,"entry field "+k)
@@ -79,13 +80,14 @@ def main():
             obj[n]=val
         obj["unknown_fields"]={k:v for k,v in entry.items() if k not in ENTRY_FIELDS}
         named.append(obj)
-    row["furniture"]=named;row["transform_runtime_verified"]=False;results.append(row)
- require(len(results)==426 and sum(len(r["furniture"]) for r in results)==6961,"native record partition")
+    row["furniture"]=[x for x in named if x["role"]=="furniture"];row["facilities"]=[x for x in named if x["role"]!="furniture"];row["transform_runtime_verified"]=False;results.append(row)
+ require(len(results)==426 and sum(len(r["furniture"]) for r in results)==6109 and sum(len(r["facilities"]) for r in results)==852,"native record partition")
+ require(all({x["role"] for x in r["facilities"]}=={"diy_workbench","kitchen"} for r in results),"native facility roles")
  require(all(checks[k]==426 for k in ROOM),"native room field count")
  require(all(checks[k]==6961 for k in ENTRY_FIELDS),"native furniture field count")
  def write(n,obj):(out/n).write_text(json.dumps(obj,indent=2,ensure_ascii=False,allow_nan=False)+"\n","utf-8")
  write("room-native-field-dictionary.json",mapping);write("named-room-records.json",results)
- summary={"rooms":426,"furniture_records":6961,"native_typed_crc_names":len(mapping),"unknown_top_level_keys":dict(unknown),"surface_value_types":{k:dict(v) for k,v in surfaces.items()},"field_checks":dict(checks)}
+ summary={"rooms":426,"furniture_records":6109,"facility_records":852,"placement_records":6961,"native_typed_crc_names":len(mapping),"unknown_top_level_keys":dict(unknown),"surface_value_types":{k:dict(v) for k,v in surfaces.items()},"field_checks":dict(checks)}
  write("manifest.json",{"schema":"acnh-studio-room-native-field-evidence-v1","upstream_commit":UPSTREAM,"summary":summary,"sources":{k:{n:v for n,v in s.items() if n!="text"} for k,s in sources.items()},"types":{k:dict(v) for k,v in types.items()},"files":{n:sha((out/n).read_bytes()) for n in ("room-native-field-dictionary.json","named-room-records.json")},"world_transform_verified":False,"runtime_binding_verified":False})
  print("ROOM_NATIVE_FIELD_EVIDENCE",json.dumps(summary),flush=True)
 if __name__=="__main__":main()
