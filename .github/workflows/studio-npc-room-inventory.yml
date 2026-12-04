@@ -1,0 +1,68 @@
+name: Studio NPC room inventory
+on:
+  pull_request:
+    paths:
+      - Scripts/audit_studio_npc_room_inventory.py
+      - .github/workflows/studio-npc-room-inventory.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            Scripts
+            derived/studio/3.0.3/final-release
+      - uses: actions/checkout@v4
+        with:
+          repository: 969981/ACNH_Resources
+          ref: 8070bdffdaf57066e76b022e2f0b18d8220510f5
+          path: upstream
+          filter: blob:none
+          sparse-checkout: Scripts
+          lfs: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r Scripts/requirements-media.txt
+      - name: Check exact member matching
+        run: |
+          PYTHONPATH=Scripts python - <<'PY'
+          from audit_studio_npc_room_inventory import exact_room
+          assert exact_room("Param/NpcRoom/cat00.byml").group(1)=="cat00"
+          assert exact_room("a/SARC/Param/NpcRoom/cat00.byml.zs/zstd").group(1)=="cat00"
+          assert not exact_room("Param/Other/cat00.byml")
+          PY
+      - name: Scan native room resource candidates
+        run: python Scripts/audit_studio_npc_room_inventory.py --upstream upstream --output result --archive-limit 40
+      - name: Verify inventory evidence and JSON identities
+        run: |
+          python - <<'PY'
+          import json,hashlib,pathlib
+          root=pathlib.Path("result")
+          m=json.loads((root/"manifest.json").read_text())
+          s=m["summary"]
+          assert s["npc_catalog_identities"]==489
+          assert s["scanned"]+s["errors"]==s["direct_room_candidates"]+s["archive_selected"]
+          assert s["archive_candidates"]==s["archive_selected"]+s["unscanned_archives"]
+          assert s["parsed_room_sources"]==len(m["room_sources"])
+          assert not m["native_room_geometry_verified"] and not m["runtime_binding_verified"]
+          assert s["exact_npc_stem_candidates"]+len(m["npc_stems_without_exact_candidate"])==489
+          for r in m["room_sources"]:
+              assert not r["runtime_binding_verified"]
+              p=root/r["json_path"]
+              assert hashlib.sha256(p.read_bytes()).hexdigest()==r["json_sha256"]
+              assert json.loads(p.read_text())["format"]=="BYML"
+          assert len(m["geometry_candidates"])==s["geometry_filename_candidates"]
+          print("NPC_ROOM_INVENTORY_VERIFIED",json.dumps(s))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled()
+        with:
+          name: studio-npc-room-inventory-v1
+          path: result/
+          if-no-files-found: error
