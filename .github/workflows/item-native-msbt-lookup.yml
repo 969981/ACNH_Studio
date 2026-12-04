@@ -30,13 +30,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install -r Scripts/requirements.txt -r Scripts/requirements-media.txt lz4==4.4.4 unicorn==2.1.2
+      - run: pip install -r Scripts/requirements.txt -r Scripts/requirements-media.txt lz4==4.4.4 capstone==5.0.6 unicorn==2.1.2
       - uses: actions/download-artifact@v4
         with:
           name: original-remake-message-dispatch
           run-id: 46635533202
           github-token: ${{ github.token }}
           path: dispatch
+      - run: python -c "import capstone, lz4, unicorn; print(capstone.__version__, unicorn.__version__)"
       - run: python -m py_compile Scripts/audit_native_msbt_lookup.py
       - run: python Scripts/audit_native_msbt_lookup.py --upstream upstream --dispatch dispatch --out msbt-lookup
       - uses: actions/upload-artifact@v4
