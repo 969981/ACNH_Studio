@@ -2118,12 +2118,21 @@ def main():
                 for candidate_obj in (ma,mb,mc):
                     mptr(candidate_obj,mvt);mptr(candidate_obj+0x50,candidate_obj+0x48)
                 matched=set();mtrace=[]
+                joined_matches={};joined_match_args=[];joined_mode=[False]
                 def manager_boundary(uc,addr,size,user):
                     x0=uc.reg_read(UC_ARM64_REG_X0)
                     if addr==match_stub:
-                        assert x0 in (ma,mb,mc) and uc.reg_read(UC_ARM64_REG_X1)==request
+                        arg=uc.reg_read(UC_ARM64_REG_X1)
+                        assert x0 in (ma,mb,mc)
+                        if joined_mode[0]:
+                            assert arg in joined_matches
+                            joined_match_args.append((x0,arg))
+                            hit=x0 in joined_matches[arg]
+                        else:
+                            assert arg==request
+                            hit=x0 in matched
                         mtrace.append(("match",x0))
-                        uc.reg_write(UC_ARM64_REG_X0,int(x0 in matched))
+                        uc.reg_write(UC_ARM64_REG_X0,int(hit))
                     else:
                         assert addr in (lock_enter,lock_exit) and x0==lock_obj
                         mtrace.append(("lock" if addr==lock_enter else "unlock",x0))
@@ -2266,6 +2275,89 @@ def main():
                 selection_proof["native_manager_tls_dynamic_proof"]=tls_dynamic
                 print("REMAKE_MANAGER_TLS_DYNAMIC_PROOF",json.dumps(tls_dynamic),flush=True)
                 mptr(tls_cell,0)
+                # Join real cleanup and real manager lookup in one emulator.
+                # Only final release, lock imports and virtual matching remain
+                # explicit fixtures. No hook is installed at lookup_boundary.
+                for ins in helper_cfg["instructions"]:mmap_orig(int(ins["va"],16))
+                mmap_orig(manager_got);mmap_orig(fallback_boundary)
+                joined_obj=mf+0xb000;joined_manager_cell=mf+0xc000
+                joined_manager=mf+0xc100;joined_release=mf+0xd000
+                arg_a=request;arg_b=request+0x100
+                mptr(manager_got,joined_manager_cell)
+                mptr(mvt+0x38,joined_release)
+                def joined_release_boundary(uc,addr,size,user):
+                    x0=uc.reg_read(UC_ARM64_REG_X0);x1=uc.reg_read(UC_ARM64_REG_X1)
+                    if addr==fallback_boundary:
+                        assert x0 in (arg_a,arg_b)
+                        mtrace.append(("fallback",x0))
+                    else:
+                        assert addr==joined_release and x0 in (ma,mb,mc)
+                        assert x1 in joined_matches and x0 in joined_matches[x1]
+                        mtrace.append(("release",x1))
+                    uc.reg_write(UC_ARM64_REG_PC,uc.reg_read(UC_ARM64_REG_X30))
+                for va in (fallback_boundary,joined_release):
+                    me.hook_add(unicorn.UC_HOOK_CODE,joined_release_boundary,begin=va,end=va)
+                joined_calls=[]
+                def joined_lookup_site(uc,addr,size,user):
+                    assert uc.reg_read(UC_ARM64_REG_X0)==joined_manager
+                    joined_calls.append(uc.reg_read(UC_ARM64_REG_X1))
+                me.hook_add(unicorn.UC_HOOK_CODE,joined_lookup_site,begin=lookup_boundary,end=lookup_boundary)
+                joined_cases=[]
+                joined_mode[0]=True
+                for present in (False,True):
+                    mptr(joined_manager_cell,joined_manager if present else 0)
+                    for first in (False,True):
+                        for second in (False,True):
+                            for hit_a,hit_b in ((False,False),(True,False),(False,True),(True,True)) if present else ((False,False),):
+                                for v in (ma,mb,mc):
+                                    me.mem_write(v,bytes(0x100))
+                                    mptr(v,mvt);mptr(v+0x50,v+0x48)
+                                mu32(list_a,1);mptr(list_a+8,arr_a);mptr(arr_a,ma)
+                                mu32(list_b,1);mptr(list_b+8,arr_b);mptr(arr_b,mb)
+                                joined_matches.clear()
+                                joined_matches.update({arg_a:{ma} if hit_a else set(),arg_b:{mb} if hit_b else set()})
+                                mtrace.clear();joined_calls.clear();joined_match_args.clear()
+                                initial=bytearray([0xa5])*0x60
+                                struct.pack_into("<Q",initial,0x40,arg_a+8 if first else 0)
+                                struct.pack_into("<Q",initial,0x30,arg_b if second else 0)
+                                me.mem_write(joined_obj-8,bytes([0xa5])*8+bytes(initial)+bytes([0xa5])*8)
+                                me.reg_write(UC_ARM64_REG_X0,joined_obj);me.reg_write(UC_ARM64_REG_SP,msp)
+                                me.reg_write(UC_ARM64_REG_X30,retpc)
+                                me.emu_start(cleanup_helper,retpc,count=8192)
+                                assert me.reg_read(UC_ARM64_REG_PC)==retpc and me.reg_read(UC_ARM64_REG_SP)==msp
+                                expected=bytearray(initial)
+                                struct.pack_into("<QQ",expected,8,0xffffffff,0xffffffff)
+                                struct.pack_into("<I",expected,0x1c,0)
+                                args=[]
+                                if first:
+                                    struct.pack_into("<Q",expected,0x40,0);struct.pack_into("<I",expected,0x38,0)
+                                    args.append(arg_a)
+                                if second:
+                                    struct.pack_into("<Q",expected,0x30,0);struct.pack_into("<I",expected,0x28,0)
+                                    args.append(arg_b)
+                                want_trace=[];want_match_args=[]
+                                for arg in args:
+                                    if not present:want_trace.append(("fallback",arg));continue
+                                    want_trace.append(("lock",lock_obj))
+                                    for v in (ma,mb):
+                                        want_trace.append(("match",v));want_match_args.append((v,arg))
+                                        if v in joined_matches[arg]:break
+                                    want_trace.append(("unlock",lock_obj))
+                                    if joined_matches[arg]:want_trace.append(("release",arg))
+                                assert joined_calls==(args if present else []),(present,args,joined_calls)
+                                assert mtrace==want_trace and joined_match_args==want_match_args,(args,mtrace,want_trace)
+                                assert bytes(me.mem_read(joined_obj-8,0x70))==bytes([0xa5])*8+bytes(expected)+bytes([0xa5])*8
+                                joined_cases.append({"manager_present":present,"first_resource":first,"second_resource":second,
+                                    "first_match":hit_a,"second_match":hit_b,"native_lookup_calls":len(joined_calls),
+                                    "trace":[[k,hex(v)] for k,v in mtrace],"object_and_guards_verified":True})
+                joined_mode[0]=False
+                assert len(joined_cases)==20
+                joined_dynamic={"cases":len(joined_cases),"native_cleanup_and_lookup_same_execution":True,
+                    "manager_lookup_adapter_calls":0,"native_manager_lookup_calls":sum(r["native_lookup_calls"] for r in joined_cases),
+                    "virtual_match_fixture":True,"release_fixture":True,"fallback_fixture":True,"lock_import_fixture":True,
+                    "production_object_lifetime_verified":False,"ownership_verified":False,"promotion_authorized":False,"records":joined_cases}
+                selection_proof["native_cleanup_manager_joined_proof"]=joined_dynamic
+                print("REMAKE_CLEANUP_MANAGER_JOINED_PROOF",json.dumps(joined_dynamic),flush=True)
                 selection_proof["native_manager_child_dynamic_proof"]=child_dynamic
                 print("REMAKE_MANAGER_CHILD_DYNAMIC_PROOF",json.dumps(child_dynamic),flush=True)
                 selection_proof["native_manager_lookup_dynamic_proof"]=manager_dynamic
