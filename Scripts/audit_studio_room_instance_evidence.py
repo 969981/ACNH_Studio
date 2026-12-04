@@ -28,7 +28,7 @@ def main():
         with closing(Catalog(db).connect()) as con:
             ids={r[0]:r[1] for r in con.execute("SELECT item_id,base_kind FROM item_metadata")}
     require(len(ids)==11178,"item domain")
-    fields={};roomrows=[];instances=[];packed=[];root_tests=collections.Counter();shapes=collections.Counter()
+    fields={};roomrows=[];instances=[];packed=[];packed_noninteger=[];root_tests=collections.Counter();shapes=collections.Counter()
     def codec(v):
         require(type(v) is int and -(1<<63)<=v<(1<<64),"packed integer range")
         bits=v&((1<<64)-1)
@@ -46,8 +46,11 @@ def main():
             for i,x in enumerate(v):walk(x,path+"/*",concrete+"/"+str(i),room)
         else:
             f["values"][json.dumps(v,ensure_ascii=False)]+=1
-            if path.endswith("/5bc12308") and type(v) is int:
-                packed.append({"room_source":room,"field_path":concrete,"normalized_path":path,**codec(v)})
+            if path.endswith("/5bc12308"):
+                if type(v) is int:
+                    packed.append({"room_source":room,"field_path":concrete,"normalized_path":path,**codec(v)})
+                else:
+                    packed_noninteger.append({"room_source":room,"field_path":concrete,"normalized_path":path,"value":v,"value_type":type(v).__name__})
     for r in inv["room_sources"]:
         if r["path_evidence"]!="exact_param_npcroom_path":continue
         rel=PurePosixPath(r["json_path"]);require(rel.as_posix()==f"rooms/{r['byml_sha256']}.json","JSON path")
@@ -67,14 +70,20 @@ def main():
             instances.append({"room_source":room,"index":i,"fields_raw":x,"item_record_candidate":codec(ir["5bc12308"]),"coordinate_a_raw":x["42ea11db"],"coordinate_b_raw":x["e8e3d950"],"attribute_raw":x["ec86704a"],"transform_semantics_verified":False})
         walk(body,"$/<room>","$/"+key,room)
         roomrows.append({"room_source":room,"stem":stem,"root_key":key,"crc32_candidates":hits,"npc_candidates":link["candidates"],"instance_count":len(arr),"runtime_binding_verified":False})
-    require(len(roomrows)==426 and len(instances)==6961 and len(packed)==8239,"original occurrence accounting")
+    # The inventory counts keys independently of value type; compare every key to the
+    # accepted source count, then partition integers and other values without coercion.
+    expected_keys=sum(r["key_counts"].get("5bc12308",0) for r in inv["room_sources"] if r["path_evidence"]=="exact_param_npcroom_path")
+    expected_records=sum(r["key_counts"].get("d1541039",0) for r in inv["room_sources"] if r["path_evidence"]=="exact_param_npcroom_path")
+    print("ROOM_INSTANCE_ACCOUNTING",json.dumps({"rooms":len(roomrows),"instances":len(instances),"integer_values":len(packed),"noninteger_values":len(packed_noninteger),"source_keys":expected_keys,"source_records":expected_records}),flush=True)
+    require(len(roomrows)==426 and len(instances)==expected_records==6961,"original placement occurrence accounting")
+    require(len(packed)+len(packed_noninteger)==expected_keys==8239,"original packed key accounting")
     profiles=[{"path":k,"room_count":len(f["rooms"]),"types":dict(f["types"]),"array_lengths":dict(f["lengths"]),"distinct_scalar_values":len(f["values"]),"common_scalar_values":f["values"].most_common(16),"semantic_status":"unresolved"} for k,f in sorted(fields.items())]
     def write(n,o):(out/n).write_text(json.dumps(o,ensure_ascii=False,indent=2,allow_nan=False)+"\n","utf-8")
-    write("normalized-field-profiles.json",profiles);write("rooms.json",roomrows);write("placement-record-candidates.json",instances);write("packed-item-candidates.json",packed)
+    write("normalized-field-profiles.json",profiles);write("rooms.json",roomrows);write("placement-record-candidates.json",instances);write("packed-item-candidates.json",packed);write("packed-noninteger-values.json",packed_noninteger)
     roles=collections.defaultdict(collections.Counter)
     for r in packed:roles[r["normalized_path"]]["matches" if r["catalog_match"] else "unmatched"]+=1
-    summary={"rooms":len(roomrows),"normalized_paths":len(profiles),"room_body_shapes":len(shapes),"instance_records":len(instances),"packed_values":len(packed),"packed_catalog_matches":sum(r["catalog_match"] for r in packed),"instance_catalog_matches":sum(r["item_record_candidate"]["catalog_match"] for r in instances),"root_crc32_matches":dict(root_tests),"unmatched_room_stems":[r["stem"] for r in roomrows if not r["npc_candidates"]]}
-    files={n:file_sha(out/n) for n in ("normalized-field-profiles.json","rooms.json","placement-record-candidates.json","packed-item-candidates.json")}
+    summary={"rooms":len(roomrows),"normalized_paths":len(profiles),"room_body_shapes":len(shapes),"instance_records":len(instances),"packed_values":len(packed),"packed_noninteger_values":len(packed_noninteger),"packed_key_occurrences":expected_keys,"packed_catalog_matches":sum(r["catalog_match"] for r in packed),"instance_catalog_matches":sum(r["item_record_candidate"]["catalog_match"] for r in instances),"root_crc32_matches":dict(root_tests),"unmatched_room_stems":[r["stem"] for r in roomrows if not r["npc_candidates"]]}
+    files={n:file_sha(out/n) for n in ("normalized-field-profiles.json","rooms.json","placement-record-candidates.json","packed-item-candidates.json","packed-noninteger-values.json")}
     write("manifest.json",{"schema":"acnh-studio-room-instance-evidence-v1","upstream_commit":UPSTREAM,"catalog_sha256":BASELINE,"summary":summary,"files":files,"inventory_manifest_sha256":file_sha(a.inventory/"manifest.json"),"profile_manifest_sha256":file_sha(a.profiles/"manifest.json"),"packed_binding_verified":False,"transform_semantics_verified":False,"runtime_binding_verified":False})
     print("ROOM_INSTANCE_EVIDENCE",json.dumps(summary),flush=True)
     print("ROOM_PACKED_ROLE_COUNTS",json.dumps({k:dict(v) for k,v in roles.items()}),flush=True)
