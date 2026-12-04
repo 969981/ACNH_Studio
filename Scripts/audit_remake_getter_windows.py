@@ -2280,6 +2280,10 @@ def main():
                 # explicit fixtures. No hook is installed at lookup_boundary.
                 for ins in helper_cfg["instructions"]:mmap_orig(int(ins["va"],16))
                 mmap_orig(manager_got);mmap_orig(fallback_boundary)
+                fallback_import=0x04003e30;mmap_orig(fallback_import)
+                fallback_receiver=materialized(0x00347918,0x0034791c)
+                assert fallback_receiver==0x04c61c58
+                fallback_entries=[]
                 joined_obj=mf+0xb000;joined_manager_cell=mf+0xc000
                 joined_manager=mf+0xc100;joined_release=mf+0xd000
                 arg_a=request;arg_b=request+0x100
@@ -2287,16 +2291,19 @@ def main():
                 mptr(mvt+0x38,joined_release)
                 def joined_release_boundary(uc,addr,size,user):
                     x0=uc.reg_read(UC_ARM64_REG_X0);x1=uc.reg_read(UC_ARM64_REG_X1)
-                    if addr==fallback_boundary:
-                        assert x0 in (arg_a,arg_b)
-                        mtrace.append(("fallback",x0))
+                    if addr==fallback_import:
+                        assert x0==fallback_receiver and x1 in (arg_a,arg_b)
+                        mtrace.append(("fallback",x1))
                     else:
                         assert addr==joined_release and x0 in (ma,mb,mc)
                         assert x1 in joined_matches and x0 in joined_matches[x1]
                         mtrace.append(("release",x1))
                     uc.reg_write(UC_ARM64_REG_PC,uc.reg_read(UC_ARM64_REG_X30))
-                for va in (fallback_boundary,joined_release):
+                for va in (fallback_import,joined_release):
                     me.hook_add(unicorn.UC_HOOK_CODE,joined_release_boundary,begin=va,end=va)
+                def fallback_entry_site(uc,addr,size,user):
+                    fallback_entries.append(uc.reg_read(UC_ARM64_REG_X0))
+                me.hook_add(unicorn.UC_HOOK_CODE,fallback_entry_site,begin=fallback_boundary,end=fallback_boundary)
                 joined_calls=[]
                 def joined_lookup_site(uc,addr,size,user):
                     assert uc.reg_read(UC_ARM64_REG_X0)==joined_manager
@@ -2316,7 +2323,7 @@ def main():
                                 mu32(list_b,1);mptr(list_b+8,arr_b);mptr(arr_b,mb)
                                 joined_matches.clear()
                                 joined_matches.update({arg_a:{ma} if hit_a else set(),arg_b:{mb} if hit_b else set()})
-                                mtrace.clear();joined_calls.clear();joined_match_args.clear()
+                                mtrace.clear();joined_calls.clear();joined_match_args.clear();fallback_entries.clear()
                                 initial=bytearray([0xa5])*0x60
                                 struct.pack_into("<Q",initial,0x40,arg_a+8 if first else 0)
                                 struct.pack_into("<Q",initial,0x30,arg_b if second else 0)
@@ -2345,17 +2352,46 @@ def main():
                                     want_trace.append(("unlock",lock_obj))
                                     if joined_matches[arg]:want_trace.append(("release",arg))
                                 assert joined_calls==(args if present else []),(present,args,joined_calls)
+                                assert fallback_entries==([] if present else args),(present,args,fallback_entries)
                                 assert mtrace==want_trace and joined_match_args==want_match_args,(args,mtrace,want_trace)
                                 assert bytes(me.mem_read(joined_obj-8,0x70))==bytes([0xa5])*8+bytes(expected)+bytes([0xa5])*8
                                 joined_cases.append({"manager_present":present,"first_resource":first,"second_resource":second,
-                                    "first_match":hit_a,"second_match":hit_b,"native_lookup_calls":len(joined_calls),
+                                    "first_match":hit_a,"second_match":hit_b,"native_lookup_calls":len(joined_calls),"native_fallback_wrapper_calls":len(fallback_entries),
                                     "trace":[[k,hex(v)] for k,v in mtrace],"object_and_guards_verified":True})
                 joined_mode[0]=False
                 assert len(joined_cases)==20
                 joined_dynamic={"cases":len(joined_cases),"native_cleanup_and_lookup_same_execution":True,
                     "manager_lookup_adapter_calls":0,"native_manager_lookup_calls":sum(r["native_lookup_calls"] for r in joined_cases),
-                    "virtual_match_fixture":True,"release_fixture":True,"fallback_fixture":True,"lock_import_fixture":True,
+                    "virtual_match_fixture":True,"release_fixture":True,"fallback_fixture":False,"fallback_import_fixture":True,"lock_import_fixture":True,
+                    "native_fallback_wrapper_calls":sum(r["native_fallback_wrapper_calls"] for r in joined_cases),
                     "production_object_lifetime_verified":False,"ownership_verified":False,"promotion_authorized":False,"records":joined_cases}
+                assert joined_dynamic["native_fallback_wrapper_calls"]==4
+                # Candidate inventory, not vtable identity proof: require
+                # a plausible primary Itanium header and both executable slots.
+                code_targets={slot:BASE+r["addend"] for slot,r in rel.items()
+                    if r.get("symbol")==0 and r.get("type") in ("RELR",1027)
+                    and isinstance(r.get("addend"),int) and start<=r["addend"]<start+len(code)}
+                slot_pairs=[]
+                for ap in sorted(code_targets):
+                    if not all(ap+i*8 in code_targets for i in range(18)):continue
+                    try:
+                        if raw(ap-16,8)!=bytes(8):continue
+                        rtti=relative(BASE+ap-8)
+                        if rtti is None and raw(ap-8,8)!=bytes(8):continue
+                    except ValueError:continue
+                    slot_pairs.append({"address_point":hex(BASE+ap),"release_target":hex(code_targets[ap+0x38]),
+                        "match_target":hex(code_targets[ap+0x88]),"rtti":hex(BASE+rtti) if isinstance(rtti,int) else None})
+                pair_groups=defaultdict(list)
+                for row in slot_pairs:pair_groups[(row["release_target"],row["match_target"])].append(row["address_point"])
+                pair_inventory={"address_points":len(slot_pairs),"distinct_slot_pairs":len(pair_groups),
+                    "candidate_filter":"zero offset-to-top, null or relocated RTTI, 18 contiguous executable relocations",
+                    "candidate_filter_complete":False,"receiver_identity_verified":False,"ownership_verified":False,
+                    "candidates":slot_pairs,"promotion_authorized":False}
+                selection_proof["native_resource_vtable_candidate_inventory"]=pair_inventory
+                print("REMAKE_RESOURCE_VTABLE_CANDIDATES",json.dumps({k:v for k,v in pair_inventory.items() if k!="candidates"}),flush=True)
+                print("REMAKE_RESOURCE_VTABLE_PAIR_SAMPLE",json.dumps([
+                    {"release_target":k[0],"match_target":k[1],"address_points":v[:8],"count":len(v)}
+                    for k,v in sorted(pair_groups.items(),key=lambda p:(-len(p[1]),p[0]))[:24]]),flush=True)
                 selection_proof["native_cleanup_manager_joined_proof"]=joined_dynamic
                 print("REMAKE_CLEANUP_MANAGER_JOINED_PROOF",json.dumps(joined_dynamic),flush=True)
                 selection_proof["native_manager_child_dynamic_proof"]=child_dynamic
