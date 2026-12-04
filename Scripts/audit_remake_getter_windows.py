@@ -3917,6 +3917,100 @@ def main():
                     "sync_direct_call_inventory":sync_downstream,"callback_candidates":callback_inventory,
                     "actual_member_type_verified":False,"sync_teardown_executed":False,
                     "promotion_authorized":False}
+                # Native synchronization-object teardown: prove the actual
+                # ownership-state branches, vptr transitions and list unlink.
+                sync_import=bl_target(0x038e1aa4)
+                assert sync_import==0x040037c0
+                sync_vptr_first=materialized(0x038e1a94,0x038e1a98)
+                sync_vptr_final=materialized(0x038e1aa8,0x038e1aac)+16
+                assert len(sync_cfg["instructions"])==47
+                re=Uc(UC_ARCH_ARM64,UC_MODE_ARM);rpages=set()
+                re.mem_map(rf,0x10000,UC_PROT_READ|UC_PROT_WRITE|UC_PROT_EXEC)
+                for ins in sync_cfg["instructions"]:rmap(int(ins["va"],16))
+                for va in (sync_import,lock_enter,lock_exit):rmap(va)
+                sync_obj=rf+0x9000;sync_owner=rf+0xa000
+                sync_trace=[]
+                def sync_boundary(uc,addr,size,user):
+                    x0=uc.reg_read(UC_ARM64_REG_X0)
+                    if addr==sync_import:
+                        assert x0==sync_obj+0x20
+                        assert struct.unpack("<Q",bytes(uc.mem_read(sync_obj,8)))[0]==sync_vptr_first
+                        sync_trace.append("external_destroy")
+                    else:
+                        assert x0==sync_owner+0xb0
+                        assert struct.unpack("<Q",bytes(uc.mem_read(sync_obj,8)))[0]==sync_vptr_final
+                        sync_trace.append("lock" if addr==lock_enter else "unlock")
+                    uc.reg_write(UC_ARM64_REG_PC,uc.reg_read(UC_ARM64_REG_X30))
+                for va in (sync_import,lock_enter,lock_exit):
+                    re.hook_add(unicorn.UC_HOOK_CODE,sync_boundary,begin=va,end=va)
+                sync_cases=[]
+                for state in (0,1,sync_owner):
+                    for locking in (0,1):
+                        for off in (0x10,0x60):
+                            for neighbors in ("both","previous","next","none"):
+                                si=bytearray(0x110);oi=bytearray(0x210)
+                                si[:8]=si[-8:]=bytes([0xa5])*8;oi[:8]=oi[-8:]=bytes([0xa5])*8
+                                struct.pack_into("<QQ",si,8,0x1111222233334444,state)
+                                struct.pack_into("<II",oi,8+0x80,3,off)
+                                struct.pack_into("<I",oi,8+0xd0,locking)
+                                prev=sync_owner+0x100 if neighbors in ("both","previous") else 0
+                                nxt=sync_owner+0x120 if neighbors in ("both","next") else 0
+                                struct.pack_into("<QQ",si,8+off,prev,nxt)
+                                if prev:struct.pack_into("<Q",oi,8+0x108,sync_obj+off)
+                                if nxt:struct.pack_into("<Q",oi,8+0x120,sync_obj+off)
+                                es=bytearray(si);eo=bytearray(oi)
+                                struct.pack_into("<QQ",es,8,sync_vptr_final,1)
+                                want=["external_destroy"]
+                                if state==sync_owner:
+                                    if locking:want.extend(["lock","unlock"])
+                                    struct.pack_into("<QQ",es,8+off,0,0)
+                                    struct.pack_into("<I",eo,8+0x80,2)
+                                    if prev:struct.pack_into("<Q",eo,8+0x108,nxt)
+                                    if nxt:struct.pack_into("<Q",eo,8+0x120,prev)
+                                re.mem_write(sync_obj-8,bytes(si));re.mem_write(sync_owner-8,bytes(oi))
+                                sync_trace.clear()
+                                re.reg_write(UC_ARM64_REG_X0,sync_obj);re.reg_write(UC_ARM64_REG_SP,rsp)
+                                re.reg_write(UC_ARM64_REG_X30,rstop);re.emu_start(tail_sync,rstop,count=4096)
+                                assert re.reg_read(UC_ARM64_REG_PC)==rstop and re.reg_read(UC_ARM64_REG_SP)==rsp
+                                assert sync_trace==want,(state,locking,off,neighbors,sync_trace,want)
+                                assert bytes(re.mem_read(sync_obj-8,len(es)))==bytes(es)
+                                assert bytes(re.mem_read(sync_owner-8,len(eo)))==bytes(eo)
+                                sync_cases.append({"owner_state":"owned" if state==sync_owner else state,
+                                    "locking":bool(locking),"node_offset":off,"neighbors":neighbors,
+                                    "native_unlink":state==sync_owner,"trace":list(sync_trace),"memory_verified":True})
+                assert len(sync_cases)==48
+                # Resolve the tail class callbacks by the real relocated slots.
+                tail_callbacks=[BASE+relative(tail_vptr+off) for off in (0x80,0x88)]
+                assert tail_callbacks==[0x03868140,0x03868144]
+                callback_cases=[]
+                for target in tail_callbacks:
+                    assert decode_at(target).mnemonic=="ret"
+                    rmap(target)
+                    for fill in (0,0x5a,0xff):
+                        img=bytes([fill])*0x200
+                        re.mem_write(sync_obj, img)
+                        re.reg_write(UC_ARM64_REG_X0,sync_obj);re.reg_write(UC_ARM64_REG_SP,rsp)
+                        re.reg_write(UC_ARM64_REG_X30,rstop);re.emu_start(target,rstop,count=8)
+                        assert re.reg_read(UC_ARM64_REG_PC)==rstop and re.reg_read(UC_ARM64_REG_SP)==rsp
+                        assert re.reg_read(UC_ARM64_REG_X0)==sync_obj
+                        assert bytes(re.mem_read(sync_obj,len(img)))==img
+                        callback_cases.append({"target":hex(target),"fill":fill,"unchanged":True})
+                outer_callback_slots=[]
+                for off in (0x190,0x198):
+                    value=relative(outer_vptrs[2]+off)
+                    if isinstance(value,int):
+                        va=BASE+value
+                        outer_callback_slots.append({"slot":hex(off),"target":hex(va),
+                            "window":window(va,va+0x40) if start<=value<start+len(code) else []})
+                sync_dynamic={"cases":sync_cases,"native_sync_teardown_executed":True,
+                    "external_destroy_import_fixture":True,"lock_import_fixture":True,
+                    "sync_vptr_first":hex(sync_vptr_first),"sync_vptr_final":hex(sync_vptr_final),
+                    "tail_callback_cases":callback_cases,"tail_callback_adapter_calls":0,
+                    "outer_callback_targets":outer_callback_slots,
+                    "actual_member_type_verified":False,"production_ownership_verified":False,
+                    "promotion_authorized":False}
+                selection_proof["native_sync_teardown_proof"]=sync_dynamic
+                print("REMAKE_SYNC_TEARDOWN_PROOF",json.dumps(sync_dynamic),flush=True)
                 selection_proof["native_destructor_boundary_inventory"]=boundary_inventory
                 print("REMAKE_DESTRUCTOR_BOUNDARY_INVENTORY",json.dumps(boundary_inventory),flush=True)
                 selection_proof["native_complete_destructor_proof"]=complete_proof
