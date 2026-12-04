@@ -3522,6 +3522,122 @@ def main():
                     "two_list_membership_and_unlink_verified":True,"predicate_fixture":True,
                     "predicate_target":hex(notification_predicate),"predicate_cfg":predicate_cfg,
                     "lock_import_fixture":True,"production_ownership_verified":False,"promotion_authorized":False}
+                # Execute the shared recursive predicate without substituting
+                # the state-bit test. Check early exits and nested traversal.
+                assert len(predicate_cfg["instructions"])==49
+                re=Uc(UC_ARCH_ARM64,UC_MODE_ARM);rpages=set()
+                re.mem_map(rf,0x10000,UC_PROT_READ|UC_PROT_WRITE|UC_PROT_EXEC)
+                for graph in (predicate_cfg,*notify_graphs):
+                    for ins in graph["instructions"]:rmap(int(ins["va"],16))
+                for v in (lock_enter,lock_exit):rmap(v)
+                pred_nodes=[outer,rf+0xc400,rf+0xc800,rf+0xcc00]
+                pred_trace=[]
+                def pred_boundary(uc,addr,size,user):
+                    x0=uc.reg_read(UC_ARM64_REG_X0)
+                    if addr==notification_predicate:
+                        assert x0 in pred_nodes
+                        pred_trace.append(("visit",x0,uc.reg_read(UC_ARM64_REG_X1)))
+                    else:
+                        assert addr in (lock_enter,lock_exit)
+                        assert x0 in [n+0x188 for n in pred_nodes]+[parent+0x188,parent+0xf0]
+                        pred_trace.append(("lock" if addr==lock_enter else "unlock",x0))
+                        uc.reg_write(UC_ARM64_REG_PC,uc.reg_read(UC_ARM64_REG_X30))
+                for v in (notification_predicate,lock_enter,lock_exit):
+                    re.hook_add(unicorn.UC_HOOK_CODE,pred_boundary,begin=v,end=v)
+                def pred_images(masks,children,off):
+                    imgs=[bytearray(0x210) for _ in pred_nodes]
+                    for j,img in enumerate(imgs):
+                        img[:8]=img[-8:]=bytes([0xa5])*8
+                        struct.pack_into("<I",img,8+0x120,masks[j])
+                        sentinel=pred_nodes[j]+0x50
+                        struct.pack_into("<QQIi",img,8+0x50,sentinel,sentinel,0,off)
+                    for j,child_indices in children.items():
+                        sentinel=pred_nodes[j]+0x50
+                        nodes=[pred_nodes[k]+off for k in child_indices]
+                        struct.pack_into("<QQIi",imgs[j],8+0x50,nodes[-1] if nodes else sentinel,
+                            nodes[0] if nodes else sentinel,len(nodes),off)
+                        for k,c in enumerate(child_indices):
+                            struct.pack_into("<QQ",imgs[c],8+off,nodes[k-1] if k else sentinel,
+                                nodes[k+1] if k+1<len(nodes) else sentinel)
+                    return imgs
+                pred_cases=[]
+                for bit in (0,1,7,31):
+                    for off in (0x20,0x30):
+                        for label,marked,children,visits in (
+                            ("self",0,{0:[1,2]},[0]),
+                            ("empty",-1,{},[0]),
+                            ("first_child",1,{0:[1,2]},[0,1]),
+                            ("later_child",2,{0:[1,2]},[0,1,2]),
+                            ("all_miss",-1,{0:[1,2]},[0,1,2]),
+                            ("grandchild",3,{0:[1,2],1:[3]},[0,1,3]),
+                            ("deep_miss",-1,{0:[1,2],1:[3]},[0,1,3,2])):
+                            masks=[0]*4
+                            if marked>=0:masks[marked]=1<<bit
+                            imgs=pred_images(masks,children,off)
+                            for node,img in zip(pred_nodes,imgs):re.mem_write(node-8,bytes(img))
+                            pred_trace.clear()
+                            re.reg_write(UC_ARM64_REG_X0,outer);re.reg_write(UC_ARM64_REG_X1,bit)
+                            re.reg_write(UC_ARM64_REG_SP,rsp);re.reg_write(UC_ARM64_REG_X30,rstop)
+                            re.emu_start(notification_predicate,rstop,count=8192)
+                            assert re.reg_read(UC_ARM64_REG_PC)==rstop and re.reg_read(UC_ARM64_REG_SP)==rsp
+                            assert re.reg_read(UC_ARM64_REG_X0)==int(marked>=0)
+                            assert [pred_nodes.index(t[1]) for t in pred_trace if t[0]=="visit"]==visits
+                            def expected_pred_trace(j):
+                                want=[("visit",pred_nodes[j],bit)]
+                                if masks[j]&(1<<bit):return want,True
+                                want.append(("lock",pred_nodes[j]+0x188))
+                                hit=False
+                                for k in children.get(j,[]):
+                                    sub,hit=expected_pred_trace(k);want.extend(sub)
+                                    if hit:break
+                                want.append(("unlock",pred_nodes[j]+0x188))
+                                return want,hit
+                            assert pred_trace==expected_pred_trace(0)[0],(bit,off,label,pred_trace)
+                            for node,img in zip(pred_nodes,imgs):
+                                assert bytes(re.mem_read(node-8,0x210))==bytes(img)
+                            pred_cases.append({"bit":bit,"intrusive_offset":off,"case":label,
+                                "result":int(marked>=0),"visited_nodes":visits,"memory_verified":True})
+                assert len(pred_cases)==56
+                # Join both native owner notifications to the predicate.
+                # State may be present on the object or on its descendant.
+                notify_native_cases=[]
+                for target,head,lockoff in ((parent_notify,0x128,0x188),(alternate_notify,0x70,0xf0)):
+                    for mask in (0,1,2,3):
+                        for descendant in (False,True):
+                            imgs=pred_images([0,mask,0,0] if descendant else [mask,0,0,0],
+                                {0:[1]} if descendant else {},0x20)
+                            pi=bytearray(0x210);pi[:8]=pi[-8:]=bytes([0xa5])*8
+                            expected=bytearray(pi);es=[bytearray(img) for img in imgs]
+                            for idx in (0,1):
+                                base=head+idx*0x18;sentinel=parent+base
+                                offset=0x10;own_off=0xb0+idx*0x38+offset;own_node=outer+own_off
+                                struct.pack_into("<QQIi",pi,8+base,own_node,own_node,1,offset)
+                                struct.pack_into("<QQ",imgs[0],8+own_off,sentinel,sentinel)
+                                if mask&(1<<idx):
+                                    struct.pack_into("<QQIi",expected,8+base,sentinel,sentinel,0,offset)
+                                    struct.pack_into("<QQ",es[0],8+own_off,0,0)
+                                else:
+                                    struct.pack_into("<QQIi",expected,8+base,own_node,own_node,1,offset)
+                                    struct.pack_into("<QQ",es[0],8+own_off,sentinel,sentinel)
+                            for node,img in zip(pred_nodes,imgs):re.mem_write(node-8,bytes(img))
+                            re.mem_write(parent-8,bytes(pi));pred_trace.clear()
+                            re.reg_write(UC_ARM64_REG_X0,parent);re.reg_write(UC_ARM64_REG_X1,outer)
+                            re.reg_write(UC_ARM64_REG_SP,rsp);re.reg_write(UC_ARM64_REG_X30,rstop)
+                            re.emu_start(target,rstop,count=8192)
+                            assert re.reg_read(UC_ARM64_REG_PC)==rstop and re.reg_read(UC_ARM64_REG_SP)==rsp
+                            assert pred_trace[0]==("lock",parent+lockoff) and pred_trace[-1]==("unlock",parent+lockoff)
+                            assert [t[2] for t in pred_trace if t[0]=="visit" and t[1]==outer]==[0,1]
+                            assert bytes(re.mem_read(parent-8,0x210))==bytes(expected)
+                            for node,img in zip(pred_nodes,es):assert bytes(re.mem_read(node-8,0x210))==bytes(img)
+                            notify_native_cases.append({"entry":hex(target),"mask":mask,"descendant":descendant,
+                                "removed_groups":[idx for idx in (0,1) if mask&(1<<idx)],"memory_verified":True})
+                assert len(notify_native_cases)==16
+                pred_proof={"direct_cases":pred_cases,"joined_cases":notify_native_cases,
+                    "native_recursive_predicate_executed":True,"native_notification_predicate_same_execution":True,
+                    "predicate_adapter_calls":0,"lock_import_fixture":True,
+                    "production_ownership_verified":False,"promotion_authorized":False}
+                selection_proof["native_owner_predicate_proof"]=pred_proof
+                print("REMAKE_OWNER_PREDICATE_PROOF",json.dumps(pred_proof),flush=True)
                 selection_proof["native_owner_notification_proof"]=notify_proof
                 print("REMAKE_OWNER_NOTIFICATION_PROOF",json.dumps(notify_proof),flush=True)
                 selection_proof["native_active_state_transition_proof"]=state_proof
