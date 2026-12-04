@@ -1,0 +1,95 @@
+name: Publish verified bridge variants V1
+on:
+  pull_request:
+    paths: ['.github/workflows/publish-bridge-variants-v1.yml']
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-bridge-variants-v1.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: studio-bridge-variants-v1-publication
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: studio-bridge-variants-v1-release-candidate
+          run-id: 47247256584
+          github-token: ${{ github.token }}
+          path: bundle
+      - name: Verify accepted archive and all 48 GLB members
+        run: |
+          cd bundle
+          echo 'dfc2cce57198c2e7dbd8fbb42cd6c77707f0100fde03664ea7127022a3fe940f  bridge-variants-v1.zip' | sha256sum -c -
+          python - <<'PY'
+          import hashlib,json,struct,zipfile,pathlib
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          prefix='derived/studio/3.0.3/bridge-variants-v1/'
+          with zipfile.ZipFile('bridge-variants-v1.zip') as z:
+              assert z.testzip() is None
+              raw=z.read(prefix+'bridge-variants.json')
+              assert sha(raw)=='c31581392da829cf33a232d00425ac6759690f081ce32adaab399f109cc7d8fc'
+              m=json.loads(raw)
+              assert m['schema']=='acnh-studio-bridge-variant-catalog-v1'
+              assert m['summary']=={'bridge_families':8,'bridge_variants':48,'nonbridge_records':8}
+              assert not m['runtime_selection_verified'] and not m['client_integrated']
+              paths={prefix+'bridge-variants.json'}
+              ids=set()
+              for g in m['groups']:
+                  i=g['item_id']
+                  assert i in range(5912,5920) and i not in ids
+                  ids.add(i)
+                  assert len(g['variants'])==6 and {v['variant_id'] for v in g['variants']}=={'03','04','05','Diagonal025','Diagonal030','Diagonal035'}
+                  assert g['default_preview_variant']=='03' and g['default_is_derived_ui_choice']
+                  for v in g['variants']:
+                      rel=v['source_path']
+                      assert rel==f"models/{i}/{g['family']}{v['variant_id']}.glb"
+                      assert not v['native_runtime_selection_verified']
+                      p=prefix+rel
+                      assert p not in paths
+                      glb=z.read(p)
+                      assert sha(glb)==v['glb_sha256']
+                      assert len(glb)>=20 and glb[:4]==b'glTF' and struct.unpack('<II',glb[4:12])==(2,len(glb))
+                      paths.add(p)
+              assert len(ids)==8 and len(paths)==49 and len(z.namelist())==49 and set(z.namelist())==paths
+          assert pathlib.Path('SHA256SUMS.txt').read_text().strip()=='dfc2cce57198c2e7dbd8fbb42cd6c77707f0100fde03664ea7127022a3fe940f  bridge-variants-v1.zip'
+          print('BRIDGE_RELEASE_VERIFIED',48,49)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-bridge-variants-release
+          path: bundle/
+          if-no-files-found: error
+  publish:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-bridge-variants-release
+          path: bundle
+      - name: Publish immutable verified resource release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: bridge-variants-v1
+        run: |
+          cd bundle
+          echo 'dfc2cce57198c2e7dbd8fbb42cd6c77707f0100fde03664ea7127022a3fe940f  bridge-variants-v1.zip' | sha256sum -c -
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" bridge-variants-v1.zip SHA256SUMS.txt --target "$GITHUB_SHA" --title "Bridge Variants V1" --notes "48 derived snow-filtered GLBs, 8 bridge families and 6 variants each. Windows and Linux real WebView switching passed (run 47247256584). Not native material or runtime selection proof. Extract at the Studio resource root." --latest=false
+          fi
+          mkdir check
+          gh release download "$TAG" --pattern bridge-variants-v1.zip --pattern SHA256SUMS.txt --dir check
+          echo 'dfc2cce57198c2e7dbd8fbb42cd6c77707f0100fde03664ea7127022a3fe940f  check/bridge-variants-v1.zip' | sha256sum -c -
+          cmp SHA256SUMS.txt check/SHA256SUMS.txt
+          gh release view "$TAG" --json url,assets
