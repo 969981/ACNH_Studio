@@ -1,0 +1,74 @@
+name: Studio room model index
+on:
+  pull_request:
+    paths:
+      - Scripts/audit_studio_room_model_index.py
+      - .github/workflows/studio-room-model-index.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  index:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            Scripts
+            derived/studio/3.0.3/final-release
+      - uses: actions/checkout@v4
+        with:
+          repository: 969981/ACNH_Resources
+          ref: 8070bdffdaf57066e76b022e2f0b18d8220510f5
+          path: upstream
+          filter: blob:none
+          sparse-checkout: Scripts
+          lfs: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: studio-room-layout-browser-v2
+          run-id: 47333558534
+          github-token: ${{ github.token }}
+          path: browser
+      - uses: actions/download-artifact@v4
+        with:
+          name: studio-model-media-v1-release-candidate
+          run-id: 46824379745
+          github-token: ${{ github.token }}
+          path: media
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r Scripts/requirements-media.txt
+      - run: python Scripts/audit_studio_room_model_index.py --browser browser --upstream upstream --media media/studio-model-media-v1.zip --output result
+      - name: Verify complete instance partition and model resource references
+        run: |
+          python - <<'PY'
+          import json,hashlib,pathlib,collections
+          p=pathlib.Path("result")
+          m=json.loads((p/"manifest.json").read_text());s=m["summary"]
+          for n,d in m["files"].items():assert hashlib.sha256((p/n).read_bytes()).hexdigest()==d
+          assert not m["native_binding_verified"] and not m["instance_variant_verified"] and not m["world_transform_verified"]
+          rows=json.loads((p/"room-item-model-index.json").read_text());links=json.loads((p/"room-model-instance-links.json").read_text())
+          idx={r["item_id"]:r for r in rows};assert len(idx)==len(rows)
+          src=json.loads(pathlib.Path("browser/room-browser-v2-data.json").read_text())
+          expected={(r["stem"],x["role"],x["ordinal"]):(x["item_id"],x["raw_hex_le"]) for r in src for x in r["placements"] if x["role"]=="furniture" and x["space_class"]!="room_marker"}
+          assert len(links)==len(expected)==5271
+          assert {(r["stem"],r["role"],r["ordinal"]):(r["item_id"],r["raw_hex_le"]) for r in links}==expected
+          for r in links:
+              q=idx[r["item_id"]]
+              assert r["archive_classification"]==q["archive_classification"] and r["existing_item_id_glb"]==(q["existing_glb"] is not None)
+              assert not r["exact_instance_variant_verified"]
+          assert sum(s["placement_archive_counts"].values())==5271
+          assert sum(s["surface_archive_counts"].values())==1278
+          todo=json.loads((p/"conversion-priority.json").read_text())
+          assert {r["item_id"]:r["instance_count"] for r in todo}==dict(collections.Counter(r["item_id"] for r in links if not r["existing_item_id_glb"]))
+          print("ROOM_MODEL_INDEX_VERIFIED",json.dumps(s))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studio-room-model-index-v1
+          path: result/
+          if-no-files-found: error
