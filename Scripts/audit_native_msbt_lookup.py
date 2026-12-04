@@ -115,6 +115,82 @@ def main():
         return actual_count,sha(actual)
     print("REMAKE_NATIVE_OUTPUT_LAYOUT",json.dumps({"vptr":hex(output_vptr),"slot":hex(output_slot),
         "target":hex(output_target),"memcpy_compatibility":True}),flush=True)
+    # Link the real message core, resource search, label search and output
+    # helper in a single emulation invocation with original archive bytes.
+    core_entry=0x03d4cd40;formatter_entry=0x038d1270;format_plt=0x04004ee0
+    original(core_entry,0x14c);original(formatter_entry,0xc0);original(format_plt,16)
+    member_fmt=0x04081b02;original(member_fmt,8)
+    assert raw(member_fmt-BASE,8)==b"%s.msbt"+bytes(1)
+    manager_got=0x04bb2718;core_buffer_got=0x04bb21f8
+    original(manager_got,8);original(core_buffer_got,8)
+    manager_global=relative(manager_got)
+    assert manager_global==0x05af83f0
+    core_vptr=relative(core_buffer_got)+16
+    assert core_vptr==0x048f9a70
+    ptr(core_buffer_got,core_vptr-16)
+    core_slot=core_vptr+0x18;core_method=relative(core_slot)
+    original(core_slot,8);ptr(core_slot,core_method)
+    original(core_method,0x14)
+    # Original global indirection points to a synthetic manager containing
+    # a single list node. The node is the already validated resource owner.
+    manager_cell=mem+0x2100;manager=mem+0x3000;member408=mem+0x4000
+    container=mem+0x5000
+    ptr(manager_got,manager_cell);ptr(manager_cell,manager)
+    ptr(manager+0x408,member408);ptr(member408+8,container)
+    ptr(container+0x10,owner+0x20);u32(container+0x1c,0x20)
+    ptr(owner+0x28,container+8)
+    member_wrapper=mem+0xe400;label_wrapper=mem+0xe500
+    member_buf=mem+0xe600;label_buf=mem+0xe700
+    ptr(member_wrapper,vptr);ptr(member_wrapper+8,member_buf)
+    ptr(label_wrapper,vptr);ptr(label_wrapper+8,label_buf)
+    core_formats=[0];trace_counts={name:0 for name in ("core","resource","label","output")}
+    def host_member_format(uc,addr,size,user):
+        from unicorn.arm64_const import UC_ARM64_REG_X3
+        dest,cap,fmt,ap=[uc.reg_read(r) for r in (UC_ARM64_REG_X0,UC_ARM64_REG_X1,UC_ARM64_REG_X2,UC_ARM64_REG_X3)]
+        assert cap==256 and fmt==member_fmt
+        _,gr,_,go,vo=struct.unpack("<QQQii",bytes(uc.mem_read(ap,32)))
+        assert go==-48 and vo==-128
+        p=struct.unpack("<Q",bytes(uc.mem_read(gr+go,8)))[0]
+        assert p==member_buf
+        name=bytes(uc.mem_read(p,128)).split(bytes(1),1)[0]
+        data=name+b".msbt"
+        assert len(data)<cap
+        uc.mem_write(dest,data+bytes(1))
+        uc.reg_write(UC_ARM64_REG_X0,len(data))
+        uc.reg_write(UC_ARM64_REG_PC,uc.reg_read(UC_ARM64_REG_X30))
+        core_formats[0]+=1
+    emu.hook_add(UC_HOOK_CODE,host_member_format,begin=format_plt,end=format_plt)
+    trace_sites={core_entry:"core",resource_entry:"resource",label_entry:"label",output_entry:"output"}
+    def trace_call(uc,addr,size,user):trace_counts[trace_sites[addr]]+=1
+    for addr in trace_sites:emu.hook_add(UC_HOOK_CODE,trace_call,begin=addr,end=addr)
+    linked_core_cases=[]
+    def check_linked_core(loc,member,label,expected):
+        name=member.split("/")[-1].removesuffix(".msbt")
+        emu.mem_write(member_buf,name.encode()+bytes(1))
+        emu.mem_write(label_buf,label.encode()+bytes(1))
+        cap=1024
+        emu.mem_write(out_buf-8,bytes([165])*8+bytes(cap*2)+bytes([165])*8)
+        emu.mem_write(out_obj,bytes(0x20))
+        ptr(out_obj,output_vptr);ptr(out_obj+8,out_buf);u32(out_obj+0x10,cap)
+        before=trace_counts.copy();fmt_before=core_formats[0]
+        emu.reg_write(UC_ARM64_REG_X2,label_wrapper)
+        ret=run(core_entry,out_obj,member_wrapper)
+        delta={k:trace_counts[k]-before[k] for k in before}
+        assert delta=={"core":1,"resource":1,"label":int(not member.endswith("MissingControl.msbt")),"output":1},(loc,member,label,delta)
+        assert core_formats[0]-fmt_before==1
+        n=read(out_obj+0x18,"<I")[0]
+        assert n<cap and ret==int(expected is not None)
+        assert bytes(emu.mem_read(out_buf-8,8))==bytes([165])*8
+        assert bytes(emu.mem_read(out_buf+cap*2,8))==bytes([165])*8
+        data=bytes(emu.mem_read(out_buf,n*2))
+        assert bytes(emu.mem_read(out_buf+n*2,2))==bytes(2)
+        if expected is None:
+            assert n==0 and not data
+        else:
+            visible,_,err=visible_msbt(data.decode("utf-16-le"))
+            assert not err and visible==expected,(loc,member,label,visible,expected)
+        linked_core_cases.append({"locale":loc,"member":member,"label":label,"found":bool(ret),
+            "length_u16":n,"output_sha256":sha(data),"trace":delta})
     rows=[];resource_checks=[];matched=set()
     for loc in LOCALES:
         archive_path=f"Message/String_{loc}.sarc.zs";b=get(archive_path)
@@ -156,7 +232,9 @@ def main():
             found=run(resource_entry,owner,query)
             assert found==(catalog[member][0] if member in catalog else 0),(loc,member,hex(found))
             resource_checks.append({"locale":loc,"member":member,"found":bool(found)})
-            if not found:continue
+            if not found:
+                check_linked_core(loc,member,"Bromide_06426_0",None)
+                continue
             handle,sections,blob,parsed=catalog[member]
             lbl_addr,lbl=sections["LBL1"];txt_addr,txt=sections["TXT2"]
             count=struct.unpack_from("<I",txt)[0];groups=struct.unpack_from("<I",lbl)[0]
@@ -169,6 +247,7 @@ def main():
                 if entry is None:
                     assert text_ptr==0,(loc,member,label,hex(text_ptr))
                     check_output(0,0,16)
+                    check_linked_core(loc,member,label,None)
                     output_checks.append({"locale":loc,"member":member,"label":label,"mode":"missing","returned":False})
                     rows.append({"locale":loc,"member":member,"label":label,"found":False});continue
                 idx=entry["index"];start=offsets[idx];end=offsets[idx+1] if idx+1<count else len(txt)
@@ -180,6 +259,7 @@ def main():
                 assert not err and visible==expected,(loc,member,label,visible,expected,length)
                 proof=pinned[(loc,member,label)]
                 assert proof["text_index"]==idx and proof["text"]==visible and proof["msbt_sha256"]==sha(blob)
+                check_linked_core(loc,member,label,visible)
                 n,digest=check_output(text_ptr,length,max(16,length+1))
                 output_checks.append({"locale":loc,"member":member,"label":label,"mode":"full","length_u16":n,"output_sha256":digest})
                 if length>0 and not any(c in actual for c in (chr(14),chr(15))):
@@ -193,12 +273,14 @@ def main():
             for addr,body in sections.values():assert bytes(emu.mem_read(addr,len(body)))==body
     assert matched==set(pinned) and len(matched)==112
     assert sum(r["mode"]=="full" for r in output_checks)==112
-    report={"schema":"acnh-native-msbt-lookup-v2","source_dispatch_sha256":sha((a.dispatch/"message-dispatch.json").read_bytes()),
+    assert len(linked_core_cases)==644 and sum(r["found"] for r in linked_core_cases)==112
+    assert core_formats[0]==644
+    report={"schema":"acnh-native-msbt-lookup-v3","source_dispatch_sha256":sha((a.dispatch/"message-dispatch.json").read_bytes()),
         "resource_name_crc32_and_exact_comparison":True,"native_resource_lookup_executed":True,
         "native_label_lookup_executed":True,"original_msbt_sections_unchanged":True,"original_length_adjustment":adjustment,
-        "resource_checks":resource_checks,"label_checks":rows,"output_checks":output_checks,"native_output_helper_executed":True,"host_memcpy_calls":host_copies[0],"native_memcpy_implementation_verified":False,"output_full_cases":sum(r["mode"]=="full" for r in output_checks),"output_truncated_cases":sum(r["mode"]=="truncated" for r in output_checks),"output_missing_cases":sum(r["mode"]=="missing" for r in output_checks),"matched":len(matched),"missing":sum(not r["found"] for r in rows),
+        "resource_checks":resource_checks,"label_checks":rows,"linked_core_cases":linked_core_cases,"linked_core_case_count":len(linked_core_cases),"linked_core_hits":sum(r["found"] for r in linked_core_cases),"linked_core_misses":sum(not r["found"] for r in linked_core_cases),"native_message_core_single_execution":True,"native_item_caller_same_execution":False,"host_member_formatter_calls":core_formats[0],"output_checks":output_checks,"native_output_helper_executed":True,"host_memcpy_calls":host_copies[0],"native_memcpy_implementation_verified":False,"output_full_cases":sum(r["mode"]=="full" for r in output_checks),"output_truncated_cases":sum(r["mode"]=="truncated" for r in output_checks),"output_missing_cases":sum(r["mode"]=="missing" for r in output_checks),"matched":len(matched),"missing":sum(not r["found"] for r in rows),
         "synthetic_resource_registry_and_section_descriptors":True,"production_loader_verified":False,"promotion_authorized":False}
     a.out.mkdir(parents=True,exist_ok=False)
     (a.out/"native-msbt-lookup.json").write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n")
-    print("REMAKE_NATIVE_MSBT_LOOKUP",json.dumps({k:v for k,v in report.items() if k not in ("resource_checks","label_checks","output_checks")},ensure_ascii=False),flush=True)
+    print("REMAKE_NATIVE_MSBT_LOOKUP",json.dumps({k:v for k,v in report.items() if k not in ("resource_checks","label_checks","output_checks","linked_core_cases")},ensure_ascii=False),flush=True)
 if __name__=="__main__":main()
