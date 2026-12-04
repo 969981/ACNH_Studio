@@ -344,7 +344,7 @@ async function runSmoke(){
       const image=new Image();image.src=src;await image.decode();
       check(image.naturalWidth===1024&&image.naturalHeight===1024,"WebView PNG decode");
     }
-    const fixture=await invoke<{photo_id:number;unique_id:number;ambiguous_id:number;remake_id:number;outfit_id:number;outfit_models?:import("./outfitViewerAudit.mjs").OutfitAuditRecord[];npc_photos?:Row[];general_models?:(import("./outfitViewerAudit.mjs").OutfitAuditRecord&{scope:string;path:string;sha256:string;model_path:string})[]}|null>("smoke_preview_fixture");
+    const fixture=await invoke<{photo_id:number;unique_id:number;ambiguous_id:number;remake_id:number;outfit_id:number;outfit_models?:import("./outfitViewerAudit.mjs").OutfitAuditRecord[];npc_photos?:Row[];bridge_groups?:{item_id:number;default_preview_variant:string;variants:{variant_id:string;glb_sha256:string}[]}[];general_models?:(import("./outfitViewerAudit.mjs").OutfitAuditRecord&{scope:string;path:string;sha256:string;model_path:string})[]}|null>("smoke_preview_fixture");
     check(!!fixture,"missing independent static preview smoke fixture");
     const photo=await invoke<Row[]>("catalog_static_preview",{itemId:fixture!.photo_id});
     const unique=await invoke<Row[]>("catalog_static_preview",{itemId:fixture!.unique_id});
@@ -515,6 +515,44 @@ async function runSmoke(){
         generalAudit="; GENERAL_MODEL_WEBGL "+JSON.stringify({...result,new_thumbnails:gaps,existing_thumbnails_preserved:samples,png_decoded:119});
       }finally{controller.abort();host.remove();}
     }
+    let bridgeAudit="";
+    if(fixture!.bridge_groups){
+      const groups=fixture!.bridge_groups;
+      check(groups.length===8&&new Set(groups.map(g=>g.item_id)).size===8,"bridge family partition");
+      const mount=document.createElement("div");
+      mount.style.cssText="position:fixed;top:0;left:0;width:640px;height:480px;background:white;z-index:105";
+      document.body.appendChild(mount);
+      const view=createRoot(mount);
+      let passed=0;
+      try{
+        for(const g of groups){
+          check(g.variants.length===6&&new Set(g.variants.map(v=>v.variant_id)).size===6,"bridge variant partition");
+          view.render(<OutfitModel key={g.item_id} itemId={g.item_id}/>);
+          const selector=()=>mount.querySelector<HTMLSelectElement>('select[aria-label="桥梁模型变体"]');
+          const canvasHost=()=>mount.querySelector<HTMLDivElement>(".outfit-model-canvas");
+          await wait(()=>!!selector()&&selector()!.options.length===6,"bridge selector "+g.item_id);
+          check(selector()!.value===g.default_preview_variant,"bridge default");
+          const button=Array.from(mount.querySelectorAll("button")).find(b=>b.textContent==="打开 3D 模型");
+          check(!!button,"open bridge viewer");button!.click();
+          for(const v of g.variants){
+            const raw=await invoke<ArrayBuffer>("catalog_bridge_variant_bytes",{itemId:g.item_id,variantId:v.variant_id});
+            const digest=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",raw))).map(b=>b.toString(16).padStart(2,"0")).join("");
+            check(digest===v.glb_sha256,"bridge IPC SHA256 "+v.variant_id);
+            if(selector()!.value!==v.variant_id){
+              selector()!.value=v.variant_id;selector()!.dispatchEvent(new Event("change",{bubbles:true}));
+            }
+            await wait(()=>canvasHost()?.dataset.status==="ready"&&canvasHost()?.dataset.variantId===v.variant_id,"bridge actual switch "+g.item_id+"/"+v.variant_id);
+            check(Number(canvasHost()!.dataset.drawCalls)>0&&Number(canvasHost()!.dataset.triangles)>0&&canvasHost()!.querySelectorAll("canvas").length===1,"bridge WebGL draw");
+            passed++;
+          }
+          const close=Array.from(mount.querySelectorAll("button")).find(b=>b.textContent==="关闭 3D");
+          check(!!close,"close bridge viewer");close!.click();
+          await wait(()=>!canvasHost(),"bridge viewer disposal");
+        }
+        check(passed===48,"all bridge variants");
+        bridgeAudit="; BRIDGE_VARIANT_WEBVIEW "+JSON.stringify({families:groups.length,passed});
+      }finally{view.unmount();mount.remove();}
+    }
     let npcAudit="";
     if(fixture!.npc_photos){
       const expected=fixture!.npc_photos;
@@ -569,7 +607,7 @@ async function runSmoke(){
     check(recipe.total===924&&recipe.items.length===1,"recipe query");
     let rejected=false;try{await invoke<string>("catalog_image",{path:"assets/images/../../README.md"});}catch{rejected=true;}
     check(rejected,"invalid path must be rejected");
-    await invoke("smoke_finish",{passed:true,message:"React mounted; actual virtual first/last item and bounded DOM; coverage "+JSON.stringify(coverage)+"; item/NPC/recipe IPC, grid provenance, coalesced cache, two derived PNG decodes, static photo selector and unique PNG WebView decode, ambiguity excluded from unique API, dual family selector and both original PNG decodes, FtrIcon/photo/unique/remake-zero/outfit grid decode and provenance, binary GLB SHA256 readback, actual textured WebGL2 pixels and viewer disposal, traversal rejected"+fullAudit+generalAudit+npcAudit});
+    await invoke("smoke_finish",{passed:true,message:"React mounted; actual virtual first/last item and bounded DOM; coverage "+JSON.stringify(coverage)+"; item/NPC/recipe IPC, grid provenance, coalesced cache, two derived PNG decodes, static photo selector and unique PNG WebView decode, ambiguity excluded from unique API, dual family selector and both original PNG decodes, FtrIcon/photo/unique/remake-zero/outfit grid decode and provenance, binary GLB SHA256 readback, actual textured WebGL2 pixels and viewer disposal, traversal rejected"+fullAudit+generalAudit+bridgeAudit+npcAudit});
   }catch(e){await invoke("smoke_finish",{passed:false,message:String(e)});}
 }
 createRoot(document.getElementById("root")!).render(<App/>);
