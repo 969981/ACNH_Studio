@@ -50,12 +50,16 @@ jobs:
           p=pathlib.Path("result")
           m=json.loads((p/"manifest.json").read_text())
           s=m["summary"]
-          assert (s["rooms"],s["instance_records"],s["packed_values"])==(426,6961,8239)
+          assert (s["rooms"],s["instance_records"],s["packed_key_occurrences"])==(426,6961,8239)
+          assert s["packed_values"]+s["packed_noninteger_values"]==8239
           assert not m["packed_binding_verified"] and not m["transform_semantics_verified"] and not m["runtime_binding_verified"]
           for n,h in m["files"].items():
               assert hashlib.sha256((p/n).read_bytes()).hexdigest()==h
           records=json.loads((p/"packed-item-candidates.json").read_text())
-          assert len(records)==8239
+          assert len(records)==s["packed_values"]
+          noninteger=json.loads((p/"packed-noninteger-values.json").read_text())
+          assert len(noninteger)==s["packed_noninteger_values"]
+          assert all(type(r["value"]) is not int for r in noninteger)
           for r in records:
               b=struct.pack("<HBBI",r["item_id_candidate"],r["flag2_raw"],r["flag3_raw"],r["free_param_raw"])
               assert b.hex()==r["raw_hex_le"] and int.from_bytes(b,"little")==r["raw_value"]%2**64
