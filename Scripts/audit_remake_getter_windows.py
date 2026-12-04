@@ -2487,6 +2487,102 @@ def main():
                     "global_init_window":window(0x038cbb00,0x038cbc10),
                     "full_registration_entry_verified":False,"registered_object_vptr_verified":False,
                     "ownership_verified":False,"promotion_authorized":False}
+                # The registered pointer is the constructor return value.
+                # Recover the exact derived address point, not a guessed
+                # vtable from the global candidate inventory.
+                derived_vptr=materialized(0x038c703c,0x038c7040)
+                assert derived_vptr==0x04b64448
+                assert bl_target(0x038c7038)==0x038ca450
+                assert decode_at(0x038c7048).op_str=="x8, [x19]"
+                assert decode_at(0x038c7120).op_str=="x0, x19"
+                derived_slots={}
+                for off in range(0,0x90,8):
+                    value=relative(derived_vptr+off)
+                    assert isinstance(value,int),(hex(derived_vptr),off)
+                    derived_slots[hex(off)]=hex(BASE+value)
+                match_va=int(derived_slots["0x88"],16)
+                release_va=int(derived_slots["0x38"],16)
+                derived_proof={"registration_constructor":hex(constructor_target),
+                    "base_constructor":"0x38ca450","derived_vptr":hex(derived_vptr),
+                    "derived_vptr_store":"0x38c7048","return_site":"0x38c7120",
+                    "registration_store":"0x38cb5cc","slots":derived_slots,
+                    "match_cfg":reachable(match_va,match_va+0x1000),
+                    "release_cfg":reachable(release_va,release_va+0x1000),
+                    "base_constructor_cfg":reachable(0x038ca450,0x038cb450),
+                    "primary_registration_static_link":True,
+                    "all_production_resource_types_verified":False,
+                    "ownership_verified":False,"promotion_authorized":False}
+                # Independent execution of the derived constructor with
+                # explicitly modeled base constructor. Also exercise the
+                # real early return without invoking any modeled endpoint.
+                de=Uc(UC_ARCH_ARM64,UC_MODE_ARM)
+                dpages=set()
+                def dmap(va):
+                    page=va&~4095
+                    if page not in dpages:
+                        de.mem_map(page,4096,UC_PROT_READ|UC_PROT_WRITE|UC_PROT_EXEC)
+                        de.mem_write(page,raw(page-BASE,4096))
+                        dpages.add(page)
+                for ins in constructor_cfg["instructions"]:dmap(int(ins["va"],16))
+                for v in (0x038ca450,lock_enter,lock_exit):dmap(v)
+                df=0x7c000000;de.mem_map(df,0x10000,UC_PROT_READ|UC_PROT_WRITE|UC_PROT_EXEC)
+                dobj=df+0x1000;dexternal=df+0x3000;dstop=df+0x5000;dsp=df+0xf000
+                from unicorn.arm64_const import UC_ARM64_REG_X2,UC_ARM64_REG_X3
+                dtrace=[];dmode=[0,0]
+                def dptr(a,v):de.mem_write(a,struct.pack("<Q",v))
+                def du32(a,v):de.mem_write(a,struct.pack("<I",v))
+                def dread(a):return struct.unpack("<Q",bytes(de.mem_read(a,8)))[0]
+                def ctor_boundary(uc,addr,size,user):
+                    a0=uc.reg_read(UC_ARM64_REG_X0)
+                    if addr==0x038ca450:
+                        assert a0==dobj
+                        assert uc.reg_read(UC_ARM64_REG_X3)==dobj
+                        dtrace.append("base_constructor")
+                        dptr(dobj+0x30,dexternal)
+                        dptr(dobj+0x38,0x1000)
+                        du32(dobj+0x88,dmode[0]);du32(dobj+0xd0,dmode[1])
+                    else:
+                        assert addr in (lock_enter,lock_exit) and a0==dobj+0xb0
+                        dtrace.append("lock" if addr==lock_enter else "unlock")
+                    uc.reg_write(UC_ARM64_REG_PC,uc.reg_read(UC_ARM64_REG_X30))
+                for v in (0x038ca450,lock_enter,lock_exit):
+                    de.hook_add(unicorn.UC_HOOK_CODE,ctor_boundary,begin=v,end=v)
+                derived_cases=[]
+                for size in (0,0x128,0x129,0x12f,0x130,0x200):
+                    for inline in (0,1):
+                        for locking in (0,1):
+                            dmode[:]=[inline,locking];dtrace.clear()
+                            de.mem_write(dobj-8,bytes([0xa5])*8+bytes(0x200)+bytes([0xa5])*8)
+                            de.mem_write(dexternal-8,bytes([0xa5])*8+bytes(0x40)+bytes([0xa5])*8)
+                            de.reg_write(UC_ARM64_REG_X0,dobj);de.reg_write(UC_ARM64_REG_X1,size)
+                            de.reg_write(UC_ARM64_REG_X2,0);de.reg_write(UC_ARM64_REG_X3,0)
+                            de.reg_write(UC_ARM64_REG_SP,dsp);de.reg_write(UC_ARM64_REG_X30,dstop)
+                            de.emu_start(constructor_target,dstop,count=2048)
+                            assert de.reg_read(UC_ARM64_REG_PC)==dstop and de.reg_read(UC_ARM64_REG_SP)==dsp
+                            accepted=(size&~7)>=0x129
+                            assert de.reg_read(UC_ARM64_REG_X0)==(dobj if accepted else 0)
+                            if accepted:
+                                node=dobj+0x108 if inline else dexternal
+                                assert dread(dobj)==derived_vptr
+                                assert dread(dobj+0xd8)==node and dread(dobj+0xe0)==node
+                                assert dread(node)==dobj+0xd8 and dread(node+8)==dobj+0xd8
+                                assert dread(node+0x18)==0x1000-0x128
+                                assert bytes(de.mem_read(node+0x10,2))==bytes([255,255])
+                                assert struct.unpack("<I",bytes(de.mem_read(dobj+0xe8,4)))[0]==1
+                                assert dtrace==(["base_constructor","lock","unlock","lock","unlock"] if locking else ["base_constructor"])
+                            else:
+                                assert not dtrace and bytes(de.mem_read(dobj,0x200))==bytes(0x200)
+                            assert bytes(de.mem_read(dobj-8,8))==bytes([0xa5])*8
+                            assert bytes(de.mem_read(dobj+0x200,8))==bytes([0xa5])*8
+                            assert bytes(de.mem_read(dexternal-8,8))==bytes([0xa5])*8
+                            assert bytes(de.mem_read(dexternal+0x40,8))==bytes([0xa5])*8
+                            derived_cases.append({"size":size,"inline_node":bool(inline),"locking":bool(locking),
+                                "accepted":accepted,"trace":list(dtrace),"guard_bytes_verified":True})
+                assert len(derived_cases)==24
+                derived_proof.update({"dynamic_cases":derived_cases,"native_derived_constructor_executed":True,
+                    "base_constructor_fixture":True,"lock_import_fixture":True,"dynamic_cases_count":len(derived_cases)})
+                selection_proof["native_resource_derived_constructor_proof"]=derived_proof
+                print("REMAKE_RESOURCE_DERIVED_CONSTRUCTOR_PROOF",json.dumps(derived_proof),flush=True)
                 selection_proof["native_resource_registration_proof"]=registration_proof
                 print("REMAKE_RESOURCE_REGISTRATION_PROOF",json.dumps(registration_proof),flush=True)
                 selection_proof["native_resource_type_refinement"]=resource_type_proof
