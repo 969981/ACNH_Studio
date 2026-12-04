@@ -3751,11 +3751,16 @@ def main():
                 # explicit rather than asserting production ownership.
                 re=Uc(UC_ARCH_ARM64,UC_MODE_ARM);rpages=set()
                 re.mem_map(rf,0x10000,UC_PROT_READ|UC_PROT_WRITE|UC_PROT_EXEC)
-                for graph in (entry_graph,first_graph,helper_cfg,tail_cfg,tail_first,
+                joined_sync_cfg=reachable(tail_sync,tail_sync+0x1000)
+                joined_sync_import=bl_target(0x038e1aa4)
+                joined_sync_first=materialized(0x038e1a94,0x038e1a98)
+                joined_sync_final=materialized(0x038e1aa8,0x038e1aac)+16
+                joined_sync_owner=rf+0xe000
+                for graph in (joined_sync_cfg,entry_graph,first_graph,helper_cfg,tail_cfg,tail_first,
                               manager_cfg,recycle_cfg,release_body_cfg,derived_proof["match_cfg"]):
                     for ins in graph["instructions"]:rmap(int(ins["va"],16))
                 for va in (release_va,derived_vptr+0x38,derived_vptr+0x88,lock_enter,lock_exit,
-                           manager_got,tls_got,first_got,*outer_got,tail_sync):rmap(va)
+                           manager_got,tls_got,first_got,*outer_got,tail_sync,joined_sync_import):rmap(va)
                 re.mem_map(global_page,4096,UC_PROT_READ|UC_PROT_WRITE)
                 eptr(derived_vptr+0x38,release_va);eptr(derived_vptr+0x88,match_va)
                 eptr(manager_got,clean_cell);eptr(clean_cell,clean_manager)
@@ -3770,7 +3775,7 @@ def main():
                 def complete_boundary(uc,addr,size,user):
                     x0=uc.reg_read(UC_ARM64_REG_X0);x1=uc.reg_read(UC_ARM64_REG_X1)
                     if addr in (lock_enter,lock_exit):
-                        assert x0 in (outer+0x188,robj+0xb0,lock_obj)
+                        assert x0 in (outer+0x188,robj+0xb0,lock_obj,joined_sync_owner+0xb0)
                         complete_trace.append(("lock" if addr==lock_enter else "unlock",x0))
                     elif addr==member_stub:
                         assert x0==member;complete_trace.append(("member_virtual",x0))
@@ -3779,7 +3784,11 @@ def main():
                         n=struct.unpack("<I",bytes(uc.mem_read(outer+0x60,4)))[0]
                         complete_trace.append(("list_virtual",x0,n))
                     elif addr==tail_sync:
-                        assert x0==outer+0x168;complete_trace.append(("sync_teardown",x0))
+                        assert x0==outer+0x168;complete_trace.append(("sync_teardown",x0));return
+                    elif addr==joined_sync_import:
+                        assert x0==outer+0x188
+                        assert struct.unpack("<Q",bytes(uc.mem_read(outer+0x168,8)))[0]==joined_sync_first
+                        complete_trace.append(("external_destroy",x0))
                     else:
                         if addr==lookup_boundary:
                             assert x0==clean_manager;complete_trace.append(("lookup",x1))
@@ -3793,109 +3802,131 @@ def main():
                             complete_trace.append((labels[addr],x0))
                         return
                     uc.reg_write(UC_ARM64_REG_PC,uc.reg_read(UC_ARM64_REG_X30))
-                for va in (lock_enter,lock_exit,member_stub,list_stub,tail_sync,lookup_boundary,
+                for va in (lock_enter,lock_exit,member_stub,list_stub,tail_sync,joined_sync_import,lookup_boundary,
                            match_va,release_va,recycle_va,entry_va,0x03407504,cleanup_helper,tail_va,0x03868800):
                     re.hook_add(unicorn.UC_HOOK_CODE,complete_boundary,begin=va,end=va)
                 complete_cases=[]
-                for locking in (0,1):
-                    for inner_resources in (False,True):
-                        for tail_resource in (False,True):
-                            for members in (False,True):
-                                for list_count in (0,2):
-                                    oi=bytearray(0x210);hi=bytearray(0x1010);xi=bytearray(0x1a10)
-                                    for img in (oi,hi,xi):img[:8]=img[-8:]=bytes([0xa5])*8
-                                    struct.pack_into("<Q",oi,8,derived_vptr)
-                                    struct.pack_into("<QQ",oi,8+0x30,rheap,0x1000)
-                                    struct.pack_into("<Q",oi,8+0x50,robj+0x48)
-                                    struct.pack_into("<I",oi,8+0xd0,0x12340000|locking);oi[8+0xd5]=1
-                                    write_list(oi,hi,())
-                                    allocated=([0x400,0x4a0] if inner_resources else [])+([0x540] if tail_resource else [])
-                                    used=robj+0xf0;nodes=[rheap+off for off in allocated]
-                                    struct.pack_into("<QQ",oi,8+0xf0,nodes[-1] if nodes else used,nodes[0] if nodes else used)
-                                    struct.pack_into("<I",oi,8+0x100,len(nodes))
-                                    for j,off in enumerate(allocated):
-                                        struct.pack_into("<QQ",hi,8+off,nodes[j-1] if j else used,nodes[j+1] if j+1<len(nodes) else used)
-                                        struct.pack_into("<H",hi,8+off+0x10,0x1234)
-                                        struct.pack_into("<Q",hi,8+off+0x18,0x80)
-                                    struct.pack_into("<I",xi,8+0x193c,0x12345678)
-                                    struct.pack_into("<Q",xi,8+0x1a8+0x40,rheap+0x428 if inner_resources else 0)
-                                    struct.pack_into("<Q",xi,8+0x1a8+0x30,rheap+0x4c0 if inner_resources else 0)
-                                    struct.pack_into("<Q",xi,8+0x208,member if members else 0)
-                                    struct.pack_into("<Q",xi,8+0xa0,member if members else 0)
-                                    struct.pack_into("<Q",xi,8+0x10,rheap+0x560 if tail_resource else 0)
-                                    struct.pack_into("<I",xi,8+8,0x12345678)
-                                    struct.pack_into("<Q",xi,8+0x68,outer+0x68)
-                                    sentinel=outer+0x50;off=0x20
-                                    list_nodes=[v+off for v in list_objects[:list_count]]
-                                    struct.pack_into("<QQIi",xi,8+0x50,list_nodes[0] if list_nodes else sentinel,
-                                        list_nodes[-1] if list_nodes else sentinel,list_count,off)
-                                    expected_list=[]
-                                    for j,obj in enumerate(list_objects):
-                                        mi=bytearray([0x5a])*0x110
-                                        struct.pack_into("<Q",mi,8,member_vtable)
-                                        if j<list_count:struct.pack_into("<QQ",mi,8+off,
-                                            list_nodes[j+1] if j+1<list_count else sentinel,list_nodes[j-1] if j else sentinel)
-                                        re.mem_write(obj-8,bytes(mi))
-                                        if j<list_count:struct.pack_into("<QQ",mi,8+off,0,0)
-                                        expected_list.append(bytes(mi))
-                                    ex=bytearray(xi);eo=bytearray(oi);eh=bytearray(hi)
-                                    struct.pack_into("<I",ex,8+0x193c,0)
-                                    for v in range(0x268,0x1781,0x168):struct.pack_into("<QQ",ex,8+v,*outer_vptrs[:2])
-                                    struct.pack_into("<Q",ex,8,tail_vptr)
-                                    struct.pack_into("<QQ",ex,8+0x1a8+8,0xffffffff,0xffffffff)
-                                    struct.pack_into("<I",ex,8+0x1a8+0x1c,0)
-                                    if inner_resources:
-                                        for v in (0x30,0x40):struct.pack_into("<Q",ex,8+0x1a8+v,0)
-                                        for v in (0x28,0x38):struct.pack_into("<I",ex,8+0x1a8+v,0)
-                                    if tail_resource:
-                                        struct.pack_into("<Q",ex,8+0x10,0);struct.pack_into("<I",ex,8+8,0)
-                                    if members:
-                                        struct.pack_into("<Q",ex,8+0x208,0);struct.pack_into("<Q",ex,8+0xa0,0)
-                                    struct.pack_into("<QQ",ex,8+0x50,sentinel,sentinel);struct.pack_into("<I",ex,8+0x60,0)
-                                    struct.pack_into("<QQ",eo,8+0xf0,used,used);struct.pack_into("<I",eo,8+0x100,0)
-                                    for v in allocated:struct.pack_into("<QQ",eh,8+v,0,0)
-                                    final_free=[]
-                                    if allocated:
-                                        v=allocated[0];sz=len(allocated)*0x80+(len(allocated)-1)*0x20
-                                        struct.pack_into("<H",eh,8+v+0x10,0xffff)
-                                        struct.pack_into("<Q",eh,8+v+0x18,sz);final_free=[(v,sz)]
-                                    struct.pack_into("<I",eo,8+0xe8,len(final_free));write_list(eo,eh,final_free)
-                                    re.mem_write(robj-8,bytes(oi));re.mem_write(rheap-8,bytes(hi))
-                                    re.mem_write(outer-8,bytes(xi));complete_trace.clear()
-                                    re.reg_write(UC_ARM64_REG_X0,outer);re.reg_write(UC_ARM64_REG_SP,rsp)
-                                    re.reg_write(UC_ARM64_REG_X30,rstop);re.emu_start(entry_va,rstop,count=65536)
-                                    assert re.reg_read(UC_ARM64_REG_PC)==rstop and re.reg_read(UC_ARM64_REG_SP)==rsp
-                                    want=[("entry",outer),("first_helper",outer+0x193c),("cleanup",outer+0x1a8)]
-                                    def append_release(v):
-                                        arg=rheap+v+0x20
-                                        want.extend([("lookup",arg),("lock",lock_obj),("match",arg),("unlock",lock_obj),("release",arg),("match",arg)])
-                                        if locking:want.append(("lock",robj+0xb0))
-                                        want.append(("recycle",rheap+v))
-                                        if locking:want.append(("unlock",robj+0xb0))
-                                    if inner_resources:
-                                        append_release(0x400);append_release(0x4a0)
-                                    if members:want.append(("member_virtual",member))
-                                    want.extend([("tail",outer),("tail_first",outer),("lock",outer+0x188),("unlock",outer+0x188)])
-                                    if tail_resource:append_release(0x540)
-                                    want.append(("lock",outer+0x188))
-                                    want.extend(("list_virtual",obj,list_count-j-1) for j,obj in enumerate(list_objects[:list_count]))
-                                    want.append(("unlock",outer+0x188))
-                                    if members:want.append(("member_virtual",member))
-                                    want.append(("sync_teardown",outer+0x168))
-                                    assert complete_trace==want,(locking,inner_resources,tail_resource,members,list_count,complete_trace,want)
-                                    assert bytes(re.mem_read(outer-8,len(ex)))==bytes(ex)
-                                    assert bytes(re.mem_read(robj-8,0x210))==bytes(eo)
-                                    assert bytes(re.mem_read(rheap-8,0x1010))==bytes(eh)
-                                    for obj,img in zip(list_objects,expected_list):assert bytes(re.mem_read(obj-8,len(img)))==img
-                                    complete_cases.append({"locking":bool(locking),"inner_resources":inner_resources,
-                                        "tail_resource":tail_resource,"members":members,"list_count":list_count,
-                                        "native_recycle_calls":len(allocated),"final_free_nodes":final_free,
-                                        "original_entry_to_return":True,"complete_memory_verified":True})
-                assert len(complete_cases)==32
+                for sync_state in (0,1,joined_sync_owner):
+                    for locking in (0,1):
+                        for inner_resources in (False,True):
+                            for tail_resource in (False,True):
+                                for members in (False,True):
+                                    for list_count in (0,2):
+                                        oi=bytearray(0x210);hi=bytearray(0x1010);xi=bytearray(0x1a10)
+                                        for img in (oi,hi,xi):img[:8]=img[-8:]=bytes([0xa5])*8
+                                        struct.pack_into("<Q",oi,8,derived_vptr)
+                                        struct.pack_into("<QQ",oi,8+0x30,rheap,0x1000)
+                                        struct.pack_into("<Q",oi,8+0x50,robj+0x48)
+                                        struct.pack_into("<I",oi,8+0xd0,0x12340000|locking);oi[8+0xd5]=1
+                                        write_list(oi,hi,())
+                                        allocated=([0x400,0x4a0] if inner_resources else [])+([0x540] if tail_resource else [])
+                                        used=robj+0xf0;nodes=[rheap+off for off in allocated]
+                                        struct.pack_into("<QQ",oi,8+0xf0,nodes[-1] if nodes else used,nodes[0] if nodes else used)
+                                        struct.pack_into("<I",oi,8+0x100,len(nodes))
+                                        for j,off in enumerate(allocated):
+                                            struct.pack_into("<QQ",hi,8+off,nodes[j-1] if j else used,nodes[j+1] if j+1<len(nodes) else used)
+                                            struct.pack_into("<H",hi,8+off+0x10,0x1234)
+                                            struct.pack_into("<Q",hi,8+off+0x18,0x80)
+                                        struct.pack_into("<I",xi,8+0x193c,0x12345678)
+                                        struct.pack_into("<Q",xi,8+0x1a8+0x40,rheap+0x428 if inner_resources else 0)
+                                        struct.pack_into("<Q",xi,8+0x1a8+0x30,rheap+0x4c0 if inner_resources else 0)
+                                        struct.pack_into("<Q",xi,8+0x208,member if members else 0)
+                                        struct.pack_into("<Q",xi,8+0xa0,member if members else 0)
+                                        struct.pack_into("<Q",xi,8+0x10,rheap+0x560 if tail_resource else 0)
+                                        struct.pack_into("<I",xi,8+8,0x12345678)
+                                        struct.pack_into("<Q",xi,8+0x68,outer+0x68)
+                                        sentinel=outer+0x50;off=0x20
+                                        list_nodes=[v+off for v in list_objects[:list_count]]
+                                        struct.pack_into("<QQIi",xi,8+0x50,list_nodes[0] if list_nodes else sentinel,
+                                            list_nodes[-1] if list_nodes else sentinel,list_count,off)
+                                        expected_list=[]
+                                        for j,obj in enumerate(list_objects):
+                                            mi=bytearray([0x5a])*0x110
+                                            struct.pack_into("<Q",mi,8,member_vtable)
+                                            if j<list_count:struct.pack_into("<QQ",mi,8+off,
+                                                list_nodes[j+1] if j+1<list_count else sentinel,list_nodes[j-1] if j else sentinel)
+                                            re.mem_write(obj-8,bytes(mi))
+                                            if j<list_count:struct.pack_into("<QQ",mi,8+off,0,0)
+                                            expected_list.append(bytes(mi))
+                                        # Embedded synchronization object at +0x168.
+                                        yi=bytearray(0x210);yi[:8]=yi[-8:]=bytes([0xa5])*8
+                                        struct.pack_into("<Q",xi,8+0x170,sync_state)
+                                        struct.pack_into("<II",yi,8+0x80,1,0x10)
+                                        struct.pack_into("<I",yi,8+0xd0,locking)
+                                        sync_node=outer+0x178;sync_sentinel=joined_sync_owner+0x100
+                                        if sync_state==joined_sync_owner:
+                                            struct.pack_into("<QQ",xi,8+0x178,sync_sentinel,sync_sentinel)
+                                            struct.pack_into("<QQ",yi,8+0x100,sync_node,sync_node)
+                                        ey=bytearray(yi)
+                                        ex=bytearray(xi);eo=bytearray(oi);eh=bytearray(hi)
+                                        struct.pack_into("<QQ",ex,8+0x168,joined_sync_final,1)
+                                        if sync_state==joined_sync_owner:
+                                            struct.pack_into("<QQ",ex,8+0x178,0,0)
+                                            struct.pack_into("<QQ",ey,8+0x100,sync_sentinel,sync_sentinel)
+                                            struct.pack_into("<I",ey,8+0x80,0)
+                                        re.mem_write(joined_sync_owner-8,bytes(yi))
+                                        struct.pack_into("<I",ex,8+0x193c,0)
+                                        for v in range(0x268,0x1781,0x168):struct.pack_into("<QQ",ex,8+v,*outer_vptrs[:2])
+                                        struct.pack_into("<Q",ex,8,tail_vptr)
+                                        struct.pack_into("<QQ",ex,8+0x1a8+8,0xffffffff,0xffffffff)
+                                        struct.pack_into("<I",ex,8+0x1a8+0x1c,0)
+                                        if inner_resources:
+                                            for v in (0x30,0x40):struct.pack_into("<Q",ex,8+0x1a8+v,0)
+                                            for v in (0x28,0x38):struct.pack_into("<I",ex,8+0x1a8+v,0)
+                                        if tail_resource:
+                                            struct.pack_into("<Q",ex,8+0x10,0);struct.pack_into("<I",ex,8+8,0)
+                                        if members:
+                                            struct.pack_into("<Q",ex,8+0x208,0);struct.pack_into("<Q",ex,8+0xa0,0)
+                                        struct.pack_into("<QQ",ex,8+0x50,sentinel,sentinel);struct.pack_into("<I",ex,8+0x60,0)
+                                        struct.pack_into("<QQ",eo,8+0xf0,used,used);struct.pack_into("<I",eo,8+0x100,0)
+                                        for v in allocated:struct.pack_into("<QQ",eh,8+v,0,0)
+                                        final_free=[]
+                                        if allocated:
+                                            v=allocated[0];sz=len(allocated)*0x80+(len(allocated)-1)*0x20
+                                            struct.pack_into("<H",eh,8+v+0x10,0xffff)
+                                            struct.pack_into("<Q",eh,8+v+0x18,sz);final_free=[(v,sz)]
+                                        struct.pack_into("<I",eo,8+0xe8,len(final_free));write_list(eo,eh,final_free)
+                                        re.mem_write(robj-8,bytes(oi));re.mem_write(rheap-8,bytes(hi))
+                                        re.mem_write(outer-8,bytes(xi));complete_trace.clear()
+                                        re.reg_write(UC_ARM64_REG_X0,outer);re.reg_write(UC_ARM64_REG_SP,rsp)
+                                        re.reg_write(UC_ARM64_REG_X30,rstop);re.emu_start(entry_va,rstop,count=65536)
+                                        assert re.reg_read(UC_ARM64_REG_PC)==rstop and re.reg_read(UC_ARM64_REG_SP)==rsp
+                                        want=[("entry",outer),("first_helper",outer+0x193c),("cleanup",outer+0x1a8)]
+                                        def append_release(v):
+                                            arg=rheap+v+0x20
+                                            want.extend([("lookup",arg),("lock",lock_obj),("match",arg),("unlock",lock_obj),("release",arg),("match",arg)])
+                                            if locking:want.append(("lock",robj+0xb0))
+                                            want.append(("recycle",rheap+v))
+                                            if locking:want.append(("unlock",robj+0xb0))
+                                        if inner_resources:
+                                            append_release(0x400);append_release(0x4a0)
+                                        if members:want.append(("member_virtual",member))
+                                        want.extend([("tail",outer),("tail_first",outer),("lock",outer+0x188),("unlock",outer+0x188)])
+                                        if tail_resource:append_release(0x540)
+                                        want.append(("lock",outer+0x188))
+                                        want.extend(("list_virtual",obj,list_count-j-1) for j,obj in enumerate(list_objects[:list_count]))
+                                        want.append(("unlock",outer+0x188))
+                                        if members:want.append(("member_virtual",member))
+                                        want.extend([("sync_teardown",outer+0x168),("external_destroy",outer+0x188)])
+                                        if sync_state==joined_sync_owner and locking:
+                                            want.extend([("lock",joined_sync_owner+0xb0),("unlock",joined_sync_owner+0xb0)])
+                                        assert complete_trace==want,(locking,inner_resources,tail_resource,members,list_count,complete_trace,want)
+                                        assert bytes(re.mem_read(outer-8,len(ex)))==bytes(ex)
+                                        assert bytes(re.mem_read(joined_sync_owner-8,len(ey)))==bytes(ey)
+                                        assert bytes(re.mem_read(robj-8,0x210))==bytes(eo)
+                                        assert bytes(re.mem_read(rheap-8,0x1010))==bytes(eh)
+                                        for obj,img in zip(list_objects,expected_list):assert bytes(re.mem_read(obj-8,len(img)))==img
+                                        complete_cases.append({"locking":bool(locking),"inner_resources":inner_resources,
+                                            "tail_resource":tail_resource,"members":members,"list_count":list_count,
+                                            "sync_owner_state":"owned" if sync_state==joined_sync_owner else sync_state,
+                                            "native_sync_teardown":True,"native_recycle_calls":len(allocated),"final_free_nodes":final_free,
+                                            "original_entry_to_return":True,"complete_memory_verified":True})
+                assert len(complete_cases)==96
                 complete_proof={"entry":hex(entry_va),"tail":hex(tail_va),"cases":complete_cases,
                     "native_entry_tail_same_execution":True,"native_resource_algorithms_same_execution":True,
                     "first_helper_null_global_fixture":True,"tail_first_state_zero_fixture":True,
-                    "virtual_callback_fixture":True,"sync_teardown_fixture":True,"lock_import_fixture":True,
+                    "virtual_callback_fixture":True,"sync_teardown_fixture":False,"native_sync_teardown_same_execution":True,
+                    "external_destroy_import_fixture":True,"lock_import_fixture":True,
                     "production_ownership_verified":False,"promotion_authorized":False}
                 # Recover synchronization teardown and exact relocated
                 # callback slots without assigning unverified member types.
@@ -4009,6 +4040,40 @@ def main():
                     "outer_callback_targets":outer_callback_slots,
                     "actual_member_type_verified":False,"production_ownership_verified":False,
                     "promotion_authorized":False}
+                # Verify the actual main-object virtual forwarding thunks
+                # and both final RET targets, with the relocated vtable.
+                main_vptr=outer_vptrs[2]
+                main_callbacks=[BASE+relative(main_vptr+v) for v in (0x80,0x88)]
+                main_targets=[BASE+relative(main_vptr+v) for v in (0x190,0x198)]
+                assert main_callbacks==[0x02c0c708,0x02c0c714]
+                assert main_targets==[0x02bb94f8,0x02bb94fc]
+                re=Uc(UC_ARCH_ARM64,UC_MODE_ARM);rpages=set()
+                re.mem_map(rf,0x10000,UC_PROT_READ|UC_PROT_WRITE|UC_PROT_EXEC)
+                for va in (*main_callbacks,*main_targets,main_vptr+0x80,main_vptr+0x190):rmap(va)
+                for off,target in zip((0x80,0x88,0x190,0x198),main_callbacks+main_targets):
+                    eptr(main_vptr+off,target)
+                main_trace=[]
+                def main_cb_site(uc,addr,size,user):
+                    assert uc.reg_read(UC_ARM64_REG_X0)==sync_obj
+                    main_trace.append(addr)
+                for va in main_targets:re.hook_add(unicorn.UC_HOOK_CODE,main_cb_site,begin=va,end=va)
+                main_callback_cases=[]
+                for thunk,target in zip(main_callbacks,main_targets):
+                    assert decode_at(target).mnemonic=="ret"
+                    for fill in (0,0x5a,0xff):
+                        img=struct.pack("<Q",main_vptr)+bytes([fill])*0x1f8
+                        re.mem_write(sync_obj,img);main_trace.clear()
+                        re.reg_write(UC_ARM64_REG_X0,sync_obj);re.reg_write(UC_ARM64_REG_SP,rsp)
+                        re.reg_write(UC_ARM64_REG_X30,rstop);re.emu_start(thunk,rstop,count=32)
+                        assert re.reg_read(UC_ARM64_REG_PC)==rstop and re.reg_read(UC_ARM64_REG_SP)==rsp
+                        assert main_trace==[target]
+                        assert bytes(re.mem_read(sync_obj,len(img)))==img
+                        main_callback_cases.append({"thunk":hex(thunk),"target":hex(target),"fill":fill,"memory_verified":True})
+                assert len(main_callback_cases)==6
+                main_callback_proof={"cases":main_callback_cases,"native_forwarding_thunks_executed":True,
+                    "callback_adapter_calls":0,"actual_member_type_verified":False,"promotion_authorized":False}
+                selection_proof["native_main_callback_proof"]=main_callback_proof
+                print("REMAKE_MAIN_CALLBACK_PROOF",json.dumps(main_callback_proof),flush=True)
                 selection_proof["native_sync_teardown_proof"]=sync_dynamic
                 print("REMAKE_SYNC_TEARDOWN_PROOF",json.dumps(sync_dynamic),flush=True)
                 selection_proof["native_destructor_boundary_inventory"]=boundary_inventory
