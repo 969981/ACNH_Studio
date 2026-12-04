@@ -10,7 +10,7 @@ permissions:
 jobs:
   native:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -32,7 +32,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install lz4==4.4.4 capstone==5.0.6 unicorn==2.1.2
+      - run: pip install -r Scripts/requirements.txt -r Scripts/requirements-media.txt lz4==4.4.4 capstone==5.0.6 unicorn==2.1.2
       - uses: actions/download-artifact@v4
         with:
           name: original-itemkind-mapping-producer-candidates
@@ -45,7 +45,13 @@ jobs:
           run-id: 47002108883
           github-token: ${{ github.token }}
           path: secondary-mapping
-      - run: python Scripts/audit_remake_getter_windows.py --upstream upstream --out getter-audit --native-mapping native-mapping/mapping-indices-native-english.u16le --secondary-mapping secondary-mapping/secondary-mapping-indices-native-english.u16le --secondary-records secondary-mapping/secondary-english-hash-records.u32le
+      - uses: actions/download-artifact@v4
+        with:
+          name: original-remake-message-dispatch
+          run-id: 46635533202
+          github-token: ${{ github.token }}
+          path: message-dispatch
+      - run: python Scripts/audit_remake_getter_windows.py --upstream upstream --out getter-audit --native-mapping native-mapping/mapping-indices-native-english.u16le --secondary-mapping secondary-mapping/secondary-mapping-indices-native-english.u16le --secondary-records secondary-mapping/secondary-english-hash-records.u32le --message-dispatch message-dispatch
       - uses: actions/upload-artifact@v4
         with:
           name: original-remake-getter-windows
