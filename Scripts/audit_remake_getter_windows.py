@@ -1998,6 +1998,88 @@ def main():
                     "tail_list_count_offset":0x60,"tail_list_member_offset":0x50,
                     "caller_identity_verified":False,"ownership_verified":False,
                     "cleanup_dynamic_verified":False,"promotion_authorized":False}
+                # Isolated original helper execution. Resource manager lookup
+                # and release endpoints remain explicit fixture boundaries.
+                from unicorn.arm64_const import UC_ARM64_REG_X1
+                ce=Uc(UC_ARCH_ARM64,UC_MODE_ARM)
+                cleanup_pages=set()
+                def cleanup_map(va):
+                    page=va&~4095
+                    if page not in cleanup_pages:
+                        ce.mem_map(page,4096,UC_PROT_READ|UC_PROT_WRITE|UC_PROT_EXEC)
+                        ce.mem_write(page,raw(page-BASE,4096))
+                        cleanup_pages.add(page)
+                for ins in helper_cfg["instructions"]:cleanup_map(int(ins["va"],16))
+                lookup_boundary=0x038cb610;fallback_boundary=0x00347910
+                for va in (lookup_boundary,fallback_boundary):cleanup_map(va)
+                fixture=0x7a000000;ce.mem_map(fixture,0x10000,UC_PROT_READ|UC_PROT_WRITE|UC_PROT_EXEC)
+                obj=fixture+0x1000;manager_cell=fixture+0x2000;manager=fixture+0x2100
+                found=fixture+0x2200;vt=fixture+0x2300;release_boundary=fixture+0x2400
+                first_resource=fixture+0x3008;second_resource=fixture+0x4000
+                end_pc=fixture+0x5000;cleanup_sp=fixture+0xf000
+                manager_got=got_at(0x03ebae8c,0x03ebae94)
+                cleanup_map(manager_got)
+                def cptr(addr,value):ce.mem_write(addr,struct.pack("<Q",value))
+                cptr(manager_got,manager_cell);cptr(found,vt);cptr(vt+0x38,release_boundary)
+                trace=[];mode=["absent"]
+                def cleanup_boundary(uc,addr,size,user):
+                    x0=uc.reg_read(UC_ARM64_REG_X0);x1=uc.reg_read(UC_ARM64_REG_X1)
+                    if addr==lookup_boundary:
+                        assert x0==manager
+                        trace.append(("lookup",x1))
+                        uc.reg_write(UC_ARM64_REG_X0,found if mode[0]=="hit" else 0)
+                    elif addr==fallback_boundary:
+                        trace.append(("fallback",x0))
+                    else:
+                        assert addr==release_boundary and x0==found
+                        trace.append(("virtual_release",x1))
+                    uc.reg_write(UC_ARM64_REG_PC,uc.reg_read(UC_ARM64_REG_X30))
+                for va in (lookup_boundary,fallback_boundary,release_boundary):
+                    ce.hook_add(unicorn.UC_HOOK_CODE,cleanup_boundary,begin=va,end=va)
+                cleanup_cases=[]
+                for manager_mode in ("absent","miss","hit"):
+                    mode[0]=manager_mode
+                    cptr(manager_cell,0 if manager_mode=="absent" else manager)
+                    for has_first in (False,True):
+                        for has_second in (False,True):
+                            initial=bytearray([0xa5])*0x60
+                            struct.pack_into("<Q",initial,0x40,first_resource if has_first else 0)
+                            struct.pack_into("<Q",initial,0x30,second_resource if has_second else 0)
+                            ce.mem_write(obj-8,b"\xa5"*8+bytes(initial)+b"\xa5"*8)
+                            trace.clear()
+                            ce.reg_write(UC_ARM64_REG_X0,obj)
+                            ce.reg_write(UC_ARM64_REG_SP,cleanup_sp)
+                            ce.reg_write(UC_ARM64_REG_X30,end_pc)
+                            ce.emu_start(cleanup_helper,end_pc,count=2048)
+                            assert ce.reg_read(UC_ARM64_REG_PC)==end_pc and ce.reg_read(UC_ARM64_REG_SP)==cleanup_sp
+                            expected=bytearray(initial)
+                            struct.pack_into("<QQ",expected,8,0xffffffff,0xffffffff)
+                            struct.pack_into("<I",expected,0x1c,0)
+                            args=[]
+                            if has_first:
+                                struct.pack_into("<Q",expected,0x40,0);struct.pack_into("<I",expected,0x38,0)
+                                args.append(first_resource-8)
+                            if has_second:
+                                struct.pack_into("<Q",expected,0x30,0);struct.pack_into("<I",expected,0x28,0)
+                                args.append(second_resource)
+                            expected_trace=[]
+                            for arg in args:
+                                if manager_mode=="absent":expected_trace.append(("fallback",arg))
+                                else:
+                                    expected_trace.append(("lookup",arg))
+                                    if manager_mode=="hit":expected_trace.append(("virtual_release",arg))
+                            assert trace==expected_trace,(manager_mode,has_first,has_second,trace,expected_trace)
+                            assert bytes(ce.mem_read(obj-8,0x70))==b"\xa5"*8+bytes(expected)+b"\xa5"*8
+                            cleanup_cases.append({"manager_mode":manager_mode,"first_resource":has_first,
+                                "second_resource":has_second,"trace":[[k,hex(v)] for k,v in trace],
+                                "full_object_and_guards_verified":True})
+                assert len(cleanup_cases)==12
+                helper_dynamic={"cases":len(cleanup_cases),"original_helper_executed":True,
+                    "manager_lookup_fixture":True,"release_fixture":True,"fallback_fixture":True,
+                    "records":cleanup_cases,"actual_release_verified":False,
+                    "production_object_lifetime_verified":False,"promotion_authorized":False}
+                selection_proof["native_cleanup_helper_dynamic_proof"]=helper_dynamic
+                print("REMAKE_CLEANUP_HELPER_DYNAMIC_PROOF",json.dumps(helper_dynamic),flush=True)
                 selection_proof["native_cleanup_deep_proof"]=cleanup_deep
                 print("REMAKE_CLEANUP_DEEP_PROOF",json.dumps(cleanup_deep),flush=True)
                 selection_proof["native_cleanup_suffix_proof"]=cleanup_proof
