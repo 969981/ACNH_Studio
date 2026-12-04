@@ -528,10 +528,10 @@ async function runSmoke(){
         for(const g of groups){
           check(g.variants.length===6&&new Set(g.variants.map(v=>v.variant_id)).size===6,"bridge variant partition");
           view.render(<OutfitModel key={g.item_id} itemId={g.item_id}/>);
-          const selector=()=>mount.querySelector<HTMLSelectElement>('select[aria-label="桥梁模型变体"]');
+          const selector=()=>mount.querySelector<HTMLSelectElement>('[data-item-id="'+g.item_id+'"] select[aria-label="桥梁模型变体"]');
           const canvasHost=()=>mount.querySelector<HTMLDivElement>(".outfit-model-canvas");
           await wait(()=>!!selector()&&selector()!.options.length===6,"bridge selector "+g.item_id);
-          check(selector()!.value===g.default_preview_variant,"bridge default");
+          check(selector()!.value===g.default_preview_variant,"bridge default "+g.item_id+" actual="+selector()!.value+" expected="+g.default_preview_variant);
           const button=Array.from(mount.querySelectorAll("button")).find(b=>b.textContent==="打开 3D 模型");
           check(!!button,"open bridge viewer");button!.click();
           for(const v of g.variants){
