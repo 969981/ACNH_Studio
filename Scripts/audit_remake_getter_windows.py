@@ -3164,6 +3164,124 @@ def main():
                     "vptrs":[hex(v) for v in outer_vptrs],"paired_vptr_rewrites":16,
                     "first_helper_null_global_path_verified":True,"member_virtual_fixture":True,
                     "tail_body_executed":False,"production_ownership_verified":False,"promotion_authorized":False}
+                # Execute the original tail destructor with real recursive
+                # first-helper traversal for state 0, and native resource release.
+                # The final synchronization teardown and member virtual method
+                # are explicitly bounded fixtures.
+                re=Uc(UC_ARCH_ARM64,UC_MODE_ARM);rpages=set()
+                re.mem_map(rf,0x10000,UC_PROT_READ|UC_PROT_WRITE|UC_PROT_EXEC)
+                tail_first=cleanup_deep["tail_first_helper_cfg"]
+                for graph in (tail_cfg,tail_first,manager_cfg,recycle_cfg,release_body_cfg,derived_proof["match_cfg"]):
+                    for ins in graph["instructions"]:rmap(int(ins["va"],16))
+                tail_sync=bl_target(0x03868708);assert tail_sync==0x038e1a84
+                tail_vptr=materialized(0x03868670,0x03868674)
+                for va in (release_va,derived_vptr+0x38,derived_vptr+0x88,lock_enter,lock_exit,manager_got,tls_got,tail_sync):
+                    rmap(va)
+                re.mem_map(global_page,4096,UC_PROT_READ|UC_PROT_WRITE)
+                eptr(derived_vptr+0x38,release_va);eptr(derived_vptr+0x88,match_va)
+                eptr(manager_got,clean_cell);eptr(clean_cell,clean_manager)
+                eptr(tls_got,clean_tls);eptr(clean_tls,0)
+                re.mem_write(list_a,struct.pack("<IIQ",1,1,clean_array))
+                eptr(clean_array,robj);re.mem_write(list_b,struct.pack("<IIQ",0,0,0))
+                child=rf+0xc400
+                eptr(member,member_vtable);eptr(member_vtable+8,member_stub)
+                tail_trace=[]
+                def tail_boundary(uc,addr,size,user):
+                    x0=uc.reg_read(UC_ARM64_REG_X0);x1=uc.reg_read(UC_ARM64_REG_X1)
+                    if addr in (lock_enter,lock_exit):
+                        assert x0 in (outer+0x188,child+0x188,robj+0xb0,lock_obj)
+                        tail_trace.append(("lock" if addr==lock_enter else "unlock",x0))
+                        uc.reg_write(UC_ARM64_REG_PC,uc.reg_read(UC_ARM64_REG_X30))
+                    elif addr==tail_sync:
+                        assert x0==outer+0x168
+                        tail_trace.append(("sync_teardown",x0))
+                        uc.reg_write(UC_ARM64_REG_PC,uc.reg_read(UC_ARM64_REG_X30))
+                    elif addr==member_stub:
+                        assert x0==member
+                        tail_trace.append(("member_virtual",x0))
+                        uc.reg_write(UC_ARM64_REG_PC,uc.reg_read(UC_ARM64_REG_X30))
+                    elif addr==0x03868800:
+                        assert x0 in (outer,child);tail_trace.append(("first_helper",x0))
+                    elif addr==lookup_boundary:
+                        assert x0==clean_manager;tail_trace.append(("lookup",x1))
+                    else:
+                        assert x0==robj
+                        tail_trace.append(({match_va:"match",release_va:"release",recycle_va:"recycle"}[addr],x1))
+                for va in (lock_enter,lock_exit,tail_sync,member_stub,0x03868800,lookup_boundary,match_va,release_va,recycle_va):
+                    re.hook_add(unicorn.UC_HOOK_CODE,tail_boundary,begin=va,end=va)
+                tail_cases=[]
+                for locking in (0,1):
+                    for child_present in (False,True):
+                        for resource_present in (False,True):
+                            for member_present in (False,True):
+                                oi=bytearray(0x210);hi=bytearray(0x1010)
+                                oi[:8]=oi[-8:]=bytes([0xa5])*8;hi[:8]=hi[-8:]=bytes([0xa5])*8
+                                struct.pack_into("<Q",oi,8,derived_vptr)
+                                struct.pack_into("<QQ",oi,8+0x30,rheap,0x1000)
+                                struct.pack_into("<Q",oi,8+0x50,robj+0x48)
+                                struct.pack_into("<I",oi,8+0xd0,0x12340000|locking);oi[8+0xd5]=1
+                                write_list(oi,hi,())
+                                node=rheap+0x400;used=robj+0xf0
+                                struct.pack_into("<QQ",oi,8+0xf0,*((node,node) if resource_present else (used,used)))
+                                struct.pack_into("<I",oi,8+0x100,int(resource_present))
+                                if resource_present:
+                                    struct.pack_into("<QQ",hi,8+0x400,used,used)
+                                    struct.pack_into("<H",hi,8+0x410,0x1234)
+                                    struct.pack_into("<Q",hi,8+0x418,0x80)
+                                ti=bytearray(0x210);ci=bytearray(0x210)
+                                ti[:8]=ti[-8:]=bytes([0xa5])*8;ci[:8]=ci[-8:]=bytes([0xa5])*8
+                                struct.pack_into("<Q",ti,8+0x10,rheap+0x420 if resource_present else 0)
+                                struct.pack_into("<I",ti,8+8,0x13572468)
+                                struct.pack_into("<Q",ti,8+0xa0,member if member_present else 0)
+                                struct.pack_into("<Q",ti,8+0x68,child+0x20 if child_present else outer+0x68)
+                                struct.pack_into("<I",ti,8+0x7c,0x20)
+                                struct.pack_into("<Q",ci,8+0x20,outer+0x68)
+                                struct.pack_into("<Q",ci,8+0x68,child+0x68)
+                                et=bytearray(ti);eo=bytearray(oi);eh=bytearray(hi)
+                                struct.pack_into("<Q",et,8,tail_vptr)
+                                if resource_present:
+                                    struct.pack_into("<Q",et,8+0x10,0);struct.pack_into("<I",et,8+8,0)
+                                    struct.pack_into("<QQ",eo,8+0xf0,used,used)
+                                    struct.pack_into("<I",eo,8+0x100,0);struct.pack_into("<I",eo,8+0xe8,1)
+                                    struct.pack_into("<H",eh,8+0x410,0xffff)
+                                    write_list(eo,eh,((0x400,0x80),))
+                                if member_present:struct.pack_into("<Q",et,8+0xa0,0)
+                                re.mem_write(robj-8,bytes(oi));re.mem_write(rheap-8,bytes(hi))
+                                re.mem_write(outer-8,bytes(ti));re.mem_write(child-8,bytes(ci))
+                                tail_trace.clear()
+                                re.reg_write(UC_ARM64_REG_X0,outer);re.reg_write(UC_ARM64_REG_SP,rsp)
+                                re.reg_write(UC_ARM64_REG_X30,rstop);re.emu_start(tail_va,rstop,count=32768)
+                                assert re.reg_read(UC_ARM64_REG_PC)==rstop and re.reg_read(UC_ARM64_REG_SP)==rsp
+                                want=[("first_helper",outer),("lock",outer+0x188)]
+                                if child_present:want.extend([("first_helper",child),("lock",child+0x188),("unlock",child+0x188)])
+                                want.append(("unlock",outer+0x188))
+                                if resource_present:
+                                    arg=rheap+0x420
+                                    want.extend([("lookup",arg),("lock",lock_obj),("match",arg),("unlock",lock_obj),("release",arg),("match",arg)])
+                                    if locking:want.append(("lock",robj+0xb0))
+                                    want.append(("recycle",node))
+                                    if locking:want.append(("unlock",robj+0xb0))
+                                want.extend([("lock",outer+0x188),("unlock",outer+0x188)])
+                                if member_present:want.append(("member_virtual",member))
+                                want.append(("sync_teardown",outer+0x168))
+                                assert tail_trace==want,(locking,child_present,resource_present,member_present,tail_trace,want)
+                                assert bytes(re.mem_read(outer-8,0x210))==bytes(et)
+                                assert bytes(re.mem_read(child-8,0x210))==bytes(ci)
+                                assert bytes(re.mem_read(robj-8,0x210))==bytes(eo)
+                                assert bytes(re.mem_read(rheap-8,0x1010))==bytes(eh)
+                                tail_cases.append({"locking":bool(locking),"child_present":child_present,
+                                    "resource_present":resource_present,"member_present":member_present,
+                                    "original_tail_returned":True,"complete_memory_verified":True,
+                                    "trace":[[k,hex(v)] for k,v in tail_trace]})
+                assert len(tail_cases)==16
+                tail_dynamic={"cases":tail_cases,"tail_target":hex(tail_va),"tail_vptr":hex(tail_vptr),
+                    "native_first_helper_recursive_state_zero_verified":True,
+                    "native_resource_recycle_verified":True,"member_virtual_fixture":True,
+                    "sync_teardown_fixture":True,"lock_import_fixture":True,
+                    "nonempty_cleanup_list_verified":False,"active_child_state_verified":False,
+                    "production_ownership_verified":False,"promotion_authorized":False}
+                selection_proof["native_tail_destructor_dynamic_proof"]=tail_dynamic
+                print("REMAKE_TAIL_DESTRUCTOR_DYNAMIC_PROOF",json.dumps(tail_dynamic),flush=True)
                 selection_proof["native_outer_cleanup_entry_proof"]=entry_proof
                 print("REMAKE_OUTER_CLEANUP_ENTRY_PROOF",json.dumps(entry_proof),flush=True)
                 selection_proof["native_cleanup_full_chain_proof"]=full_proof
