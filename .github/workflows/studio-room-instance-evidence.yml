@@ -4,6 +4,7 @@ on:
     paths:
       - Scripts/audit_studio_room_instance_evidence.py
       - Scripts/audit_studio_room_native_fields.py
+      - Scripts/build_studio_room_layout_core.py
       - .github/workflows/studio-room-instance-evidence.yml
   workflow_dispatch:
 permissions:
@@ -60,6 +61,7 @@ jobs:
           s=m["summary"]
           assert (s["rooms"],s["instance_records"],s["packed_key_occurrences"])==(426,6961,8239)
           assert s["packed_values"]+s["packed_noninteger_values"]==8239
+          assert s["instance_role_counts"]=={"furniture":6109,"diy_workbench":426,"kitchen":426}
           assert not m["packed_binding_verified"] and not m["transform_semantics_verified"] and not m["runtime_binding_verified"]
           for n,h in m["files"].items():
               assert hashlib.sha256((p/n).read_bytes()).hexdigest()==h
@@ -77,4 +79,30 @@ jobs:
         with:
           name: studio-room-instance-evidence-v1
           path: result/
+          if-no-files-found: error
+      - name: Build and verify static room layout database
+        run: python Scripts/build_studio_room_layout_core.py --native native-result --instances result --output layout
+      - name: Independently verify layout exports
+        run: |
+          python - <<'PY'
+          import csv,hashlib,json,pathlib,sqlite3
+          p=pathlib.Path("layout")
+          m=json.loads((p/"manifest.json").read_text())
+          assert not m["world_transform_verified"] and not m["runtime_binding_verified"] and not m["geometry_verified"]
+          for n,d in m["files"].items():
+              assert hashlib.sha256((p/n).read_bytes()).hexdigest()==d
+          data=json.loads((p/"RoomLayoutCore.v1.json").read_text())
+          with sqlite3.connect(p/"RoomLayoutCore.v1.sqlite3") as db:
+              assert db.execute("PRAGMA integrity_check").fetchone()[0]=="ok"
+              assert not db.execute("PRAGMA foreign_key_check").fetchall()
+              for name,n in (("rooms",426),("placements",6961),("surfaces",1278)):
+                  assert len(data[name])==db.execute("SELECT COUNT(*) FROM "+name).fetchone()[0]==n
+                  with (p/(name+".csv")).open(encoding="utf-8-sig",newline="") as f:
+                      assert sum(1 for _ in csv.DictReader(f))==n
+              assert all(isinstance(r["raw_decimal"],str) for r in data["placements"]+data["surfaces"])
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studio-room-layout-core-v1
+          path: layout/
           if-no-files-found: error
