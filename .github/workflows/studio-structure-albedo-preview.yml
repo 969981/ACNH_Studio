@@ -60,7 +60,7 @@ jobs:
           test -s /tmp/wimgt.path
           chmod +x "$(cat /tmp/wimgt.path)"
       - name: Build separately labeled static base-color previews
-        run: python Scripts/build_studio_structure_albedo_preview.py --upstream upstream --geometry audit/geometry --materials audit/materials --samplers audit/samplers/sampler-audit.json --internal audit/internal/internal-variants.json --wimgt "$(cat /tmp/wimgt.path)" --output result
+        run: python Scripts/build_studio_structure_albedo_preview.py --upstream upstream --geometry audit/geometry --materials audit/materials --samplers audit/samplers/sampler-audit.json --internal audit/internal/internal-variants.json --wimgt "$(cat /tmp/wimgt.path)" --output result --omit-proven-snow-only
       - name: Verify explicit preview partition and file readback
         run: |
           python - <<'PY'
@@ -77,6 +77,11 @@ jobs:
               if r["status"]=="preview":
                   assert r["geometry_bytes_unchanged"] and not r["complete_native_material"]
                   assert r["mapping"] and all(x["sampler"]=="_a0" and x["texture"]!="mWinterSnow_Nrm" for x in r["mapping"])
+                  omitted=r["omitted_materials"]
+                  assert len(r["mapping"])+len(omitted)==r["used_material_count"]
+                  assert len({x["glb_material_index"] for x in r["mapping"]+omitted})==r["used_material_count"]
+                  assert all(x["sampler"]=="_n0" and x["texture"]=="mWinterSnow_Nrm" and x["policy"]=="derived_alpha_mask_zero" and not x["native_visibility_verified"] for x in omitted)
+                  assert r["preview_policy"]==("derived_snow_filtered" if omitted else "strict_albedo")
                   assert hashlib.sha256((root/r["path"]).read_bytes()).hexdigest()==r["sha256"]
           print("STUDIO_STRUCTURE_ALBEDO_ACCOUNTING",s)
           PY
