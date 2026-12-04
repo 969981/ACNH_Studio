@@ -137,6 +137,13 @@ def preview_fixture():
                 if hashlib.sha256((ROOT/r[key]).read_bytes()).hexdigest()!=r[digest]:
                     raise RuntimeError("general model fixture digest")
         fixture["general_models"]=[{**r,"geometry_kind":"verified_textured_archive"} for r in rows]
+    if os.environ.get("ACNH_REQUIRE_BRIDGE_VARIANTS")=="1":
+        p=ROOT/"derived/studio/3.0.3/bridge-variants-v1/bridge-variants.json"
+        raw=p.read_bytes()
+        if hashlib.sha256(raw).hexdigest()!="c31581392da829cf33a232d00425ac6759690f081ce32adaab399f109cc7d8fc":raise RuntimeError("bridge index digest")
+        groups=json.loads(raw)["groups"]
+        if len(groups)!=8 or sum(len(g["variants"]) for g in groups)!=48:raise RuntimeError("bridge fixture partition")
+        fixture["bridge_groups"]=groups
     print("STATIC_PREVIEW_SMOKE_FIXTURE",json.dumps(fixture),flush=True)
     return fixture
 
