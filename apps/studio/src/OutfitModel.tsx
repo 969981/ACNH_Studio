@@ -8,7 +8,8 @@ export function OutfitModel({itemId}:{itemId:number}){
   const [info,setInfo]=useState<ModelInfo|null>(null);
   const [bridge,setBridge]=useState<BridgeInfo|null>(null);
   const [bridgeError,setBridgeError]=useState("");
-  const [variant,setVariant]=useState("");
+  const [selectedVariant,setVariant]=useState("");
+  const variant=selectedVariant||bridge?.group.default_preview_variant||"";
   const [active,setActive]=useState(false);
   const [status,setStatus]=useState("idle");
   const [stats,setStats]=useState<OutfitViewer["stats"]|null>(null);
@@ -20,7 +21,7 @@ export function OutfitModel({itemId}:{itemId:number}){
       invoke<BridgeInfo|null>("catalog_bridge_variant_info",{itemId}).then(v=>{
         if(!live)return;
         if(v&&v.group.item_id!==itemId)throw new Error("bridge item mismatch");
-        setBridge(v);setVariant(v?.group.default_preview_variant??"");
+        setBridge(v);
       }).catch(e=>{if(live)setBridgeError(String(e));});
     }
     return()=>{live=false;};
@@ -42,7 +43,7 @@ export function OutfitModel({itemId}:{itemId:number}){
     return()=>{controller.abort();viewer.current?.dispose();viewer.current=null;};
   },[active,info,bridge,variant,itemId]);
   if(!info&&!bridge&&!bridgeError)return null;
-  return <section aria-label="3D 模型预览" className="outfit-model">
+  return <section aria-label="3D 模型预览" className="outfit-model" data-item-id={itemId}>
     <h3>3D 模型预览</h3>
     {bridgeError&&<p role="alert">桥梁变体读取失败：{bridgeError}</p>}
     {bridge?<><p className="muted">桥梁变体 · 派生去雪预览，非原版材质或运行时选择规则证明</p>
