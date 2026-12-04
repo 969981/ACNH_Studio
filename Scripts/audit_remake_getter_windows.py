@@ -2581,6 +2581,72 @@ def main():
                 assert len(derived_cases)==24
                 derived_proof.update({"dynamic_cases":derived_cases,"native_derived_constructor_executed":True,
                     "base_constructor_fixture":True,"lock_import_fixture":True,"dynamic_cases_count":len(derived_cases)})
+                # Verify actual registered-type range predicate and execute it
+                # through the original manager virtual dispatch, not a match stub.
+                assert match_va==0x038c7450 and release_va==0x038c8238
+                assert len(derived_proof["match_cfg"]["instructions"])==16
+                assert not derived_proof["match_cfg"]["calls"]
+                release_body=decode_at(release_va+4).operands[-1].imm+BASE
+                assert release_body==0x038c7240
+                release_body_cfg=reachable(release_body,release_body+0x1000)
+                for ins in derived_proof["match_cfg"]["instructions"]:dmap(int(ins["va"],16))
+                native_match_cases=[]
+                range_base=0x10000000
+                for storage_mode in (0,1,2):
+                    for length in (0x130,0x200,0x1000):
+                        lower=range_base+(0x108 if storage_mode==1 else 0)
+                        upper=range_base+length-(0 if storage_mode==1 else 0x108)
+                        for arg in (lower-1,lower,lower+1,upper-1,upper,upper+1,0):
+                            de.mem_write(dobj,bytes(0x200))
+                            dptr(dobj,derived_vptr);dptr(dobj+0x30,range_base)
+                            dptr(dobj+0x38,length);du32(dobj+0x88,storage_mode)
+                            snapshot=bytes(de.mem_read(dobj,0x200))
+                            de.reg_write(UC_ARM64_REG_X0,dobj);de.reg_write(UC_ARM64_REG_X1,arg)
+                            de.reg_write(UC_ARM64_REG_SP,dsp);de.reg_write(UC_ARM64_REG_X30,dstop)
+                            de.emu_start(match_va,dstop,count=64)
+                            expected=int(lower<=arg<upper)
+                            assert de.reg_read(UC_ARM64_REG_PC)==dstop
+                            assert de.reg_read(UC_ARM64_REG_X0)==expected,(storage_mode,length,arg,expected)
+                            assert bytes(de.mem_read(dobj,0x200))==snapshot
+                            native_match_cases.append({"mode":storage_mode,"length":length,"argument":hex(arg),
+                                "lower":hex(lower),"upper_exclusive":hex(upper),"result":expected})
+                assert len(native_match_cases)==63
+                for ins in derived_proof["match_cfg"]["instructions"]:mmap_orig(int(ins["va"],16))
+                mmap_orig(derived_vptr+0x88);mptr(derived_vptr+0x88,match_va)
+                actual_match_trace=[]
+                def actual_match_site(uc,addr,size,user):
+                    actual_match_trace.append((uc.reg_read(UC_ARM64_REG_X0),uc.reg_read(UC_ARM64_REG_X1)))
+                me.hook_add(unicorn.UC_HOOK_CODE,actual_match_site,begin=match_va,end=match_va)
+                native_manager_cases=[]
+                for v,rb,sm in ((ma,request,1),(mb,request+0x1000,0)):
+                    me.mem_write(v,bytes(0x100));mptr(v,derived_vptr)
+                    mptr(v+0x30,rb);mptr(v+0x38,0x200);mu32(v+0x88,sm)
+                    mptr(v+0x50,v+0x48)
+                mu32(list_a,1);mptr(list_a+8,arr_a);mptr(arr_a,ma)
+                mu32(list_b,1);mptr(list_b+8,arr_b);mptr(arr_b,mb)
+                for arg,want,visits in ((request+0x107,0,(ma,mb)),
+                    (request+0x108,ma,(ma,)),(request+0x1ff,ma,(ma,)),
+                    (request+0x200,0,(ma,mb)),(request+0x1000,mb,(ma,mb)),
+                    (request+0x10f7,mb,(ma,mb)),(request+0x10f8,0,(ma,mb))):
+                    actual_match_trace.clear();mtrace.clear();joined_calls.clear()
+                    me.reg_write(UC_ARM64_REG_X0,joined_manager);me.reg_write(UC_ARM64_REG_X1,arg)
+                    me.reg_write(UC_ARM64_REG_SP,msp);me.reg_write(UC_ARM64_REG_X30,retpc)
+                    me.emu_start(lookup_boundary,retpc,count=4096)
+                    assert me.reg_read(UC_ARM64_REG_PC)==retpc and me.reg_read(UC_ARM64_REG_X0)==want
+                    assert actual_match_trace==[(v,arg) for v in visits]
+                    assert mtrace==[("lock",lock_obj),("unlock",lock_obj)]
+                    native_manager_cases.append({"argument":hex(arg),"returned":hex(want),
+                        "native_match_calls":len(actual_match_trace)})
+                native_match_proof={"vptr":hex(derived_vptr),"match_target":hex(match_va),
+                    "release_wrapper":hex(release_va),"release_body_target":hex(release_body),
+                    "release_body_cfg":release_body_cfg,"direct_cases":native_match_cases,
+                    "manager_cases":native_manager_cases,"native_match_adapter_calls":0,
+                    "native_manager_and_match_same_execution":True,"range_upper_exclusive":True,
+                    "reserved_region_size":0x108,"lock_import_fixture":True,
+                    "all_production_resource_types_verified":False,"ownership_verified":False,
+                    "promotion_authorized":False}
+                selection_proof["native_resource_match_proof"]=native_match_proof
+                print("REMAKE_RESOURCE_MATCH_PROOF",json.dumps(native_match_proof),flush=True)
                 selection_proof["native_resource_derived_constructor_proof"]=derived_proof
                 print("REMAKE_RESOURCE_DERIVED_CONSTRUCTOR_PROOF",json.dumps(derived_proof),flush=True)
                 selection_proof["native_resource_registration_proof"]=registration_proof
