@@ -4,7 +4,7 @@ import argparse,collections,json,re,subprocess,tempfile
 from pathlib import Path,PurePosixPath
 from contextlib import closing
 import acnh_formats as af
-from catalog_api import Catalog,prepare_database
+from catalog_api import Catalog,prepare_database,sha as file_sha
 from audit_npc_outfit_model_inventory import UPSTREAM
 from audit_studio_structure_resources import sha,blob_sha
 from build_static_preview_evidence import BASELINE,require
@@ -17,7 +17,7 @@ DIRECT=re.compile(r"(?:^|/)Param/NpcRoom/([^/]+)\.by(?:a)?ml(?:\.zs)?$",re.I)
 
 def exact_room(label):
     # nested_files labels may include archive/member separators.
-    return DIRECT.search(label.replace("::","/").replace("!","/"))
+    return DIRECT.search(re.sub(r"/(?:zstd|yaz0)$","",label.replace("::","/").replace("!","/")))
 
 def keys(value,counts):
     if isinstance(value,dict):
@@ -38,7 +38,7 @@ def main():
     def git(*args):return subprocess.check_output(["git","-C",str(a.upstream),*args])
     require(git("rev-parse","HEAD").decode().strip()==UPSTREAM,"pinned upstream")
     with tempfile.TemporaryDirectory() as td:
-        db=prepare_database(Path(td));require(sha(db.read_bytes())==BASELINE,"catalog identity")
+        db=prepare_database(Path(td));require(file_sha(db)==BASELINE,"catalog identity")
         with closing(Catalog(db).connect()) as con:
             identities={r[0] for r in con.execute("SELECT res_name FROM npc_npc_identity")}
     require(len(identities)==489,"NPC baseline")
@@ -78,7 +78,8 @@ def main():
         try:
             raw=read(r)
             if exact_room(r["path"]):
-                data,_=af.decompress(raw,limit=MAX_SIZE);record(r,r["path"],data)
+                data=af.decompress(raw,limit=MAX_SIZE)[0] if af.detect(raw) in ("zstd","yaz0") else raw
+                record(r,r["path"],data)
             else:
                 for label,data in nested_files(raw,r["path"],af):
                     if exact_room(label):record(r,label,data)
