@@ -2005,20 +2005,24 @@ def main():
                         reset_h=emu.hook_add(UC_HOOK_CODE,host_reset_memset,begin=memset_plt,end=memset_plt)
                         reset_cases=[]
                         dual_reset_cases=[]
-                        def reset_snapshot(target,vptr,cap,name_cap,key_cap):
+                        boundary_reset_cases=[]
+                        def reset_snapshot(target,vptr,cap,name_cap,key_cap,has_text=True):
                             emu.mem_write(reset_obj,bytes([165])*0x100)
                             pointer(reset_obj,vptr)
-                            pointer(reset_obj+8,reset_text);u32(reset_obj+0x10,cap)
+                            pointer(reset_obj+8,reset_text if has_text else 0);u32(reset_obj+0x10,cap)
                             pointer(reset_obj+0x38,reset_name);u32(reset_obj+0x40,name_cap)
                             pointer(reset_obj+0x90,reset_key);u32(reset_obj+0x98,key_cap)
-                            regions=((reset_text,cap*2),(reset_name,name_cap),(reset_key,key_cap))
+                            text_bytes=max(cap*2,2)
+                            regions=((reset_text,text_bytes),(reset_name,name_cap),(reset_key,key_cap))
                             for dst,n in regions:
                                 emu.mem_write(dst-8,bytes([165])*8+bytes([90])*n+bytes([165])*8)
                             before=len(memset_calls)
                             execute(target,reset_obj,budget=2048)
                             obj=bytes(emu.mem_read(reset_obj,0x100))
                             assert struct.unpack_from("<Q",obj)[0]==vptr
-                            assert bytes(emu.mem_read(reset_text,cap*2))==bytes(cap*2)
+                            active=has_text and cap>0
+                            expected_text=bytes(text_bytes) if active else bytes([90])*text_bytes
+                            assert bytes(emu.mem_read(reset_text,text_bytes))==expected_text
                             for dst,n in regions:
                                 assert bytes(emu.mem_read(dst-8,8))==bytes([165])*8
                                 assert bytes(emu.mem_read(dst+n,8))==bytes([165])*8
@@ -2026,7 +2030,9 @@ def main():
                             assert bytes(emu.mem_read(reset_key,1))==bytes(1)
                             assert obj[0x14]==0
                             calls=memset_calls[before:]
-                            assert calls==[(reset_text,cap*2)]
+                            assert calls==([(reset_text,cap*2)] if active else [])
+                            assert struct.unpack_from('<Q',obj,8)[0]==(reset_text if has_text else 0)
+                            assert struct.unpack_from('<I',obj,0x10)[0]==cap
                             buffers=tuple(bytes(emu.mem_read(dst-8,n+16)) for dst,n in regions)
                             return obj[8:],buffers,calls
                         try:
@@ -2042,6 +2048,17 @@ def main():
                                         dual_reset_cases.append({"utf16_capacity":cap,"name_capacity":name_cap,"key_capacity":key_cap,
                                             "object_except_vptr_equal":True,"guarded_buffers_equal":True,"memset_trace_equal":True,
                                             "both_vptrs_preserved":True})
+                            # Only the UTF-16 pointer is nullable here. The original
+                            # routine dereferences the name/key pointers unconditionally.
+                            for has_text,cap in ((True,0),(False,0),(False,8)):
+                                for name_cap in (1,16,64):
+                                    for key_cap in (1,16,64):
+                                        first=reset_snapshot(reset_va,0x04937f50,cap,name_cap,key_cap,has_text)
+                                        second=reset_snapshot(rewrite_va,0x048fc7e8,cap,name_cap,key_cap,has_text)
+                                        assert first==second and first[2]==[]
+                                        boundary_reset_cases.append({"text_pointer_present":has_text,"utf16_capacity":cap,
+                                            "name_capacity":name_cap,"key_capacity":key_cap,"memset_calls":0,
+                                            "text_buffer_untouched":True,"guarded_buffers_equal":True,"both_vptrs_preserved":True})
                         finally:
                             emu.hook_del(reset_h);emu.ctl_flush_tb()
                         reset_proof.update({"cases":len(reset_cases),"records":reset_cases,
@@ -2052,6 +2069,13 @@ def main():
                         "full_object_except_vptr_equal":True,"guarded_buffers_equal":True,
                         "memset_trace_equal":True,"both_vptrs_preserved":True,"records":dual_reset_cases,
                         "fixture_only":True,"production_object_lifetime_verified":False,"promotion_authorized":False}
+                    assert len(boundary_reset_cases)==27
+                    boundary_reset_proof={"cases":len(boundary_reset_cases),"native_invocations":2*len(boundary_reset_cases),
+                        "no_memset_on_null_or_zero_utf16":True,"name_key_nonnull_required_by_fixture":True,
+                        "records":boundary_reset_cases,"fixture_only":True,"production_object_lifetime_verified":False,
+                        "promotion_authorized":False}
+                    selection_proof["native_boundary_reset_proof"]=boundary_reset_proof
+                    print("REMAKE_BOUNDARY_RESET_PROOF",json.dumps(boundary_reset_proof),flush=True)
                     selection_proof["native_dual_reset_proof"]=dual_reset_proof
                     print("REMAKE_DUAL_RESET_PROOF",json.dumps(dual_reset_proof),flush=True)
                     selection_proof["native_nested_reset_proof"]=reset_proof
