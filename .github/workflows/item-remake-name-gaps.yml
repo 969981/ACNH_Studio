@@ -33,7 +33,19 @@ jobs:
           run-id: 46797624820
           github-token: ${{ github.token }}
           path: native
-      - run: python Scripts/audit_remake_name_gaps.py --names names --dispatch dispatch --native native --out gap
+      - uses: actions/download-artifact@v4
+        with:
+          name: original-remake-getter-windows
+          run-id: 47033044529
+          github-token: ${{ github.token }}
+          path: linked-native
+      - uses: actions/download-artifact@v4
+        with:
+          name: original-msbt-lookup-proof
+          run-id: 47241756842
+          github-token: ${{ github.token }}
+          path: msbt
+      - run: python Scripts/audit_remake_name_gaps.py --names names --dispatch dispatch --native native --out gap --linked-native linked-native --msbt msbt
       - uses: actions/upload-artifact@v4
         with:
           name: exact-remake-name-gap-audit
