@@ -2645,6 +2645,79 @@ def main():
                     "reserved_region_size":0x108,"lock_import_fixture":True,
                     "all_production_resource_types_verified":False,"ownership_verified":False,
                     "promotion_authorized":False}
+                # Exercise native release wrapper/body and real range
+                # predicate. Stop only at the unresolved node recycling helper.
+                recycle_va=bl_target(0x038c7330)
+                assert recycle_va==0x038c8240
+                assert len(release_body_cfg["instructions"])==132
+                recycle_cfg=reachable(recycle_va,recycle_va+0x1000)
+                for ins in release_body_cfg["instructions"]:dmap(int(ins["va"],16))
+                for v in (release_va,recycle_va,derived_vptr+0x88):dmap(v)
+                dptr(derived_vptr+0x88,match_va)
+                release_trace=[]
+                def recycle_boundary(uc,addr,size,user):
+                    x0=uc.reg_read(UC_ARM64_REG_X0);x1=uc.reg_read(UC_ARM64_REG_X1)
+                    assert x0==dobj and x1 in (df+0x63e0,df+0x6500)
+                    release_trace.append(x1)
+                    uc.reg_write(UC_ARM64_REG_X0,x1)
+                    uc.reg_write(UC_ARM64_REG_PC,uc.reg_read(UC_ARM64_REG_X30))
+                de.hook_add(unicorn.UC_HOOK_CODE,recycle_boundary,begin=recycle_va,end=recycle_va)
+                release_cases=[]
+                for locking in (0,1):
+                    for scenario in ("null","outside","disabled","tag_mismatch","null_decoded_node","inline_header","tagged_pointer"):
+                        dtrace.clear();release_trace.clear()
+                        de.mem_write(dobj-8,bytes([0xa5])*8+bytes(0x200)+bytes([0xa5])*8)
+                        de.mem_write(df+0x6000,bytes(0x1000))
+                        arg=df+0x6400
+                        node=df+0x6500 if scenario=="tagged_pointer" else arg-0x20
+                        dptr(dobj,derived_vptr);dptr(dobj+0x30,df+0x6000)
+                        dptr(dobj+0x38,0x1000);du32(dobj+0x88,0)
+                        du32(dobj+0xd0,0x12340000|locking|(2 if scenario=="disabled" else 0))
+                        free_sentinel=dobj+0xd8;used_sentinel=dobj+0xf0
+                        dptr(free_sentinel,free_sentinel);dptr(free_sentinel+8,free_sentinel)
+                        dptr(used_sentinel,node);dptr(used_sentinel+8,node)
+                        du32(dobj+0x100,1);du32(dobj+0x104,0)
+                        dptr(node,used_sentinel);dptr(node+8,used_sentinel)
+                        de.mem_write(node+0x10,struct.pack("<HH",0x4321 if scenario=="tag_mismatch" else 0x1234,4))
+                        dptr(node+0x18,0x80)
+                        if scenario=="tagged_pointer":dptr(arg-8,node|1)
+                        elif scenario=="null_decoded_node":
+                            dptr(arg-8,1)
+                            dptr(used_sentinel,used_sentinel);dptr(used_sentinel+8,used_sentinel)
+                            du32(dobj+0x100,0)
+                        if scenario=="null":arg=0
+                        elif scenario=="outside":arg=df+0x7000
+                        obj_before=bytearray(de.mem_read(dobj-8,0x210))
+                        data_before=bytearray(de.mem_read(df+0x6000,0x1000))
+                        de.reg_write(UC_ARM64_REG_X0,dobj);de.reg_write(UC_ARM64_REG_X1,arg)
+                        de.reg_write(UC_ARM64_REG_SP,dsp);de.reg_write(UC_ARM64_REG_X30,dstop)
+                        de.emu_start(release_va,dstop,count=4096)
+                        assert de.reg_read(UC_ARM64_REG_PC)==dstop and de.reg_read(UC_ARM64_REG_SP)==dsp
+                        success=scenario in ("inline_header","tagged_pointer")
+                        assert de.reg_read(UC_ARM64_REG_X0)==(0x84 if success else 0),(scenario,locking)
+                        assert release_trace==([node] if success else []),(scenario,release_trace)
+                        if success:
+                            struct.pack_into("<QQ",obj_before,8+0xf0,used_sentinel,used_sentinel)
+                            struct.pack_into("<I",obj_before,8+0x100,0)
+                            off=node-(df+0x6000)
+                            struct.pack_into("<QQ",data_before,off,0,0)
+                            struct.pack_into("<H",data_before,off+0x12,0)
+                            struct.pack_into("<Q",data_before,off+0x18,0x84)
+                        assert bytes(de.mem_read(dobj-8,0x210))==bytes(obj_before),(scenario,"object")
+                        assert bytes(de.mem_read(df+0x6000,0x1000))==bytes(data_before),(scenario,"resource")
+                        expected_locks=[]
+                        if locking and scenario not in ("null","outside","disabled"):
+                            expected_locks=["lock","unlock"] if scenario!="null_decoded_node" else ["lock","lock","unlock","lock","unlock","unlock"]
+                        assert dtrace==expected_locks,(scenario,locking,dtrace)
+                        release_cases.append({"case":scenario,"locking":bool(locking),"result_size":0x84 if success else 0,
+                            "recycle_calls":len(release_trace),"lock_trace":list(dtrace),"object_and_resource_memory_verified":True})
+                assert len(release_cases)==14
+                release_proof={"wrapper":hex(release_va),"body":hex(release_body),"recycle_target":hex(recycle_va),
+                    "recycle_cfg":recycle_cfg,"cases":release_cases,"native_wrapper_body_match_executed":True,
+                    "native_match_fixture":False,"recycle_helper_fixture":True,"lock_import_fixture":True,
+                    "actual_heap_recycling_verified":False,"ownership_verified":False,"promotion_authorized":False}
+                selection_proof["native_resource_release_proof"]=release_proof
+                print("REMAKE_RESOURCE_RELEASE_PROOF",json.dumps(release_proof),flush=True)
                 selection_proof["native_resource_match_proof"]=native_match_proof
                 print("REMAKE_RESOURCE_MATCH_PROOF",json.dumps(native_match_proof),flush=True)
                 selection_proof["native_resource_derived_constructor_proof"]=derived_proof
