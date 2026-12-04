@@ -1848,6 +1848,75 @@ def main():
                     nested_construction.append({"domain":domain,"group":group,
                         "outer_vptr_offset":offset,"nested_vptr_offset":offset+8,
                         "window":evidence})
+                # Trace the nested +8 vptr stores independently of the outer
+                # vptr. A call may only be crossed for ABI-preserved regs;
+                # branch boundaries terminate the backward proof.
+                def static_reg_before(pc,reg,lower,depth=0):
+                    if depth>12:return None
+                    for pos in range(pc-4,lower-1,-4):
+                        ins=decode_at(pos);m=ins.mnemonic;o=ins.operands
+                        if m=="bl" or m=="blr":
+                            if reg not in {"x"+str(i) for i in range(19,30)}:return None
+                            continue
+                        if m=="b" or m.startswith(("b.","cb","tb")) or m in ("br","ret","udf","brk"):return None
+                        if reg not in {norm(ins.reg_name(r)) for r in ins.regs_access()[1]}:continue
+                        if not o or o[0].type!=ARM64_OP_REG or norm(ins.reg_name(o[0].reg))!=reg:return None
+                        if not ins.reg_name(o[0].reg).startswith("x"):return None
+                        site={"va":hex(pos),"op":m+" "+ins.op_str}
+                        if m in ("adr","adrp") and len(o)==2 and o[1].type==ARM64_OP_IMM:
+                            return (o[1].imm+BASE,[site])
+                        if m=="mov" and len(o)==2 and o[1].type==ARM64_OP_REG:
+                            src=static_reg_before(pos,norm(ins.reg_name(o[1].reg)),lower,depth+1)
+                            return (src[0],src[1]+[site]) if src else None
+                        if m in ("add","sub") and len(o)==3 and o[1].type==ARM64_OP_REG and o[2].type==ARM64_OP_IMM:
+                            src=static_reg_before(pos,norm(ins.reg_name(o[1].reg)),lower,depth+1)
+                            if not src:return None
+                            delta=o[2].imm << o[2].shift.value
+                            return (src[0]+(delta if m=="add" else -delta),src[1]+[site])
+                        if m=="ldr" and len(o)==2 and o[1].type==ARM64_OP_MEM and not ins.writeback and not o[1].mem.index:
+                            src=static_reg_before(pos,norm(ins.reg_name(o[1].mem.base)),lower,depth+1)
+                            if not src:return None
+                            addr=src[0]+o[1].mem.disp
+                            target=relative(addr)
+                            if isinstance(target,int):return (BASE+target,src[1]+[{**site,"relocation":hex(addr)}])
+                        return None
+                    return None
+                nested_stores=[]
+                for domain,group,store,call,offset in member_pairs:
+                    # Include earlier initialization of the first element
+                    # and the next elements of the same array.
+                    expected={offset+i*0x168+8:i for i in range(8)}
+                    for pc in range(store-0x800,store+0x800,4):
+                        ins=decode_at(pc);o=ins.operands
+                        if ins.mnemonic not in ("str","stur","stp") or len(o)<2 or o[-1].type!=ARM64_OP_MEM or ins.writeback:continue
+                        memop=o[-1].mem
+                        if ins.reg_name(memop.base)!="x19" or memop.index:continue
+                        for j,operand in enumerate(o[:-1]):
+                            r=reg_name(ins,operand);off=memop.disp+8*j
+                            if off not in expected or not r or not xreg(r):continue
+                            source=static_reg_before(pc,r,store-0x4000)
+                            row={"domain":domain,"group":group,"index":expected[off],"offset":off,
+                                "site":hex(pc),"register":r,"op":ins.mnemonic+" "+ins.op_str}
+                            if source:
+                                addr,chain=source;row["vptr"]=hex(addr);row["chain"]=chain
+                                target=relative(addr+0x38)
+                                if isinstance(target,int):
+                                    row["slot_38_target"]=hex(BASE+target)
+                                    row["slot_38_prefix"]=window(BASE+target,BASE+target+0x60)
+                            nested_stores.append(row)
+                selection_proof["nested_message_vptr_stores"]=nested_stores
+                resolved_nested=[r for r in nested_stores if "slot_38_target" in r]
+                print("REMAKE_NESTED_MESSAGE_VPTR_STORES",json.dumps(nested_stores),flush=True)
+                # Preserve uncertainty about the actual vptr on paths that
+                # cross a branch or untracked memory load. Select only a
+                # unique relocated candidate shared by both caller groups.
+                pairs={(r["vptr"],r["slot_38_target"]) for r in resolved_nested}
+                candidate=None
+                if len(pairs)==1 and {r["group"] for r in resolved_nested}=={"caller_a","caller_b"}:
+                    v,t=next(iter(pairs));candidate={"vptr":v,"slot_38_target":t,
+                        "stores":len(resolved_nested),"cfg":reachable(int(t,16),int(t,16)+0x400)}
+                selection_proof["nested_message_vptr_candidate"]=candidate
+                print("REMAKE_NESTED_MESSAGE_VPTR_CANDIDATE",json.dumps(candidate),flush=True)
                 selection_proof["nested_message_receiver_construction"]=nested_construction
                 print("REMAKE_NESTED_MESSAGE_RECEIVER_CONSTRUCTION",json.dumps(nested_construction),flush=True)
                 if a.message_dispatch:
@@ -2006,6 +2075,6 @@ def main():
     print("REMAKE_CALLER_A",json.dumps(windows["caller_a"][:48]))
     print("REMAKE_CALLER_B",json.dumps(windows["caller_b"][:48]))
     a.out.mkdir(parents=True,exist_ok=False)
-    report={"schema":"acnh-remake-getter-proof-candidates-v34","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"id_path_proof":id_proof,"representative_flag_proof":flag_proof,"photo_kind_resource_proof":photo_kind_proof,"final_initializer_cfg":final_cfg_proof,"receiver_origin_analysis":origin_report,"representative_origin_proof":representative_proof,"native_emulator_proof":emulator_proof,"bcsv_row_geometry":geometry,"runtime_mapping_probe":runtime_mapping_probe,"initializer_fixture_proof":fixture_proof,"full_kind_resolver_proof":resolver_proof,"formatter_argument_proof":formatter_argument_proof,"final_loaded_prefix_proof":final_prefix_proof,"final_kind_predicate_proof":predicate_proof,"special_formatter_argument_proof":special_proof,"dual_mapping_proof":dual_mapping_proof,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
+    report={"schema":"acnh-remake-getter-proof-candidates-v35","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"id_path_proof":id_proof,"representative_flag_proof":flag_proof,"photo_kind_resource_proof":photo_kind_proof,"final_initializer_cfg":final_cfg_proof,"receiver_origin_analysis":origin_report,"representative_origin_proof":representative_proof,"native_emulator_proof":emulator_proof,"bcsv_row_geometry":geometry,"runtime_mapping_probe":runtime_mapping_probe,"initializer_fixture_proof":fixture_proof,"full_kind_resolver_proof":resolver_proof,"formatter_argument_proof":formatter_argument_proof,"final_loaded_prefix_proof":final_prefix_proof,"final_kind_predicate_proof":predicate_proof,"special_formatter_argument_proof":special_proof,"dual_mapping_proof":dual_mapping_proof,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
     (a.out/"native-getters.json").write_text(json.dumps(report,indent=2)+"\n")
 if __name__=="__main__":main()
