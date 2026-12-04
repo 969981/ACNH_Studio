@@ -2078,6 +2078,88 @@ def main():
                     "manager_lookup_fixture":True,"release_fixture":True,"fallback_fixture":True,
                     "records":cleanup_cases,"actual_release_verified":False,
                     "production_object_lifetime_verified":False,"promotion_authorized":False}
+                # Execute native manager lookup on the global-list path.
+                # TLS/cache selection, lock imports and virtual match semantics
+                # are distinct boundaries; do not claim native heap ownership.
+                me=Uc(UC_ARCH_ARM64,UC_MODE_ARM)
+                mpages=set()
+                def mmap_orig(va):
+                    page=va&~4095
+                    if page not in mpages:
+                        me.mem_map(page,4096,UC_PROT_READ|UC_PROT_WRITE|UC_PROT_EXEC)
+                        me.mem_write(page,raw(page-BASE,4096))
+                        mpages.add(page)
+                manager_cfg=cleanup_deep["manager_lookup_cfg"]
+                assert len(manager_cfg["instructions"])==263
+                for ins in manager_cfg["instructions"]:mmap_orig(int(ins["va"],16))
+                lock_enter=0x04003880;lock_exit=0x040038c0
+                for va in (lock_enter,lock_exit):mmap_orig(va)
+                tls_got=got_at(0x038cb62c,0x038cb634)
+                mmap_orig(tls_got)
+                def materialized(va,add_va):
+                    w,q=(struct.unpack("<I",raw(v-BASE,4))[0] for v in (va,add_va))
+                    return BASE+adrp_target(w,va-BASE)+add_imm(q)["imm"]
+                list_a=materialized(0x038cb6e0,0x038cb6e4)
+                list_b=materialized(0x038cb79c,0x038cb7a0)
+                lock_obj=materialized(0x038cb6cc,0x038cb6d0)
+                assert (list_a,list_b,lock_obj)==(0x05ae7550,0x05ae7580,0x05ae75e0)
+                global_page=list_a&~4095
+                assert all(global_page<=v<global_page+4096 for v in (list_b,lock_obj))
+                me.mem_map(global_page,4096,UC_PROT_READ|UC_PROT_WRITE)
+                mf=0x7b000000;me.mem_map(mf,0x10000,UC_PROT_READ|UC_PROT_WRITE|UC_PROT_EXEC)
+                tls_cell=mf+0x100;ma=mf+0x1000;mb=mf+0x2000;mc=mf+0x3000
+                mvt=mf+0x4000;match_stub=mf+0x5000
+                arr_a=mf+0x6000;arr_b=mf+0x6100
+                request=mf+0x7000;retpc=mf+0x8000;msp=mf+0xf000
+                def mptr(addr,value):me.mem_write(addr,struct.pack("<Q",value))
+                def mu32(addr,value):me.mem_write(addr,struct.pack("<I",value))
+                mptr(tls_got,tls_cell);mptr(tls_cell,0)
+                mptr(mvt+0x88,match_stub)
+                for candidate_obj in (ma,mb,mc):
+                    mptr(candidate_obj,mvt);mptr(candidate_obj+0x50,candidate_obj+0x48)
+                matched=set();mtrace=[]
+                def manager_boundary(uc,addr,size,user):
+                    x0=uc.reg_read(UC_ARM64_REG_X0)
+                    if addr==match_stub:
+                        assert x0 in (ma,mb,mc) and uc.reg_read(UC_ARM64_REG_X1)==request
+                        mtrace.append(("match",x0))
+                        uc.reg_write(UC_ARM64_REG_X0,int(x0 in matched))
+                    else:
+                        assert addr in (lock_enter,lock_exit) and x0==lock_obj
+                        mtrace.append(("lock" if addr==lock_enter else "unlock",x0))
+                    uc.reg_write(UC_ARM64_REG_PC,uc.reg_read(UC_ARM64_REG_X30))
+                for va in (lock_enter,lock_exit,match_stub):
+                    me.hook_add(unicorn.UC_HOOK_CODE,manager_boundary,begin=va,end=va)
+                manager_cases=[]
+                scenarios=[
+                    ("empty",(),(),(),0,()),
+                    ("first_hit",(ma,),(),(ma,),ma,(ma,)),
+                    ("second_hit",(),(mb,),(mb,),mb,(mb,)),
+                    ("first_precedes_second",(ma,),(mb,),(ma,mb),ma,(ma,)),
+                    ("first_miss_second_hit",(ma,),(mb,),(mb,),mb,(ma,mb)),
+                    ("all_miss",(ma,),(mb,),(),0,(ma,mb)),
+                    ("second_candidate_in_first",(ma,mc),(mb,),(mc,),mc,(ma,mc)),
+                    ("second_candidate_in_second",(),(ma,mc),(mc,),mc,(ma,mc))]
+                for name,aa,bb,hits,want,visits in scenarios:
+                    matched.clear();matched.update(hits);mtrace.clear()
+                    for hdr,arr,vals in ((list_a,arr_a,aa),(list_b,arr_b,bb)):
+                        mu32(hdr,len(vals));mptr(hdr+8,arr)
+                        for j,value in enumerate(vals):mptr(arr+j*8,value)
+                    me.reg_write(UC_ARM64_REG_X0,0);me.reg_write(UC_ARM64_REG_X1,request)
+                    me.reg_write(UC_ARM64_REG_SP,msp);me.reg_write(UC_ARM64_REG_X30,retpc)
+                    me.emu_start(lookup_boundary,retpc,count=4096)
+                    assert me.reg_read(UC_ARM64_REG_PC)==retpc and me.reg_read(UC_ARM64_REG_SP)==msp
+                    assert me.reg_read(UC_ARM64_REG_X0)==want,(name,hex(me.reg_read(UC_ARM64_REG_X0)),hex(want))
+                    assert mtrace==[("lock",lock_obj)]+[("match",v) for v in visits]+[("unlock",lock_obj)],(name,mtrace)
+                    manager_cases.append({"case":name,"returned":hex(want),"trace":[[k,hex(v)] for k,v in mtrace]})
+                assert len(manager_cases)==8
+                manager_dynamic={"cases":len(manager_cases),"native_manager_lookup_executed":True,
+                    "global_list_order_verified":True,"empty_and_miss_verified":True,
+                    "lock_import_fixture":True,"virtual_match_fixture":True,"tls_cache_path_verified":False,
+                    "child_list_path_verified":False,"ownership_verified":False,"promotion_authorized":False,
+                    "records":manager_cases}
+                selection_proof["native_manager_lookup_dynamic_proof"]=manager_dynamic
+                print("REMAKE_MANAGER_LOOKUP_DYNAMIC_PROOF",json.dumps(manager_dynamic),flush=True)
                 selection_proof["native_cleanup_helper_dynamic_proof"]=helper_dynamic
                 print("REMAKE_CLEANUP_HELPER_DYNAMIC_PROOF",json.dumps(helper_dynamic),flush=True)
                 selection_proof["native_cleanup_deep_proof"]=cleanup_deep
