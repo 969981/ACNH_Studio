@@ -97,7 +97,12 @@ fn smoke_root()->Option<String>{
 #[tauri::command]
 fn smoke_preview_fixture()->Option<Value>{
     if smoke_root().is_none(){return None;}
-    serde_json::from_str(&std::env::var("ACNH_STUDIO_STATIC_PREVIEW_FIXTURE").ok()?).ok()
+    use std::io::Read;
+    let path=std::env::var_os("ACNH_STUDIO_STATIC_PREVIEW_FIXTURE_FILE")?;
+    let mut raw=Vec::new();
+    std::fs::File::open(path).ok()?.take(4*1024*1024+1).read_to_end(&mut raw).ok()?;
+    if raw.len()>4*1024*1024{return None;}
+    serde_json::from_slice(&raw).ok()
 }
 #[tauri::command]
 fn smoke_finish(app:AppHandle,passed:bool,message:String)->CommandResult<()>{
