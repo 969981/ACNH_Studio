@@ -2158,6 +2158,56 @@ def main():
                     "lock_import_fixture":True,"virtual_match_fixture":True,"tls_cache_path_verified":False,
                     "child_list_path_verified":False,"ownership_verified":False,"promotion_authorized":False,
                     "records":manager_cases}
+                # Replay original child traversal using intrusive-list fixtures.
+                # Match decisions remain an explicit virtual-function boundary.
+                def child_links(parent,children,delta):
+                    assert delta in (0x20,0x30)
+                    sentinel=parent+0x48
+                    mu32(parent+0x5c,delta)
+                    mptr(parent+0x50,children[0]+delta if children else sentinel)
+                    for j,child in enumerate(children):
+                        nxt=children[j+1]+delta if j+1<len(children) else sentinel
+                        mptr(child+delta+8,nxt)
+                child_cases=[]
+                child_scenarios=[
+                    ("first_parent_child",(ma,),(),((ma,(mb,),0x20),),(ma,mb),mb,(ma,mb,mb)),
+                    ("second_parent_child",(),(ma,),((ma,(mb,),0x30),),(ma,mb),mb,(ma,mb,mb)),
+                    ("first_child_miss",(ma,),(),((ma,(mb,),0x30),),(ma,),ma,(ma,mb)),
+                    ("second_child_miss",(),(ma,),((ma,(mb,),0x20),),(ma,),ma,(ma,mb)),
+                    ("first_sibling_hit",(ma,),(),((ma,(mb,mc),0x20),),(ma,mc),mc,(ma,mb,mc,mc)),
+                    ("second_sibling_hit",(),(ma,),((ma,(mb,mc),0x30),),(ma,mc),mc,(ma,mb,mc,mc)),
+                    ("nested_first",(ma,),(),((ma,(mb,),0x20),(mb,(mc,),0x30)),(ma,mb,mc),mc,(ma,mb,mb,mc,mc)),
+                    ("nested_second",(),(ma,),((ma,(mb,),0x30),(mb,(mc,),0x20)),(ma,mb,mc),mc,(ma,mb,mb,mc,mc)),
+                    ("root_rejected_no_descent",(ma,),(mc,),((ma,(mb,),0x20),),(mb,mc),mc,(ma,mc)),
+                    ("first_matching_sibling",(ma,),(),((ma,(mb,mc),0x30),),(ma,mb,mc),mb,(ma,mb,mb))]
+                for name,aa,bb,links,hits,want,visits in child_scenarios:
+                    matched.clear();matched.update(hits);mtrace.clear()
+                    for candidate_obj in (ma,mb,mc):
+                        me.mem_write(candidate_obj,bytes(0x100))
+                        mptr(candidate_obj,mvt);mptr(candidate_obj+0x50,candidate_obj+0x48)
+                    for parent,children,delta in links:child_links(parent,children,delta)
+                    for hdr,arr,vals in ((list_a,arr_a,aa),(list_b,arr_b,bb)):
+                        mu32(hdr,len(vals));mptr(hdr+8,arr)
+                        for j,value in enumerate(vals):mptr(arr+j*8,value)
+                    snapshots={v:bytes(me.mem_read(v,0x100)) for v in (ma,mb,mc)}
+                    me.reg_write(UC_ARM64_REG_X0,0);me.reg_write(UC_ARM64_REG_X1,request)
+                    me.reg_write(UC_ARM64_REG_SP,msp);me.reg_write(UC_ARM64_REG_X30,retpc)
+                    me.emu_start(lookup_boundary,retpc,count=4096)
+                    assert me.reg_read(UC_ARM64_REG_PC)==retpc and me.reg_read(UC_ARM64_REG_SP)==msp
+                    assert me.reg_read(UC_ARM64_REG_X0)==want,(name,hex(me.reg_read(UC_ARM64_REG_X0)),hex(want))
+                    assert mtrace==[("lock",lock_obj)]+[("match",v) for v in visits]+[("unlock",lock_obj)],(name,mtrace)
+                    assert all(bytes(me.mem_read(v,0x100))==b for v,b in snapshots.items()),name
+                    child_cases.append({"case":name,"returned":hex(want),"link_offsets":[d for _,_,d in links],
+                        "trace":[[k,hex(v)] for k,v in mtrace],"candidate_memory_unchanged":True})
+                assert len(child_cases)==10
+                child_dynamic={"cases":len(child_cases),"native_child_traversal_executed":True,
+                    "both_global_lists_covered":True,"sentinel_termination_verified":True,
+                    "nested_depth_two_verified":True,"sibling_order_verified":True,
+                    "candidate_memory_unchanged":True,"virtual_match_fixture":True,"lock_import_fixture":True,
+                    "tls_cache_path_verified":False,"ownership_verified":False,"promotion_authorized":False,
+                    "records":child_cases}
+                selection_proof["native_manager_child_dynamic_proof"]=child_dynamic
+                print("REMAKE_MANAGER_CHILD_DYNAMIC_PROOF",json.dumps(child_dynamic),flush=True)
                 selection_proof["native_manager_lookup_dynamic_proof"]=manager_dynamic
                 print("REMAKE_MANAGER_LOOKUP_DYNAMIC_PROOF",json.dumps(manager_dynamic),flush=True)
                 selection_proof["native_cleanup_helper_dynamic_proof"]=helper_dynamic
