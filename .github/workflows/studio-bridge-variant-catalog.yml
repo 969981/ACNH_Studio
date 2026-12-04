@@ -1,0 +1,47 @@
+name: Studio bridge variant catalog
+on:
+  pull_request:
+    paths:
+      - Scripts/build_studio_bridge_variant_catalog.py
+      - .github/workflows/studio-bridge-variant-catalog.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: Scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: studio-structure-albedo-preview
+          run-id: 47233411852
+          github-token: ${{ github.token }}
+          path: audit/preview
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python Scripts/build_studio_bridge_variant_catalog.py --input audit/preview --output result
+      - name: Verify bridge grouping and switching keys
+        run: |
+          python - <<'PY'
+          import json,pathlib
+          m=json.loads(pathlib.Path("result/bridge-variants.json").read_text())
+          assert m["summary"]=={"bridge_families":8,"bridge_variants":48,"nonbridge_records":8}
+          assert not m["runtime_selection_verified"] and not m["client_integrated"]
+          assert len({g["item_id"] for g in m["groups"]})==8
+          for g in m["groups"]:
+              assert len(g["variants"])==6 and len({v["variant_id"] for v in g["variants"]})==6
+              assert g["default_preview_variant"] in {v["variant_id"] for v in g["variants"]}
+              assert g["default_is_derived_ui_choice"]
+              assert all(not v["native_runtime_selection_verified"] for v in g["variants"])
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studio-bridge-variant-catalog
+          path: result/
+          if-no-files-found: error
