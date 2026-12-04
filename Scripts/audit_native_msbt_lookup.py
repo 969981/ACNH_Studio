@@ -64,6 +64,57 @@ def main():
             body=b[at+16:at+16+length];assert len(body)==length
             out.append((tag,body));at=(at+16+length+15)&~15
         return out
+    # Execute the original UTF-16 output helper with the actual relocated
+    # wrapper vtable. The imported memcpy is an explicitly labelled host
+    # compatibility implementation; no native lookup result is fabricated.
+    from unicorn import UC_HOOK_CODE
+    from unicorn.arm64_const import UC_ARM64_REG_X2
+    output_entry=0x03d4ce90;memcpy_plt=0x04004470
+    original(output_entry,0x220);original(memcpy_plt,16)
+    output_got=0x04bb4ca0
+    output_vptr=relative(output_got)+16
+    output_slot=output_vptr+0x18;output_target=relative(output_slot)
+    original(output_slot,8);ptr(output_slot,output_target)
+    assert output_target==0x038d125c
+    original(output_target,0x14)
+    out_obj=mem+0xe300;out_buf=mem+0xf008
+    host_copies=[0]
+    def host_memcpy(uc,addr,size,user):
+        dest,src,count=(uc.reg_read(r) for r in (UC_ARM64_REG_X0,UC_ARM64_REG_X1,UC_ARM64_REG_X2))
+        assert 0<=count<=0x10000
+        data=bytes(uc.mem_read(src,count))
+        uc.mem_write(dest,data)
+        uc.reg_write(UC_ARM64_REG_X0,dest)
+        uc.reg_write(UC_ARM64_REG_PC,uc.reg_read(UC_ARM64_REG_X30))
+        host_copies[0]+=1
+    emu.hook_add(UC_HOOK_CODE,host_memcpy,begin=memcpy_plt,end=memcpy_plt)
+    output_checks=[]
+    def check_output(text_ptr,length,capacity):
+        assert 1<=capacity<=1024
+        # Guard both sides of the UTF-16 buffer and start with an empty
+        # destination as the original lookup wrapper does.
+        emu.mem_write(out_buf-8,bytes([165])*8+bytes(capacity*2)+bytes([165])*8)
+        emu.mem_write(out_obj,bytes(0x20))
+        ptr(out_obj,output_vptr);ptr(out_obj+8,out_buf);u32(out_obj+0x10,capacity)
+        ret=run(output_entry,out_obj,result)
+        actual_count=read(out_obj+0x18,"<I")[0]
+        assert ret==int(bool(text_ptr))
+        assert bytes(emu.mem_read(out_buf-8,8))==bytes([165])*8
+        assert bytes(emu.mem_read(out_buf+capacity*2,8))==bytes([165])*8
+        if text_ptr:
+            assert actual_count<capacity
+            assert bytes(emu.mem_read(out_buf+actual_count*2,2))==bytes(2)
+            actual=bytes(emu.mem_read(out_buf,actual_count*2))
+            source=bytes(emu.mem_read(text_ptr,length*2))
+            assert actual==source[:actual_count*2]
+            if length<capacity:
+                assert actual_count==length,(length,capacity,actual_count)
+        else:
+            assert actual_count==0 and bytes(emu.mem_read(out_buf,2))==bytes(2)
+            actual=b""
+        return actual_count,sha(actual)
+    print("REMAKE_NATIVE_OUTPUT_LAYOUT",json.dumps({"vptr":hex(output_vptr),"slot":hex(output_slot),
+        "target":hex(output_target),"memcpy_compatibility":True}),flush=True)
     rows=[];resource_checks=[];matched=set()
     for loc in LOCALES:
         archive_path=f"Message/String_{loc}.sarc.zs";b=get(archive_path)
@@ -117,6 +168,8 @@ def main():
                 entry=parsed.get(label)
                 if entry is None:
                     assert text_ptr==0,(loc,member,label,hex(text_ptr))
+                    check_output(0,0,16)
+                    output_checks.append({"locale":loc,"member":member,"label":label,"mode":"missing","returned":False})
                     rows.append({"locale":loc,"member":member,"label":label,"found":False});continue
                 idx=entry["index"];start=offsets[idx];end=offsets[idx+1] if idx+1<count else len(txt)
                 assert text_ptr==txt_addr+start and length==(end-start+adjustment[1])//2
@@ -127,18 +180,25 @@ def main():
                 assert not err and visible==expected,(loc,member,label,visible,expected,length)
                 proof=pinned[(loc,member,label)]
                 assert proof["text_index"]==idx and proof["text"]==visible and proof["msbt_sha256"]==sha(blob)
+                n,digest=check_output(text_ptr,length,max(16,length+1))
+                output_checks.append({"locale":loc,"member":member,"label":label,"mode":"full","length_u16":n,"output_sha256":digest})
+                if length>0 and not any(c in actual for c in (chr(14),chr(15))):
+                    n,digest=check_output(text_ptr,length,min(length,4))
+                    assert n==min(length,4)-1
+                    output_checks.append({"locale":loc,"member":member,"label":label,"mode":"truncated","length_u16":n,"output_sha256":digest})
                 matched.add((loc,member,label))
                 rows.append({"locale":loc,"member":member,"label":label,"found":True,"index":idx,
                     "group_count":groups,"length_u16":length,"text":visible,"msbt_sha256":sha(blob),"raw_span_sha256":sha(txt[start:end])})
             # Confirm original section bytes were not modified by native code.
             for addr,body in sections.values():assert bytes(emu.mem_read(addr,len(body)))==body
     assert matched==set(pinned) and len(matched)==112
-    report={"schema":"acnh-native-msbt-lookup-v1","source_dispatch_sha256":sha((a.dispatch/"message-dispatch.json").read_bytes()),
+    assert sum(r["mode"]=="full" for r in output_checks)==112
+    report={"schema":"acnh-native-msbt-lookup-v2","source_dispatch_sha256":sha((a.dispatch/"message-dispatch.json").read_bytes()),
         "resource_name_crc32_and_exact_comparison":True,"native_resource_lookup_executed":True,
         "native_label_lookup_executed":True,"original_msbt_sections_unchanged":True,"original_length_adjustment":adjustment,
-        "resource_checks":resource_checks,"label_checks":rows,"matched":len(matched),"missing":sum(not r["found"] for r in rows),
+        "resource_checks":resource_checks,"label_checks":rows,"output_checks":output_checks,"native_output_helper_executed":True,"host_memcpy_calls":host_copies[0],"native_memcpy_implementation_verified":False,"output_full_cases":sum(r["mode"]=="full" for r in output_checks),"output_truncated_cases":sum(r["mode"]=="truncated" for r in output_checks),"output_missing_cases":sum(r["mode"]=="missing" for r in output_checks),"matched":len(matched),"missing":sum(not r["found"] for r in rows),
         "synthetic_resource_registry_and_section_descriptors":True,"production_loader_verified":False,"promotion_authorized":False}
     a.out.mkdir(parents=True,exist_ok=False)
     (a.out/"native-msbt-lookup.json").write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n")
-    print("REMAKE_NATIVE_MSBT_LOOKUP",json.dumps({k:v for k,v in report.items() if k not in ("resource_checks","label_checks")},ensure_ascii=False),flush=True)
+    print("REMAKE_NATIVE_MSBT_LOOKUP",json.dumps({k:v for k,v in report.items() if k not in ("resource_checks","label_checks","output_checks")},ensure_ascii=False),flush=True)
 if __name__=="__main__":main()
