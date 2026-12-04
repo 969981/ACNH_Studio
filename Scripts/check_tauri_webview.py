@@ -137,6 +137,13 @@ def preview_fixture():
                 if hashlib.sha256((ROOT/r[key]).read_bytes()).hexdigest()!=r[digest]:
                     raise RuntimeError("general model fixture digest")
         fixture["general_models"]=[{**r,"geometry_kind":"verified_textured_archive"} for r in rows]
+    if os.environ.get("ACNH_REQUIRE_BRIDGE_VARIANTS")=="1":
+        p=ROOT/"derived/studio/3.0.3/bridge-variants-v1/bridge-variants.json"
+        raw=p.read_bytes()
+        if hashlib.sha256(raw).hexdigest()!="c31581392da829cf33a232d00425ac6759690f081ce32adaab399f109cc7d8fc":raise RuntimeError("bridge index digest")
+        groups=json.loads(raw)["groups"]
+        if len(groups)!=8 or sum(len(g["variants"]) for g in groups)!=48:raise RuntimeError("bridge fixture partition")
+        fixture["bridge_groups"]=groups
     print("STATIC_PREVIEW_SMOKE_FIXTURE",json.dumps(fixture),flush=True)
     return fixture
 
@@ -144,12 +151,18 @@ def main():
     exe=ROOT/"apps/studio/src-tauri/target/debug"/("acnh-studio.exe" if os.name=="nt" else "acnh-studio")
     assert exe.is_file(), f"desktop binary missing: {exe}"
     env=dict(os.environ,ACNH_STUDIO_SMOKE_ROOT=str(ROOT),RUST_BACKTRACE="1")
-    env["ACNH_STUDIO_STATIC_PREVIEW_FIXTURE"]=json.dumps(preview_fixture())
+    import tempfile
+    fixture=preview_fixture()
     command=[str(exe)]
     if sys.platform.startswith("linux"):
         command=["xvfb-run","-a",*command]
     try:
-        result=subprocess.run(command,cwd=ROOT,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=600 if os.environ.get("ACNH_STUDIO_FULL_MODEL_SMOKE")=="1" else 210,encoding="utf-8",errors="replace")
+        with tempfile.TemporaryDirectory(prefix="acnh-studio-smoke-") as folder:
+            from pathlib import Path
+            path=Path(folder)/"fixture.json"
+            path.write_text(json.dumps(fixture),encoding="utf-8")
+            env["ACNH_STUDIO_STATIC_PREVIEW_FIXTURE_FILE"]=str(path)
+            result=subprocess.run(command,cwd=ROOT,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=600 if os.environ.get("ACNH_STUDIO_FULL_MODEL_SMOKE")=="1" else 210,encoding="utf-8",errors="replace")
     except subprocess.TimeoutExpired as e:
         print(e.stdout or "",flush=True)
         raise RuntimeError("desktop IPC smoke test timed out")
