@@ -1,0 +1,61 @@
+name: Studio shared terrain texture audit
+on:
+  pull_request:
+    paths:
+      - Scripts/audit_studio_shared_terrain_textures.py
+      - .github/workflows/studio-shared-terrain-texture-audit.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: Scripts
+      - uses: actions/checkout@v4
+        with:
+          repository: 969981/ACNH_Resources
+          ref: 8070bdffdaf57066e76b022e2f0b18d8220510f5
+          path: upstream
+          filter: blob:none
+          sparse-checkout: Scripts
+          lfs: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r Scripts/requirements-media.txt
+      - name: Obtain pinned texture decoder
+        run: |
+          curl -fLsS --retry 3 https://github.com/quatric/nintoolbox/releases/download/v1.2/nintoolbox-linux-x86_64.tar.gz -o /tmp/nintoolbox.tar.gz
+          echo '7000aa867e1e78cf462d66405c3478559cd1d4149b1d2cbddb2afe813a6f0cfd  /tmp/nintoolbox.tar.gz' | sha256sum -c -
+          mkdir /tmp/nintoolbox
+          tar -xzf /tmp/nintoolbox.tar.gz -C /tmp/nintoolbox
+          find /tmp/nintoolbox -type f -name wimgt -print -quit > /tmp/wimgt.path
+          test -s /tmp/wimgt.path
+          chmod +x "$(cat /tmp/wimgt.path)"
+      - name: Search and prove shared original terrain pixels
+        run: python Scripts/audit_studio_shared_terrain_textures.py --upstream upstream --wimgt "$(cat /tmp/wimgt.path)" --output result --limit 1500
+      - name: Verify coverage and pixel digests
+        run: |
+          python - <<'PY'
+          import json,hashlib,pathlib
+          root=pathlib.Path("result")
+          m=json.loads((root/"manifest.json").read_text())
+          s=m["summary"]
+          assert s["attempted"]==s["scanned"]+s["archive_errors"]
+          assert s["candidate_archives"]==s["attempted"]+s["unscanned"]
+          for r in m["matches"]:
+              assert r["texture"]["name"] in ("mCliff_Alb","mWinterSnow_Nrm")
+              assert not r["runtime_binding_verified"]
+              if r["pixel_verified"]:
+                  assert hashlib.sha256((root/r["png_path"]).read_bytes()).hexdigest()==r["png_sha256"]
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: studio-shared-terrain-texture-audit
+          path: result/
+          if-no-files-found: error
