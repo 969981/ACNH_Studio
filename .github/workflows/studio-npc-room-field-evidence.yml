@@ -1,0 +1,61 @@
+name: Studio NPC room field evidence
+on:
+  pull_request:
+    paths:
+      - Scripts/profile_studio_npc_room_fields.py
+      - .github/workflows/studio-npc-room-field-evidence.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  profile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            Scripts
+            derived/studio/3.0.3/final-release
+      - uses: actions/checkout@v4
+        with:
+          repository: 969981/ACNH_Resources
+          ref: 8070bdffdaf57066e76b022e2f0b18d8220510f5
+          path: upstream
+          filter: blob:none
+          sparse-checkout: Scripts
+          lfs: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: studio-npc-room-inventory-aggregate
+          run-id: 47274583774
+          github-token: ${{ github.token }}
+          path: inventory
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r Scripts/requirements-media.txt
+      - run: python Scripts/profile_studio_npc_room_fields.py --upstream upstream --inventory inventory --output result
+      - name: Validate evidence partitions and digests
+        run: |
+          python - <<'PY'
+          import json,hashlib,pathlib
+          root=pathlib.Path("result")
+          m=json.loads((root/"manifest.json").read_text())
+          s=m["summary"]
+          assert s["exact_room_sources"]==426 and s["excluded_nonexact_sources"]==72
+          assert s["normal_npc_source_rows"]==417
+          assert s["unique_stem_candidates"]+s["ambiguous_stem_candidates"]+s["unmatched_rooms"]==426
+          assert not m["field_semantics_verified"] and not m["runtime_binding_verified"]
+          for name,digest in m["files"].items():
+              assert hashlib.sha256((root/name).read_bytes()).hexdigest()==digest
+          assert len(json.loads((root/"room-field-profiles.json").read_text()))==s["field_paths"]
+          assert len(json.loads((root/"room-npc-links.json").read_text()))==426
+          assert len(json.loads((root/"room-numeric-catalog-matches.json").read_text()))==s["numeric_catalog_matches"]
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studio-npc-room-field-evidence-v1
+          path: result/
+          if-no-files-found: error
