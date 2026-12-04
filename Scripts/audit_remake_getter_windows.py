@@ -4194,6 +4194,147 @@ def main():
                     "tls_guard_import_fixture":True,"final_cleanup_fixture":True,
                     "final_cleanup_target":hex(final_cleanup),"final_cleanup_window":window(final_cleanup,final_cleanup+0x100),
                     "production_ownership_verified":False,"promotion_authorized":False}
+                # Native second-stage lookup and signed count floor. Join
+                # it with the first cleanup, retaining only the external
+                # TLS/guard and unresolved virtual predicates as fixtures.
+                second_cfg=reachable(final_cleanup,final_cleanup+0xe0)
+                second_guard_got=got_at(0x00901880,0x00901888)
+                second_singleton_got=got_at(0x00901898,0x009018a4)
+                second_vptr_got=got_at(0x009018ec,0x009018f4)
+                second_vptr_rel=relative(second_vptr_got)
+                assert isinstance(second_vptr_rel,int)
+                second_vptr=BASE+second_vptr_rel+16
+                assert got_at(0x00901830,0x00901834)==first_got
+                assert bl_target(0x009018e0)==guard_enter and bl_target(0x00901908)==guard_exit
+                re=Uc(UC_ARCH_ARM64,UC_MODE_ARM);rpages=set()
+                re.mem_map(rf,0x10000,UC_PROT_READ|UC_PROT_WRITE|UC_PROT_EXEC)
+                target_obj=0x7e000000
+                re.mem_map(target_obj,0x33000,UC_PROT_READ|UC_PROT_WRITE)
+                for graph in (first_graph,second_cfg):
+                    for ins in graph["instructions"]:rmap(int(ins["va"],16))
+                for va in (first_got,index_got,guard_got,singleton_got,init_vptr_got,tls_got,
+                    second_guard_got,second_singleton_got,second_vptr_got,tls_import,guard_enter,guard_exit):
+                    rmap(va)
+                second_guard=rf+0x450;second_singleton=rf+0x480
+                eptr(first_got,cell);eptr(index_got,idcell);eptr(guard_got,guard)
+                eptr(singleton_got,singleton);eptr(init_vptr_got,init_vptr-16)
+                eptr(tls_got,rf+0x380);eptr(rf+0x380,tls_root)
+                eptr(second_guard_got,second_guard);eptr(second_singleton_got,second_singleton)
+                eptr(second_vptr_got,second_vptr-16)
+                eptr(vt+0x60,cb60);eptr(vt+0x20,cb20);eptr(tls_ctx,vt)
+                re.mem_write(tls_root+0x68,struct.pack("<I",0x1357))
+                second_trace=[];second_params=[0,0,0]
+                def second_boundary(uc,addr,size,user):
+                    x0=uc.reg_read(UC_ARM64_REG_X0);x1=uc.reg_read(UC_ARM64_REG_X1)
+                    if addr==final_cleanup:
+                        assert x0==candidate;second_trace.append("native_second");return
+                    if addr==tls_import:
+                        assert x0==0x1357;second_trace.append("tls");result=tls_ctx
+                    elif addr==cb60:
+                        assert x0==tls_ctx;second_trace.append("v60");result=16
+                    elif addr==cb20:
+                        if x0==candidate:
+                            assert x1==singleton;second_trace.append("first_predicate");result=second_params[0]
+                        else:
+                            assert x0==target_obj and x1==second_singleton
+                            second_trace.append("second_predicate");result=second_params[1]
+                    elif addr==guard_enter:
+                        assert x0==second_guard;second_trace.append("guard_enter");result=second_params[2]
+                    else:
+                        assert addr==guard_exit and x0==second_guard
+                        second_trace.append("guard_exit");result=0
+                    uc.reg_write(UC_ARM64_REG_X0,result)
+                    uc.reg_write(UC_ARM64_REG_PC,uc.reg_read(UC_ARM64_REG_X30))
+                for va in (final_cleanup,tls_import,cb60,cb20,guard_enter,guard_exit):
+                    re.hook_add(unicorn.UC_HOOK_CODE,second_boundary,begin=va,end=va)
+                second_id=0x400001;count_off=0x315b8
+                def prepare_second(scenario,count,field_match=True,warm=True):
+                    ri=bytearray(0x600);ci=bytearray(0x300);ti=bytearray([0x5a])*0x33000
+                    struct.pack_into("<Q",ri,0x1c0,table)
+                    struct.pack_into("<I",ri,0x288,1)
+                    struct.pack_into("<I",ri,0x5e8,1)
+                    struct.pack_into("<Q",ci,0,vt)
+                    struct.pack_into("<I",ci,0x230,index_id)
+                    struct.pack_into("<I",ci,0x274,0 if scenario=="zero_id" else second_id)
+                    struct.pack_into("<Q",ti,0,vt)
+                    struct.pack_into("<I",ti,0x248,2 if scenario=="disabled" else 0)
+                    struct.pack_into("<I",ti,0x230,second_id+(scenario=="mismatch"))
+                    struct.pack_into("<I",ti,count_off,count)
+                    eptr(cell,0 if scenario=="null_global" else root);eptr(table+8,array)
+                    re.mem_write(array,bytes(0x800))
+                    eptr(array+((index_id>>17)&0x7ff8),candidate)
+                    eptr(array+((second_id>>17)&0x7ff8),0 if scenario=="missing" else target_obj)
+                    re.mem_write(idcell,struct.pack("<I",index_id))
+                    re.mem_write(root,bytes(ri));re.mem_write(candidate,bytes(ci))
+                    re.mem_write(target_obj,bytes(ti))
+                    re.mem_write(guard,b"\x01");eptr(singleton,0x99887766)
+                    re.mem_write(second_guard,b"\x01" if warm else b"\x00")
+                    eptr(second_singleton,0x11223344)
+                    re.mem_write(field,struct.pack("<I",second_id if field_match else 0x8765))
+                    return ri,ci,ti
+                second_cases=[]
+                for scenario in ("null_global","zero_id","missing","disabled","mismatch","hit"):
+                    for count in (0,1,2,3,0x7fffffff,0x80000000,0xffffffff):
+                        for pred in (0,1):
+                            ri,ci,ti=prepare_second(scenario,count)
+                            second_params[:]=[1,pred,0];second_trace.clear()
+                            re.reg_write(UC_ARM64_REG_X0,candidate);re.reg_write(UC_ARM64_REG_SP,rsp)
+                            re.reg_write(UC_ARM64_REG_X30,rstop);re.emu_start(final_cleanup,rstop,count=4096)
+                            assert re.reg_read(UC_ARM64_REG_PC)==rstop and re.reg_read(UC_ARM64_REG_SP)==rsp
+                            want=["native_second"]+(["second_predicate"] if scenario=="hit" else [])
+                            assert second_trace==want,(scenario,count,pred,second_trace,want)
+                            decrement=scenario=="hit" and pred==1 and 2<=count<=0x7fffffff
+                            if decrement:struct.pack_into("<I",ti,count_off,count-1)
+                            assert bytes(re.mem_read(root,len(ri)))==bytes(ri)
+                            assert bytes(re.mem_read(candidate,len(ci)))==bytes(ci)
+                            assert bytes(re.mem_read(target_obj,len(ti)))==bytes(ti)
+                            second_cases.append({"lookup":scenario,"count":count,"predicate":pred,
+                                "decremented":bool(decrement),"memory_verified":True})
+                assert len(second_cases)==84
+                second_lazy=[]
+                for acquire in (0,1):
+                    for pred in (0,1):
+                        ri,ci,ti=prepare_second("hit",3,warm=False)
+                        second_params[:]=[1,pred,acquire];second_trace.clear()
+                        re.reg_write(UC_ARM64_REG_X0,candidate);re.reg_write(UC_ARM64_REG_SP,rsp)
+                        re.reg_write(UC_ARM64_REG_X30,rstop);re.emu_start(final_cleanup,rstop,count=4096)
+                        assert re.reg_read(UC_ARM64_REG_PC)==rstop and re.reg_read(UC_ARM64_REG_SP)==rsp
+                        assert second_trace==["native_second","guard_enter"]+(["guard_exit"] if acquire else [])+["second_predicate"]
+                        assert struct.unpack("<Q",bytes(re.mem_read(second_singleton,8)))[0]==(second_vptr if acquire else 0x11223344)
+                        if pred:struct.pack_into("<I",ti,count_off,2)
+                        assert bytes(re.mem_read(target_obj,len(ti)))==bytes(ti)
+                        second_lazy.append({"acquire":acquire,"predicate":pred,"trace":list(second_trace)})
+                second_joined=[]
+                for first_pred in (0,1):
+                    for second_pred in (0,1):
+                        for field_match in (False,True):
+                            for count in (1,3):
+                                ri,ci,ti=prepare_second("hit",count,field_match=field_match)
+                                second_params[:]=[first_pred,second_pred,0];second_trace.clear()
+                                re.reg_write(UC_ARM64_REG_X0,field);re.reg_write(UC_ARM64_REG_SP,rsp)
+                                re.reg_write(UC_ARM64_REG_X30,rstop);re.emu_start(0x03407504,rstop,count=8192)
+                                assert re.reg_read(UC_ARM64_REG_PC)==rstop and re.reg_read(UC_ARM64_REG_SP)==rsp
+                                entered=bool(first_pred and field_match)
+                                want=["tls","v60","first_predicate"]+(["native_second","second_predicate"] if entered else [])
+                                assert second_trace==want,(first_pred,second_pred,field_match,count,second_trace,want)
+                                decrement=entered and second_pred and count>=2
+                                if decrement:struct.pack_into("<I",ti,count_off,count-1)
+                                assert bytes(re.mem_read(field,4))==bytes(4)
+                                assert bytes(re.mem_read(root,len(ri)))==bytes(ri)
+                                assert bytes(re.mem_read(candidate,len(ci)))==bytes(ci)
+                                assert bytes(re.mem_read(target_obj,len(ti)))==bytes(ti)
+                                second_joined.append({"first_predicate":first_pred,"second_predicate":second_pred,
+                                    "field_match":field_match,"initial_count":count,"native_second_entered":entered,
+                                    "decremented":bool(decrement),"trace":list(second_trace)})
+                assert len(second_joined)==16
+                second_proof={"entry":hex(final_cleanup),"cfg":second_cfg,"cases":second_cases,
+                    "lazy_cases":second_lazy,"joined_cases":second_joined,"count_offset":hex(count_off),
+                    "signed_count_floor":2,"native_first_second_same_execution":True,
+                    "second_cleanup_adapter_calls":0,"virtual_predicates_fixture":True,
+                    "tls_guard_import_fixture":True,"production_ownership_verified":False,
+                    "promotion_authorized":False}
+                selection_proof["native_second_internal_cleanup_proof"]=second_proof
+                print("REMAKE_SECOND_INTERNAL_CLEANUP_PROOF",json.dumps(second_proof),flush=True)
                 selection_proof["native_first_internal_cleanup_proof"]=first_dynamic
                 print("REMAKE_FIRST_INTERNAL_CLEANUP_PROOF",json.dumps(first_dynamic),flush=True)
                 selection_proof["native_main_callback_proof"]=main_callback_proof
