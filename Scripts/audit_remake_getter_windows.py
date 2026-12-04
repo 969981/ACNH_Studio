@@ -1935,6 +1935,33 @@ def main():
                     "constructor_slot38_cfg":reset_cfg,"rewrite_slot38_cfg":rewrite_cfg,
                     "rewrite_neighborhood":window(0x03587380,0x03587440),
                     "cleanup_path_verified":False}
+                # Audit the observed cleanup suffix without assuming its
+                # first visible instruction is the real function entry.
+                cleanup_suffix=reachable(0x03587380,0x03587438)
+                cleanup_by_va={int(r["va"],16):r for r in cleanup_suffix["instructions"]}
+                assert bl_target(0x0358740c)==0x03ebae78
+                assert decode_at(0x03587434).mnemonic=="b"
+                cleanup_tail=decode_at(0x03587434).operands[-1].imm+BASE
+                assert cleanup_tail==0x03868660
+                assert cleanup_by_va[0x03587410]["raw"]=="600641f9"
+                assert cleanup_by_va[0x03587418]["raw"]=="080040f9"
+                assert cleanup_by_va[0x0358741c]["raw"]=="080540f9"
+                assert cleanup_by_va[0x03587420]["raw"]=="00013fd6"
+                assert cleanup_by_va[0x03587424]["raw"]=="7f0601f9"
+                assert {tuple(edge) for edge in cleanup_suffix["edges"]}>={("0x3587414","0x3587428"),
+                    ("0x3587414","0x3587418"),("0x3587420","0x3587424"),("0x3587434",hex(cleanup_tail))}
+                cleanup_helper=bl_target(0x0358740c)
+                cleanup_proof={"observed_suffix_cfg":cleanup_suffix,
+                    "preceding_window":window(0x035872c0,0x03587380),
+                    "resource_member_offset":0x208,"virtual_slot":8,
+                    "nullable_member_branch":True,"clear_after_virtual_call":True,
+                    "helper_target":hex(cleanup_helper),"helper_cfg":reachable(cleanup_helper,cleanup_helper+0x800),
+                    "tail_target":hex(cleanup_tail),"tail_cfg":reachable(cleanup_tail,cleanup_tail+0x800),
+                    "rewrite_offsets":[r["offset"] for r in rewrite_rows],
+                    "full_entry_verified":False,"ownership_verified":False,
+                    "cleanup_dynamic_verified":False,"promotion_authorized":False}
+                selection_proof["native_cleanup_suffix_proof"]=cleanup_proof
+                print("REMAKE_CLEANUP_SUFFIX_PROOF",json.dumps(cleanup_proof),flush=True)
                 selection_proof["nested_message_lifecycle"]=lifecycle
                 print("REMAKE_NESTED_LIFECYCLE",json.dumps(lifecycle),flush=True)
                 selection_proof["nested_message_receiver_construction"]=nested_construction
