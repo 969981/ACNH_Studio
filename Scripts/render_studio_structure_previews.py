@@ -39,8 +39,8 @@ def render(src, target):
     scene.world.use_nodes=True
     scene.world.node_tree.nodes.get("Background").inputs[0].default_value=(0.25,0.25,0.25,1)
     scene.world.node_tree.nodes.get("Background").inputs[1].default_value=0.5
-    scene.render.engine="CYCLES";scene.cycles.device="CPU";scene.cycles.samples=12
-    scene.cycles.use_denoising=True
+    scene.render.engine="CYCLES";scene.cycles.device="CPU";scene.cycles.samples=32
+    scene.cycles.use_denoising=False
     scene.render.resolution_x=384;scene.render.resolution_y=384;scene.render.resolution_percentage=100
     scene.render.film_transparent=True;scene.render.image_settings.file_format="PNG"
     scene.render.image_settings.color_mode="RGBA";scene.render.filepath=str(target)
@@ -76,7 +76,7 @@ def main():
         except Exception as exc:row.update(status="render_failed",error=str(exc))
         rows.append(row)
     summary={k:sum(r["status"]==k for r in rows) for k in ("rendered","render_failed","source_blocked")}
-    result={"schema":"acnh-studio-structure-blender-render-v1","source_manifest_sha256":sha(manifest),"blender_version":bpy.app.version_string,"summary":summary,"records":rows,"native_render_verified":False}
+    result={"schema":"acnh-studio-structure-blender-render-v1","source_manifest_sha256":sha(manifest),"blender_version":bpy.app.version_string,"render_settings":{"engine":"CYCLES","device":"CPU","samples":32,"denoising":False},"summary":summary,"records":rows,"native_render_verified":False}
     (out/"manifest.json").write_text(json.dumps(result,indent=2)+"\n")
     print("STUDIO_STRUCTURE_BLENDER_RENDER",json.dumps(summary),flush=True)
     require(len(rows)==56 and summary=={"rendered":55,"render_failed":0,"source_blocked":1},"render acceptance")
