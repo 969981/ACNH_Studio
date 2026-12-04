@@ -1960,6 +1960,46 @@ def main():
                     "rewrite_offsets":[r["offset"] for r in rewrite_rows],
                     "full_entry_verified":False,"ownership_verified":False,
                     "cleanup_dynamic_verified":False,"promotion_authorized":False}
+                # Establish the full entry candidate from adjacent return
+                # and prologue, without claiming caller identity or ownership.
+                cleanup_entry=0x03587344
+                assert decode_at(cleanup_entry-4).mnemonic=="ret"
+                assert raw(cleanup_entry-BASE,4).hex()=="fd7bbea9"
+                full_cleanup_cfg=reachable(cleanup_entry,0x03587438)
+                assert bl_target(0x0358735c)==0x03407504
+                assert {c["site"] for c in full_cleanup_cfg["calls"]}>={"0x358735c","0x358740c","0x3587420"}
+                helper_cfg=cleanup_proof["helper_cfg"]
+                tail_cfg=cleanup_proof["tail_cfg"]
+                assert len(helper_cfg["instructions"])==47 and len(tail_cfg["instructions"])==97
+                assert helper_cfg["exits"]==[{"site":"0x3ebaf30","reason":"ret"}]
+                assert tail_cfg["exits"]==[{"site":"0x38687f0","reason":"ret"}]
+                helper_by_va={int(r["va"],16):r for r in helper_cfg["instructions"]}
+                tail_by_va={int(r["va"],16):r for r in tail_cfg["instructions"]}
+                # Use exact original instruction bytes for the two resource
+                # pointer load/clear sequences and manager/fallback dispatch.
+                expected_helper={0x03ebae98:"082040f9",0x03ebaeac:"142100d1",
+                    0x03ebaedc:"7f2200f9",0x03ebaee0:"7f3a00b9",
+                    0x03ebaee4:"741a40f9",0x03ebaf1c:"7f1a00f9",0x03ebaf20:"7f2a00b9"}
+                assert all(helper_by_va[va]["raw"]==v for va,v in expected_helper.items())
+                assert all(bl_target(va)==0x038cb610 for va in (0x03ebaeb8,0x03ebaef8))
+                assert all(bl_target(va)==0x00347910 for va in (0x03ebaed8,0x03ebaf18))
+                assert tail_by_va[0x03868794]["raw"]=="686240b9"
+                assert tail_by_va[0x03868798]["raw"]=="08050051"
+                assert tail_by_va[0x0386879c]["raw"]=="686200b9"
+                assert tail_by_va[0x03868790]["raw"]=="3f7d00a9"
+                cleanup_deep={"entry_candidate":hex(cleanup_entry),"entry_cfg":full_cleanup_cfg,
+                    "entry_predecessor_ret":True,"first_helper_target":hex(bl_target(0x0358735c)),
+                    "first_helper_cfg":reachable(0x03407504,0x03407d04),
+                    "manager_lookup_target":"0x38cb610","manager_lookup_cfg":reachable(0x038cb610,0x038cbe10),
+                    "fallback_target":"0x347910","fallback_cfg":reachable(0x00347910,0x00348110),
+                    "tail_first_helper_cfg":reachable(0x03868800,0x03869000),
+                    "helper_pointer_clear_offsets":[0x40,0x30],"helper_adjacent_clear_offsets":[0x38,0x28],
+                    "first_pointer_argument_delta":-8,"second_pointer_argument_delta":0,
+                    "tail_list_count_offset":0x60,"tail_list_member_offset":0x50,
+                    "caller_identity_verified":False,"ownership_verified":False,
+                    "cleanup_dynamic_verified":False,"promotion_authorized":False}
+                selection_proof["native_cleanup_deep_proof"]=cleanup_deep
+                print("REMAKE_CLEANUP_DEEP_PROOF",json.dumps(cleanup_deep),flush=True)
                 selection_proof["native_cleanup_suffix_proof"]=cleanup_proof
                 print("REMAKE_CLEANUP_SUFFIX_PROOF",json.dumps(cleanup_proof),flush=True)
                 selection_proof["nested_message_lifecycle"]=lifecycle
