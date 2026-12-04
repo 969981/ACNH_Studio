@@ -2860,6 +2860,93 @@ def main():
                     "production_heap_ownership_verified":False,"promotion_authorized":False}
                 selection_proof["native_resource_physical_scan_proof"]=physical_proof
                 print("REMAKE_RESOURCE_PHYSICAL_SCAN_PROOF",json.dumps(physical_proof),flush=True)
+                # Join the native release wrapper/body, range predicate and
+                # recycler. Only synchronization imports remain modeled.
+                def rmap(va):
+                    page=va&~4095
+                    if page not in rpages:
+                        re.mem_map(page,4096,UC_PROT_READ|UC_PROT_WRITE|UC_PROT_EXEC)
+                        re.mem_write(page,raw(page-BASE,4096));rpages.add(page)
+                for graph in (release_body_cfg,derived_proof["match_cfg"]):
+                    for ins in graph["instructions"]:rmap(int(ins["va"],16))
+                for va in (release_va,derived_vptr+0x88,lock_enter,lock_exit):rmap(va)
+                re.mem_write(derived_vptr+0x88,struct.pack("<Q",match_va))
+                release_join_trace=[]
+                def release_join_site(uc,addr,size,user):
+                    x0=uc.reg_read(UC_ARM64_REG_X0)
+                    x1=uc.reg_read(UC_ARM64_REG_X1)
+                    if addr in (lock_enter,lock_exit):
+                        assert x0==robj+0xb0
+                        release_join_trace.append(("lock" if addr==lock_enter else "unlock",x0))
+                        uc.reg_write(UC_ARM64_REG_PC,uc.reg_read(UC_ARM64_REG_X30))
+                    else:
+                        assert addr in (match_va,recycle_va) and x0==robj
+                        release_join_trace.append(("match" if addr==match_va else "recycle",x1))
+                for va in (lock_enter,lock_exit,match_va,recycle_va):
+                    re.hook_add(unicorn.UC_HOOK_CODE,release_join_site,begin=va,end=va)
+                release_join_cases=[]
+                for locking in (0,1):
+                    for tagged in (False,True):
+                        for name,old,left,right in scenarios_recycle:
+                            oi=bytearray(0x210);hi=bytearray(0x1010)
+                            oi[:8]=oi[-8:]=bytes([0xa5])*8;hi[:8]=hi[-8:]=bytes([0xa5])*8
+                            struct.pack_into("<Q",oi,8,derived_vptr)
+                            struct.pack_into("<QQ",oi,8+0x30,rheap,0x1000)
+                            struct.pack_into("<I",oi,8+0xd0,0x12340000|locking)
+                            oi[8+0xd5]=1
+                            struct.pack_into("<I",oi,8+0xe8,len(old))
+                            struct.pack_into("<I",oi,8+0x100,1)
+                            used=robj+0xf0;node=rheap+rnew
+                            struct.pack_into("<QQ",oi,8+0xf0,node,node)
+                            struct.pack_into("<QQ",hi,8+rnew,used,used)
+                            for off,sz in old:
+                                struct.pack_into("<H",hi,8+off+0x10,0xffff)
+                                struct.pack_into("<Q",hi,8+off+0x18,sz)
+                            struct.pack_into("<HH",hi,8+rnew+0x10,0x1234,4)
+                            struct.pack_into("<Q",hi,8+rnew+0x18,rnew_size-4)
+                            arg=rheap+(0x700 if tagged else rnew+0x20)
+                            if tagged:struct.pack_into("<Q",hi,8+0x700-8,node|1)
+                            write_list(oi,hi,old)
+                            eo=bytearray(oi);eh=bytearray(hi)
+                            struct.pack_into("<QQ",eo,8+0xf0,used,used)
+                            struct.pack_into("<I",eo,8+0x100,0)
+                            struct.pack_into("<QQ",eh,8+rnew,0,0)
+                            struct.pack_into("<H",eh,8+rnew+0x12,0)
+                            struct.pack_into("<Q",eh,8+rnew+0x18,rnew_size)
+                            remaining=dict(old);result_off=rnew;result_size=rnew_size
+                            if left:
+                                prev_off,prev_size=max((off,sz) for off,sz in old if off<rnew)
+                                result_off=prev_off;result_size+=prev_size+0x20
+                            else:struct.pack_into("<H",eh,8+rnew+0x10,0xffff)
+                            if right:
+                                next_off,next_size=min((off,sz) for off,sz in old if off>rnew)
+                                result_size+=next_size+0x20;del remaining[next_off]
+                                struct.pack_into("<QQ",eh,8+next_off,0,0)
+                            remaining[result_off]=result_size
+                            struct.pack_into("<Q",eh,8+result_off+0x18,result_size)
+                            struct.pack_into("<I",eo,8+0xe8,len(remaining))
+                            write_list(eo,eh,sorted(remaining.items()))
+                            re.mem_write(robj-8,bytes(oi));re.mem_write(rheap-8,bytes(hi))
+                            release_join_trace.clear()
+                            re.reg_write(UC_ARM64_REG_X0,robj);re.reg_write(UC_ARM64_REG_X1,arg)
+                            re.reg_write(UC_ARM64_REG_SP,rsp);re.reg_write(UC_ARM64_REG_X30,rstop)
+                            re.emu_start(release_va,rstop,count=8192)
+                            assert re.reg_read(UC_ARM64_REG_PC)==rstop and re.reg_read(UC_ARM64_REG_SP)==rsp
+                            assert re.reg_read(UC_ARM64_REG_X0)==result_size,(name,tagged,locking)
+                            expected_trace=[("match",arg)]+([("lock",robj+0xb0)] if locking else [])+[("recycle",node)]+([("unlock",robj+0xb0)] if locking else [])
+                            assert release_join_trace==expected_trace,(name,release_join_trace,expected_trace)
+                            assert bytes(re.mem_read(robj-8,0x210))==bytes(eo),(name,"object")
+                            assert bytes(re.mem_read(rheap-8,0x1010))==bytes(eh),(name,"heap")
+                            release_join_cases.append({"case":name,"tagged_header":tagged,"locking":bool(locking),
+                                "returned_size":result_size,"free_count_after":len(remaining),
+                                "native_trace":[[k,hex(v)] for k,v in release_join_trace],
+                                "complete_memory_and_guards_verified":True})
+                assert len(release_join_cases)==36
+                release_join_proof={"cases":release_join_cases,"native_release_match_recycle_same_execution":True,
+                    "match_adapter_calls":0,"recycle_adapter_calls":0,"lock_import_fixture":True,
+                    "actual_production_heap_ownership_verified":False,"promotion_authorized":False}
+                selection_proof["native_release_recycle_joined_proof"]=release_join_proof
+                print("REMAKE_RELEASE_RECYCLE_JOINED_PROOF",json.dumps(release_join_proof),flush=True)
                 selection_proof["native_resource_recycler_proof"]=recycler_proof
                 print("REMAKE_RESOURCE_RECYCLER_PROOF",json.dumps(recycler_proof),flush=True)
                 selection_proof["native_resource_release_proof"]=release_proof
