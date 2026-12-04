@@ -1,0 +1,88 @@
+name: Studio room layout browser
+on:
+  pull_request:
+    paths:
+      - Scripts/build_studio_room_layout_browser.py
+      - Scripts/studio_room_layout_browser.html
+      - .github/workflows/studio-room-layout-browser.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            Scripts
+            derived/studio/3.0.3/final-release
+      - uses: actions/checkout@v4
+        with:
+          repository: 969981/ACNH_Resources
+          ref: 8070bdffdaf57066e76b022e2f0b18d8220510f5
+          path: upstream
+          filter: blob:none
+          sparse-checkout: Scripts
+          lfs: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: studio-room-layout-core-v1
+          run-id: 47285558589
+          github-token: ${{ github.token }}
+          path: layout
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r Scripts/requirements-media.txt playwright
+      - run: python -m playwright install chromium
+      - run: python Scripts/build_studio_room_layout_browser.py --layout layout --upstream upstream --output result
+      - name: Real browser smoke for all 426 rooms
+        run: |
+          python - <<'PY'
+          import hashlib,json,pathlib
+          from playwright.sync_api import sync_playwright
+          p=pathlib.Path("result")
+          m=json.loads((p/"manifest.json").read_text())
+          for n,d in m["files"].items():assert hashlib.sha256((p/n).read_bytes()).hexdigest()==d
+          data=json.loads((p/"room-browser-data.json").read_text())
+          assert len(data)==426 and sum(len(r["placements"]) for r in data)==6961
+          assert sum(len(r["surfaces"]) for r in data)==1278
+          assert not m["world_transform_verified"] and not m["footprint_verified"] and not m["rotation_verified"]
+          with sync_playwright() as pw:
+              browser=pw.chromium.launch(headless=True)
+              page=browser.new_page()
+              errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
+              page.goto((p/"index.html").resolve().as_uri())
+              assert page.locator("#room option").count()==426
+              for r in data:
+                  page.select_option("#room",r["stem"])
+                  expected=sum(x["role"]=="furniture" for x in r["placements"])
+                  assert page.locator("#plot circle").count()==page.locator("#rows tr").count()==expected
+              page.check("#facilities")
+              total=0
+              for r in data:
+                  page.select_option("#room",r["stem"])
+                  assert page.locator("#plot circle").count()==page.locator("#rows tr").count()==len(r["placements"])
+                  total+=len(r["placements"])
+              page.locator("#rows tr").first.click()
+              assert "raw_hex_le" in page.locator("#detail").inner_text()
+              r=data[-1]
+              layer=r["placements"][0]["layer"]
+              page.select_option("#layer",str(layer))
+              assert page.locator("#rows tr").count()==sum(x["layer"]==layer for x in r["placements"])
+              page.fill("#search","ImmQ_1_Apple")
+              assert page.locator("#room option").count()==1
+              assert "ImmQ_1_Apple" in page.locator("#summary").inner_text()
+              assert not errors,errors
+              page.screenshot(path=str(p/"browser-preview.png"),full_page=True)
+              browser.close()
+              print("ROOM_BROWSER_WEBVIEW",json.dumps({"rooms":426,"ordinary_markers":6109,"all_markers":total,"errors":len(errors)}))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studio-room-layout-browser-v1
+          path: result/
+          if-no-files-found: error
