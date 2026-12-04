@@ -19,6 +19,7 @@ from acnh303_media_l3 import validate_glb
 def main():
     p=argparse.ArgumentParser()
     for k in ("upstream","geometry","materials","samplers","internal","wimgt","output"):p.add_argument("--"+k,type=Path,required=True)
+    p.add_argument("--omit-proven-snow-only",action="store_true",help="Derived visualization only: make exact snow-only material invisible; never native equivalence")
     a=p.parse_args();dst=a.output.resolve();dst.mkdir(parents=True,exist_ok=True)
     require(not dst.is_relative_to(a.upstream.resolve()) and not dst.is_relative_to(a.geometry.resolve()),"derived output")
     def git(*args):return subprocess.check_output(["git","-C",str(a.upstream),*args])
@@ -75,7 +76,7 @@ def main():
             require(bool(used),"nonempty material usage")
             native=defaultdict(list)
             for n in sr["native_materials"]:native[n["name"]].append(n)
-            images=[];textures=[];new_materials=[];proof_index={};mapping=[]
+            images=[];textures=[];new_materials=[];proof_index={};mapping=[];omitted=[]
             for mi,mat in enumerate(doc["materials"]):
                 # Unused material indices remain present, but have no preview texture.
                 out={"name":mat.get("name",""),"pbrMetallicRoughness":{"metallicFactor":0,"roughnessFactor":1}}
@@ -86,6 +87,20 @@ def main():
                 n=matches[0];assign=n["shader_assign"]
                 require(assign["archive"]=="Park_UBER" and assign["model"]=="park_uber","unexpected shader")
                 pairs=[p for p in n["array_order_candidates"] if p["sampler"]=="_a0" and {"key":"_a0","value":"_a0"} in p["shader_assignments"]]
+                if not pairs and a.omit_proven_snow_only:
+                    snow=n["array_order_candidates"]
+                    if (n["texture_names"]==[TARGET] and len(n["samplers"])==1
+                        and n["samplers"][0]["name"]=="_n0"
+                        and assign["sampler_assignments"]==[{"key":"_n0","value":"_n0"}]
+                        and len(snow)==1 and snow[0]["texture"]==TARGET and snow[0]["sampler"]=="_n0"):
+                        # Visualization filter only: preserve primitive/material indices and geometry.
+                        # MASK with zero alpha discards all fragments in conforming glTF viewers.
+                        out["alphaMode"]="MASK";out["alphaCutoff"]=0.5
+                        out["pbrMetallicRoughness"]["baseColorFactor"]=[1,1,1,0]
+                        out["extras"]={"derived_visualization_filter":"omit_unresolved_snow_only","native_material_verified":False}
+                        new_materials.append(out)
+                        omitted.append({"glb_material_index":mi,"material_name":mat.get("name"),"native_fmat_offset":n["header_offset"],"sampler":"_n0","texture":TARGET,"policy":"derived_alpha_mask_zero","native_visibility_verified":False})
+                        continue
                 require(len(pairs)==1,"unique original _a0 assignment missing")
                 tex=pairs[0]["texture"]
                 require(tex!=TARGET and tex in n["texture_names"],"invalid preview texture")
@@ -99,6 +114,8 @@ def main():
                 out["pbrMetallicRoughness"]["baseColorTexture"]={"index":ii,"texCoord":0}
                 new_materials.append(out);proof_index[tex]=proofs
                 mapping.append({"glb_material_index":mi,"material_name":mat.get("name"),"native_fmat_offset":n["header_offset"],"sampler":"_a0","texture":tex,"rgba_sha256":proofs[0][0]["rgba_sha256"],"png_sha256":proofs[0][0]["png_sha256"]})
+            require(bool(mapping),"no proven base-color material")
+            require({x["glb_material_index"] for x in mapping+omitted}==used,"used material partition")
             doc["materials"]=new_materials;doc["images"]=images;doc["textures"]=textures
             doc["samplers"]=[{"magFilter":9729,"minFilter":9987,"wrapS":10497,"wrapT":10497}]
             candidate=encode_glb(doc,buf)
@@ -109,12 +126,15 @@ def main():
             require(reopened["bufferViews"][:len(original["bufferViews"])]==original["bufferViews"],"original buffer views changed")
             require(all("uri" not in im for im in reopened["images"]),"external image remains")
             require(not any("normalTexture" in mat for mat in reopened["materials"]),"unexpected normal binding")
+            for x in omitted:
+                mm=reopened["materials"][x["glb_material_index"]]
+                require(mm.get("alphaMode")=="MASK" and mm.get("alphaCutoff")==0.5 and mm["pbrMetallicRoughness"].get("baseColorFactor")==[1,1,1,0] and "baseColorTexture" not in mm["pbrMetallicRoughness"],"omitted material readback")
             rel=f"models/{item}/{model}.glb";require("/" not in model and chr(92) not in model,"safe model name")
             out=dst/rel;out.parent.mkdir(parents=True,exist_ok=True);out.write_bytes(packed)
             total+=len(packed);require(total<=2*1024**3 and sha(out.read_bytes())==sha(packed),"output readback")
             metadata=validate_glb(out)
-            rec.update(status="preview",path=rel,sha256=sha(packed),metadata=metadata,geometry_bytes_unchanged=True,mapping=mapping,omitted_effects=["native shader execution","normal maps","snow","opacity","material transforms","other PBR channels"],preview_uv="TEXCOORD_0",preview_sampler="derived_repeat_linear",complete_native_material=False)
-            counts["preview_models"]+=1;counts["base_color_slots"]+=len(mapping)
+            rec.update(status="preview",path=rel,sha256=sha(packed),metadata=metadata,geometry_bytes_unchanged=True,mapping=mapping,omitted_materials=omitted,used_material_count=len(used),preview_policy="derived_snow_filtered" if omitted else "strict_albedo",omitted_effects=["native shader execution","normal maps","snow","opacity","material transforms","other PBR channels"],preview_uv="TEXCOORD_0",preview_sampler="derived_repeat_linear",complete_native_material=False)
+            counts["preview_models"]+=1;counts["base_color_slots"]+=len(mapping);counts["omitted_snow_material_slots"]+=len(omitted);counts["snow_filtered_models"]+=bool(omitted)
         except Exception as exc:rec.update(status="blocked",error=str(exc));counts["blocked_models"]+=1
         rows.append(rec)
     # Diagnose every native material, including ones behind the first model blocker.
