@@ -151,12 +151,18 @@ def main():
     exe=ROOT/"apps/studio/src-tauri/target/debug"/("acnh-studio.exe" if os.name=="nt" else "acnh-studio")
     assert exe.is_file(), f"desktop binary missing: {exe}"
     env=dict(os.environ,ACNH_STUDIO_SMOKE_ROOT=str(ROOT),RUST_BACKTRACE="1")
-    env["ACNH_STUDIO_STATIC_PREVIEW_FIXTURE"]=json.dumps(preview_fixture())
+    import tempfile
+    fixture=preview_fixture()
     command=[str(exe)]
     if sys.platform.startswith("linux"):
         command=["xvfb-run","-a",*command]
     try:
-        result=subprocess.run(command,cwd=ROOT,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=600 if os.environ.get("ACNH_STUDIO_FULL_MODEL_SMOKE")=="1" else 210,encoding="utf-8",errors="replace")
+        with tempfile.TemporaryDirectory(prefix="acnh-studio-smoke-") as folder:
+            from pathlib import Path
+            path=Path(folder)/"fixture.json"
+            path.write_text(json.dumps(fixture),encoding="utf-8")
+            env["ACNH_STUDIO_STATIC_PREVIEW_FIXTURE_FILE"]=str(path)
+            result=subprocess.run(command,cwd=ROOT,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=600 if os.environ.get("ACNH_STUDIO_FULL_MODEL_SMOKE")=="1" else 210,encoding="utf-8",errors="replace")
     except subprocess.TimeoutExpired as e:
         print(e.stdout or "",flush=True)
         raise RuntimeError("desktop IPC smoke test timed out")
