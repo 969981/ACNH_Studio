@@ -17,6 +17,7 @@ def main():
     p=argparse.ArgumentParser()
     for k in ("upstream","wimgt","output"):p.add_argument("--"+k,type=Path,required=True)
     p.add_argument("--limit",type=int,default=1500)
+    p.add_argument("--offset",type=int,default=0)
     a=p.parse_args();out=a.output.resolve();out.mkdir(parents=True,exist_ok=True)
     def git(*args):return subprocess.check_output(["git","-C",str(a.upstream),*args])
     require(git("rev-parse","HEAD").decode().strip()==UPSTREAM,"pinned upstream")
@@ -31,9 +32,10 @@ def main():
         n=Path(r["path"]).name
         return (not bool(re.search(r"cliff|snow|winter",n,re.I)),not bool(re.search(r"terrain|field|ground|slope",n,re.I)),not bool(re.search(r"common|shared|global|texture",n,re.I)),r["path"])
     entries.sort(key=priority)
-    require(bool(entries) and a.limit>0,"candidate domain")
-    selected=entries[:a.limit];scanned=[];errors=[];matches=[];proof_errors=[];cache={}
-    for r in selected:
+    require(bool(entries) and a.limit>0 and a.offset>=0,"candidate domain")
+    selected=entries[a.offset:a.offset+a.limit];scanned=[];errors=[];matches=[];proof_errors=[];cache={}
+    for index,r in enumerate(selected):
+        if index%10==0:print("SHARED_TERRAIN_PROGRESS",a.offset,index,len(selected),flush=True)
         path=r["path"];blob=r["git_blob"]
         try:
             require(r["size"]<=MAX_SIZE,"archive size bound")
@@ -61,7 +63,7 @@ def main():
         except Exception as e:errors.append({**r,"error":str(e)})
     summary={"candidate_archives":len(entries),"attempted":len(selected),"scanned":len(scanned),"archive_errors":len(errors),"unscanned":len(entries)-len(selected),"proof_errors":len(proof_errors),"targets":{n:{"exact_brti_matches":sum(x["texture"]["name"]==n for x in matches),"pixel_verified":sum(x["texture"]["name"]==n and x["pixel_verified"] for x in matches),"distinct_rgba":len({x["rgba_sha256"] for x in matches if x["texture"]["name"]==n and x["pixel_verified"]})} for n in sorted(TARGETS)}}
     require(len(scanned)+len(errors)==len(selected),"archive partition")
-    result={"schema":"acnh-studio-shared-terrain-texture-audit-v1","source_sha256":BASELINE,"upstream_commit":UPSTREAM,"summary":summary,"scanned":scanned,"unscanned":entries[len(selected):],"errors":errors,"matches":matches,"proof_errors":proof_errors,"runtime_binding_verified":False}
+    result={"schema":"acnh-studio-shared-terrain-texture-audit-v1","source_sha256":BASELINE,"upstream_commit":UPSTREAM,"summary":summary,"scanned":scanned,"selection_offset":a.offset,"selection_limit":a.limit,"unscanned":entries[:a.offset]+entries[a.offset+len(selected):],"errors":errors,"matches":matches,"proof_errors":proof_errors,"runtime_binding_verified":False}
     (out/"manifest.json").write_text(json.dumps(result,indent=2)+"\n","utf-8")
     print("STUDIO_SHARED_TERRAIN_TEXTURE_AUDIT",json.dumps(summary),flush=True)
     print("STUDIO_SHARED_TERRAIN_MATCHES",json.dumps(matches[:30]),flush=True)
