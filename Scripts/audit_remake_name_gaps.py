@@ -3,7 +3,7 @@
 import argparse,hashlib,json,sqlite3
 from pathlib import Path
 def main():
-    p=argparse.ArgumentParser();p.add_argument("--names",type=Path,required=True);p.add_argument("--dispatch",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--native",type=Path);a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument("--names",type=Path,required=True);p.add_argument("--dispatch",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--native",type=Path);p.add_argument("--linked-native",type=Path);p.add_argument("--msbt",type=Path);a=p.parse_args()
     m=json.loads((a.names/"manifest.json").read_text());dbpath=a.names/"native-remake-names.sqlite3"
     assert hashlib.sha256(dbpath.read_bytes()).hexdigest()==m["sqlite_sha256"]=="97b4a86cae86305ce44e914998a0228f4785cb43ed6d4d8f2b2b18e689011768"
     d=json.loads((a.dispatch/"message-dispatch.json").read_text());assert d["source_commit"]==m["upstream_commit"] and d["elf_sha256"]==m["elf_sha256"] and d["nso_sha256"]==m["nso_sha256"]
@@ -78,6 +78,64 @@ def main():
                 "native_instruction_cases":emu["photo_zero_flag_cases_passed"]+emu["other_id_cases_passed"]+emu["getter_cases_passed"],
                 "exact_cross_artifact_sets_verified":True,"production_initializer_verified":False,
                 "native_member_ownership_verified":False,"promotion_authorized":False}
+        # Independently join the accepted native caller and original MSBT
+        # lookup artifacts. Keep candidate provenance separate from promotion.
+        linked_join=None
+        if a.linked_native or a.msbt:
+            assert a.linked_native and a.msbt and native_join
+            linked_path=a.linked_native/"native-getters.json"
+            msbt_path=a.msbt/"native-msbt-lookup.json"
+            linked=json.loads(linked_path.read_text());msbt=json.loads(msbt_path.read_text())
+            assert linked["schema"]=="acnh-remake-getter-proof-candidates-v33"
+            assert msbt["schema"]=="acnh-native-msbt-lookup-v1"
+            assert linked["elf_sha256"]==m["elf_sha256"] and linked["nso_sha256"]==m["nso_sha256"]
+            assert msbt["source_dispatch_sha256"]==hashlib.sha256((a.dispatch/"message-dispatch.json").read_bytes()).hexdigest()
+            selection=linked["dual_mapping_proof"]["message_selection_proof"]
+            lookup=selection["lookup_boundary_proof"]
+            assert selection["case_count"]==479*5 and selection["native_kind_comparison_produced"] and not selection["kind_comparison_fixture"]
+            assert lookup["case_count"]==lookup["host_compatible_formatter_calls"]==479*5*8
+            assert lookup["native_caller_and_formatter_wrapper_executed"] and lookup["lookup_call_boundary_reached"]
+            domains={"BodyParts","FabricParts","BodyColor","FabricColor","CmnFabricCategory"}
+            case_map={(r["id"],r["domain"],r["slot"]):r for r in lookup["cases"]}
+            assert len(case_map)==19160 and set(case_map)=={(i,d,s) for i in ids for d in domains for s in range(8)}
+            for (ident,domain,slot),r in case_map.items():
+                assert r["member"]==f"STR_Remake_{domain}.msbt" and r["key"]==f"Bromide_06426_{slot}"
+            prefix=selection["resolver_prefix_proof"]
+            assert prefix["case_count"]==40 and prefix["original_core_prefix_executed"]
+            assert {(r["domain"],r["slot"],r["resource_name"]) for r in prefix["cases"]}=={(d,s,f"STR_Remake_{d}.msbt") for d in domains for s in range(8)}
+            assert msbt["native_resource_lookup_executed"] and msbt["native_label_lookup_executed"] and msbt["original_msbt_sections_unchanged"]
+            assert msbt["matched"]==112 and msbt["missing"]==518
+            resource_cases=msbt["resource_checks"]
+            assert len(resource_cases)==84 and len({(r["locale"],r["member"]) for r in resource_cases})==84
+            assert all(r["found"]==(not r["member"].endswith("MissingControl.msbt")) for r in resource_cases)
+            actual={(r["locale"],r["member"],r["label"]):r for r in msbt["label_checks"]}
+            assert len(actual)==630
+            for loc in locales:
+                for domain in domains:
+                    for slot in range(8):
+                        key=f"Bromide_06426_{slot}";member=f"Remake/STR_Remake_{domain}.msbt"
+                        r=actual[(loc,member,key)]
+                        assert r["found"]==(domain=="BodyColor"),r
+            assert all(not r["found"] for r in actual.values() if r["label"].endswith("_999"))
+            # Join each candidate to its own native caller result and exact
+            # original member/key/text/index/hash, not merely an equal string.
+            for row in expanded:
+                r=case_map[(row["item_id"],"BodyColor",row["index_value"])]
+                src=row["source"];proof=actual[(src["locale"],"Remake/"+r["member"],r["key"])]
+                assert proof["found"] and proof["text"]==src["text"] and proof["index"]==src["text_index"]
+                assert proof["msbt_sha256"]==src["msbt_sha256"] and src["member"]==proof["member"] and src["label"]==proof["label"]
+                row["linked_native_evidence"]={"caller_domain":"BodyColor","resource":proof["member"],
+                    "key":proof["label"],"text_index":proof["index"],"raw_span_sha256":proof["raw_span_sha256"],
+                    "caller_artifact_run":47033044529,"msbt_artifact_run":47241756842,
+                    "execution_scope":"separate_native_fixtures_joined"}
+                row["evidence_status"]="candidate_native_caller_and_msbt_lookup_joined"
+            linked_join={"native_caller_run":47033044529,"native_caller_sha256":hashlib.sha256(linked_path.read_bytes()).hexdigest(),
+                "native_msbt_run":47241756842,"native_msbt_sha256":hashlib.sha256(msbt_path.read_bytes()).hexdigest(),
+                "caller_cases":len(case_map),"resource_cases":len(resource_cases),"label_cases":len(actual),
+                "original_text_records":112,"negative_label_records":518,"joined_candidate_rows":len(expanded),
+                "bodycolor_only_for_photo_keys":True,"native_formatter_import_executed":False,
+                "production_loader_verified":False,"native_end_to_end_single_execution":False,
+                "promotion_authorized":False}
         assert len(expanded)==3824*14
         assert len({(r["item_id"],r["index_value"],r["source"]["locale"]) for r in expanded})==len(expanded)
 
@@ -91,6 +149,7 @@ def main():
         "sha256":hashlib.sha256(candidate_path.read_bytes()).hexdigest(),
         "representative_key_verified":True,"promotion_authorized":False}
     report["native_cross_artifact_join"]=native_join
+    report["linked_native_msbt_join"]=linked_join
     (a.out/"name-gap-audit.json").write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n")
     print(json.dumps({k:v for k,v in report.items() if k not in ("missing","photo_direct_rows")},ensure_ascii=False))
 if __name__=="__main__":main()
