@@ -10,7 +10,11 @@ permissions:
 jobs:
   audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        offset: [0, 250, 500, 750, 1000, 1250]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -37,7 +41,7 @@ jobs:
           test -s /tmp/wimgt.path
           chmod +x "$(cat /tmp/wimgt.path)"
       - name: Search and prove shared original terrain pixels
-        run: python Scripts/audit_studio_shared_terrain_textures.py --upstream upstream --wimgt "$(cat /tmp/wimgt.path)" --output result --limit 1500
+        run: python Scripts/audit_studio_shared_terrain_textures.py --upstream upstream --wimgt "$(cat /tmp/wimgt.path)" --output result --limit 250 --offset ${{ matrix.offset }}
       - name: Verify coverage and pixel digests
         run: |
           python - <<'PY'
@@ -54,8 +58,58 @@ jobs:
                   assert hashlib.sha256((root/r["png_path"]).read_bytes()).hexdigest()==r["png_sha256"]
           PY
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && !cancelled()
         with:
-          name: studio-shared-terrain-texture-audit
+          name: studio-shared-terrain-texture-audit-${{ matrix.offset }}
+          path: result/
+          if-no-files-found: error
+  aggregate:
+    needs: audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: studio-shared-terrain-texture-audit-*
+          path: shards
+      - name: Verify disjoint archive partitions and aggregate pixel evidence
+        run: |
+          python - <<'PY'
+          import hashlib,json,pathlib,shutil
+          root=pathlib.Path("shards");out=pathlib.Path("result");out.mkdir()
+          sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          manifests=[(p.parent,json.loads(p.read_text())) for p in root.glob("*/manifest.json")]
+          assert len(manifests)==6
+          assert {m["selection_offset"] for _,m in manifests}==set(range(0,1500,250))
+          attempted={};domain=None;matches=[];errors=[];scanned=[];proof_errors=[]
+          for folder,m in manifests:
+              assert m["selection_limit"]==250 and not m["runtime_binding_verified"]
+              assert m["upstream_commit"]==manifests[0][1]["upstream_commit"]
+              ids={r["path"]:r["git_blob"] for r in m["scanned"]+m["errors"]+m["unscanned"]}
+              assert len(ids)==m["summary"]["candidate_archives"]
+              if domain is None:domain=ids
+              assert ids==domain
+              for r in m["scanned"]+m["errors"]:
+                  assert r["path"] not in attempted
+                  attempted[r["path"]]=r["git_blob"]
+              scanned+=m["scanned"];errors+=m["errors"];proof_errors+=m["proof_errors"]
+              for r in m["matches"]:
+                  assert not r["runtime_binding_verified"]
+                  if r["pixel_verified"]:
+                      rel=pathlib.PurePosixPath(r["png_path"])
+                      assert rel.as_posix()==f"pixels/{r['png_sha256']}.png"
+                      p=folder/rel;assert sha(p)==r["png_sha256"]
+                      dst=out/rel;dst.parent.mkdir(exist_ok=True);shutil.copyfile(p,dst)
+                  matches.append(r)
+          assert len(attempted)==min(1500,len(domain))
+          summary={"candidate_archives":len(domain),"attempted":len(attempted),"scanned":len(scanned),"archive_errors":len(errors),"unscanned":len(domain)-len(attempted),"proof_errors":len(proof_errors)}
+          summary["targets"]={n:{"exact_brti_matches":sum(r["texture"]["name"]==n for r in matches),"pixel_verified":sum(r["texture"]["name"]==n and r["pixel_verified"] for r in matches),"distinct_rgba":len({r["rgba_sha256"] for r in matches if r["texture"]["name"]==n and r["pixel_verified"]})} for n in ("mCliff_Alb","mWinterSnow_Nrm")}
+          assert summary["attempted"]==summary["scanned"]+summary["archive_errors"]
+          result={"schema":"acnh-studio-shared-terrain-texture-aggregate-v1","upstream_commit":manifests[0][1]["upstream_commit"],"runtime_binding_verified":False,"summary":summary,"matches":matches,"scanned":scanned,"errors":errors,"proof_errors":proof_errors,"unscanned":[{"path":p,"git_blob":b} for p,b in sorted(domain.items()) if p not in attempted]}
+          (out/"manifest.json").write_text(json.dumps(result,indent=2)+"\n")
+          print("STUDIO_SHARED_TERRAIN_AGGREGATE",json.dumps(summary),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studio-shared-terrain-texture-aggregate
           path: result/
           if-no-files-found: error
