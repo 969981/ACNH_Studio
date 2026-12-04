@@ -2716,6 +2716,89 @@ def main():
                     "recycle_cfg":recycle_cfg,"cases":release_cases,"native_wrapper_body_match_executed":True,
                     "native_match_fixture":False,"recycle_helper_fixture":True,"lock_import_fixture":True,
                     "actual_heap_recycling_verified":False,"ownership_verified":False,"promotion_authorized":False}
+                # Execute the complete native recycler independently.
+                # No hooks, imports, or replacement algorithms in this path.
+                assert len(recycle_cfg["instructions"])==165 and not recycle_cfg["calls"]
+                re=Uc(UC_ARCH_ARM64,UC_MODE_ARM)
+                rpages=set()
+                for ins in recycle_cfg["instructions"]:
+                    page=int(ins["va"],16)&~4095
+                    if page not in rpages:
+                        re.mem_map(page,4096,UC_PROT_READ|UC_PROT_EXEC)
+                        re.mem_write(page,raw(page-BASE,4096));rpages.add(page)
+                rf=0x7d000000;re.mem_map(rf,0x10000,UC_PROT_READ|UC_PROT_WRITE|UC_PROT_EXEC)
+                robj=rf+0x1000;rheap=rf+0x3000;rstop=rf+0x8000;rsp=rf+0xf000
+                rsentinel=robj+0xd8;rnew=0x400;rnew_size=0x80
+                scenarios_recycle=[
+                    ("empty",(),False,False),
+                    ("append_gap",((0x200,0x80),),False,False),
+                    ("append_left",((0x300,0xe0),),True,False),
+                    ("prepend_gap",((0x600,0x80),),False,False),
+                    ("prepend_right",((0x4a0,0x80),),False,True),
+                    ("middle_gap",((0x200,0x80),(0x600,0x80)),False,False),
+                    ("middle_left",((0x300,0xe0),(0x600,0x80)),True,False),
+                    ("middle_right",((0x200,0x80),(0x4a0,0x80)),False,True),
+                    ("middle_both",((0x300,0xe0),(0x4a0,0x80)),True,True)]
+                recycler_cases=[]
+                for strategy in (0,1,2):
+                    for name,old,left,right in scenarios_recycle:
+                        # Strategies 0 and 2 may select the physical-block scan
+                        # for multi-node lists. Test those separately.
+                        if strategy!=1 and len(old)>1:continue
+                        obj_image=bytearray(0x210);obj_image[:8]=bytes([0xa5])*8;obj_image[-8:]=bytes([0xa5])*8
+                        heap_image=bytearray(0x1010);heap_image[:8]=bytes([0xa5])*8;heap_image[-8:]=bytes([0xa5])*8
+                        struct.pack_into("<QQ",obj_image,8+0x30,rheap,0x1000)
+                        obj_image[8+0xd5]=strategy
+                        struct.pack_into("<I",obj_image,8+0xe8,len(old))
+                        # Keep the strategy-0 small-list branch deterministic.
+                        struct.pack_into("<I",obj_image,8+0x100,4)
+                        def write_list(image,heap,nodes):
+                            ptrs=[rheap+off for off,_ in nodes]
+                            struct.pack_into("<QQ",image,8+0xd8,ptrs[-1] if ptrs else rsentinel,
+                                ptrs[0] if ptrs else rsentinel)
+                            for j,(off,_) in enumerate(nodes):
+                                struct.pack_into("<QQ",heap,8+off,ptrs[j-1] if j else rsentinel,
+                                    ptrs[j+1] if j+1<len(ptrs) else rsentinel)
+                        for off,sz in old:
+                            struct.pack_into("<H",heap_image,8+off+0x10,0xffff)
+                            struct.pack_into("<Q",heap_image,8+off+0x18,sz)
+                        struct.pack_into("<H",heap_image,8+rnew+0x10,0x1234)
+                        struct.pack_into("<Q",heap_image,8+rnew+0x18,rnew_size)
+                        write_list(obj_image,heap_image,old)
+                        re.mem_write(robj-8,bytes(obj_image));re.mem_write(rheap-8,bytes(heap_image))
+                        expected_obj=bytearray(obj_image);expected_heap=bytearray(heap_image)
+                        result_off=rnew;result_size=rnew_size;remaining=dict(old)
+                        if left:
+                            prev_off,prev_size=max((off,sz) for off,sz in old if off<rnew)
+                            assert prev_off+0x20+prev_size==rnew
+                            result_off=prev_off;result_size+=prev_size+0x20
+                        else:struct.pack_into("<H",expected_heap,8+rnew+0x10,0xffff)
+                        if right:
+                            next_off,next_size=min((off,sz) for off,sz in old if off>rnew)
+                            assert rnew+0x20+rnew_size==next_off
+                            result_size+=next_size+0x20;del remaining[next_off]
+                            struct.pack_into("<QQ",expected_heap,8+next_off,0,0)
+                        remaining[result_off]=result_size
+                        struct.pack_into("<Q",expected_heap,8+result_off+0x18,result_size)
+                        final_nodes=sorted(remaining.items())
+                        struct.pack_into("<I",expected_obj,8+0xe8,len(final_nodes))
+                        write_list(expected_obj,expected_heap,final_nodes)
+                        re.reg_write(UC_ARM64_REG_X0,robj);re.reg_write(UC_ARM64_REG_X1,rheap+rnew)
+                        re.reg_write(UC_ARM64_REG_SP,rsp);re.reg_write(UC_ARM64_REG_X30,rstop)
+                        re.emu_start(recycle_va,rstop,count=4096)
+                        assert re.reg_read(UC_ARM64_REG_PC)==rstop and re.reg_read(UC_ARM64_REG_SP)==rsp
+                        assert re.reg_read(UC_ARM64_REG_X0)==rheap+result_off,(strategy,name,"return")
+                        assert bytes(re.mem_read(robj-8,0x210))==bytes(expected_obj),(strategy,name,"object")
+                        assert bytes(re.mem_read(rheap-8,0x1010))==bytes(expected_heap),(strategy,name,"heap")
+                        recycler_cases.append({"strategy":strategy,"case":name,"left_merge":left,"right_merge":right,
+                            "free_count_before":len(old),"free_count_after":len(final_nodes),"returned_size":result_size,
+                            "complete_memory_and_guards_verified":True})
+                assert len(recycler_cases)==19
+                recycler_proof={"entry":hex(recycle_va),"cases":recycler_cases,"native_recycler_executed":True,
+                    "external_calls":0,"left_right_double_merge_verified":True,"physical_scan_strategy_verified":False,
+                    "production_heap_ownership_verified":False,"promotion_authorized":False}
+                selection_proof["native_resource_recycler_proof"]=recycler_proof
+                print("REMAKE_RESOURCE_RECYCLER_PROOF",json.dumps(recycler_proof),flush=True)
                 selection_proof["native_resource_release_proof"]=release_proof
                 print("REMAKE_RESOURCE_RELEASE_PROOF",json.dumps(release_proof),flush=True)
                 selection_proof["native_resource_match_proof"]=native_match_proof
