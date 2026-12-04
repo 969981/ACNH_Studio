@@ -3441,6 +3441,89 @@ def main():
                     "recursive_helper_tail_transfer_verified":True,"primary_alternate_unlink_verified":True,
                     "virtual_callback_fixture":True,"parent_notification_fixture":True,"lock_import_fixture":True,
                     "notification_cfgs":notify_graphs,"production_ownership_verified":False,"promotion_authorized":False}
+                # Recover and execute both original owner notification
+                # functions, with independent list membership and predicate
+                # outcomes. The shared predicate is the only internal fixture.
+                notification_predicate=bl_target(0x03869964)
+                assert notification_predicate==0x03869ae0
+                assert bl_target(0x038699f4)==notification_predicate
+                assert bl_target(0x0386af64)==notification_predicate
+                assert bl_target(0x0386aff4)==notification_predicate
+                predicate_cfg=reachable(notification_predicate,notification_predicate+0x1000)
+                re=Uc(UC_ARCH_ARM64,UC_MODE_ARM);rpages=set()
+                re.mem_map(rf,0x10000,UC_PROT_READ|UC_PROT_WRITE|UC_PROT_EXEC)
+                for graph in notify_graphs:
+                    assert len(graph["instructions"])==88
+                    for ins in graph["instructions"]:rmap(int(ins["va"],16))
+                for v in (notification_predicate,lock_enter,lock_exit):rmap(v)
+                notify_trace=[];notify_mode=[0,0];notify_lock=[0]
+                def notify_boundary(uc,addr,size,user):
+                    x0=uc.reg_read(UC_ARM64_REG_X0);x1=uc.reg_read(UC_ARM64_REG_X1)
+                    if addr==notification_predicate:
+                        assert x0==outer and x1 in (0,1)
+                        notify_trace.append(("predicate",x1))
+                        uc.reg_write(UC_ARM64_REG_X0,notify_mode[x1])
+                    else:
+                        assert addr in (lock_enter,lock_exit) and x0==notify_lock[0]
+                        notify_trace.append(("lock" if addr==lock_enter else "unlock",x0))
+                    uc.reg_write(UC_ARM64_REG_PC,uc.reg_read(UC_ARM64_REG_X30))
+                for v in (notification_predicate,lock_enter,lock_exit):
+                    re.hook_add(unicorn.UC_HOOK_CODE,notify_boundary,begin=v,end=v)
+                notify_cases=[]
+                other=rf+0xd400
+                scenarios_notify=("disabled","empty","miss","hit","hit_after_other")
+                for target,head,lockoff in ((parent_notify,0x128,0x188),(alternate_notify,0x70,0xf0)):
+                    for scenario0 in scenarios_notify:
+                        for scenario1 in scenarios_notify:
+                            si=bytearray(0x210);pi=bytearray(0x210);oi=bytearray(0x210)
+                            for img in (si,pi,oi):img[:8]=img[-8:]=bytes([0xa5])*8
+                            es=bytearray(si);ep=bytearray(pi);eo=bytearray(oi)
+                            removed=[]
+                            for idx,scenario in enumerate((scenario0,scenario1)):
+                                base=head+idx*0x18;sentinel=parent+base
+                                offset=0x10 if idx==0 else 0x18
+                                own_off=0xb0+idx*0x38+offset
+                                other_off=0x40+idx*0x30
+                                own_node=outer+own_off;other_node=other+other_off
+                                nodes=([own_node] if scenario in ("disabled","hit") else
+                                    [other_node,own_node] if scenario=="hit_after_other" else
+                                    [other_node] if scenario=="miss" else [])
+                                def put_links(img,off,forward,backward):
+                                    struct.pack_into("<QQ",img,8+off,forward,backward)
+                                def install_list(pimage,simage,oimage,entries):
+                                    put_links(pimage,base,entries[-1] if entries else sentinel,entries[0] if entries else sentinel)
+                                    struct.pack_into("<Ii",pimage,8+base+0x10,len(entries),offset)
+                                    for j,node in enumerate(entries):
+                                        image,off=(simage,own_off) if node==own_node else (oimage,other_off)
+                                        put_links(image,off,entries[j-1] if j else sentinel,
+                                            entries[j+1] if j+1<len(entries) else sentinel)
+                                install_list(pi,si,oi,nodes)
+                                install_list(ep,es,eo,nodes)
+                                if scenario in ("hit","hit_after_other"):
+                                    put_links(es,own_off,0,0)
+                                    install_list(ep,es,eo,[v for v in nodes if v!=own_node])
+                                    removed.append(idx)
+                            re.mem_write(outer-8,bytes(si));re.mem_write(parent-8,bytes(pi))
+                            re.mem_write(other-8,bytes(oi))
+                            notify_mode[:]=[int(scenario0!="disabled"),int(scenario1!="disabled")]
+                            notify_lock[0]=parent+lockoff;notify_trace.clear()
+                            re.reg_write(UC_ARM64_REG_X0,parent);re.reg_write(UC_ARM64_REG_X1,outer)
+                            re.reg_write(UC_ARM64_REG_SP,rsp);re.reg_write(UC_ARM64_REG_X30,rstop)
+                            re.emu_start(target,rstop,count=8192)
+                            assert re.reg_read(UC_ARM64_REG_PC)==rstop and re.reg_read(UC_ARM64_REG_SP)==rsp
+                            assert notify_trace==[("lock",parent+lockoff),("predicate",0),("predicate",1),("unlock",parent+lockoff)]
+                            assert bytes(re.mem_read(outer-8,0x210))==bytes(es),(hex(target),scenario0,scenario1,"child")
+                            assert bytes(re.mem_read(parent-8,0x210))==bytes(ep),(hex(target),scenario0,scenario1,"owner")
+                            assert bytes(re.mem_read(other-8,0x210))==bytes(eo),(hex(target),scenario0,scenario1,"other")
+                            notify_cases.append({"entry":hex(target),"list0":scenario0,"list1":scenario1,
+                                "removed_groups":removed,"complete_memory_verified":True})
+                assert len(notify_cases)==50
+                notify_proof={"cases":notify_cases,"native_notification_functions_executed":True,
+                    "two_list_membership_and_unlink_verified":True,"predicate_fixture":True,
+                    "predicate_target":hex(notification_predicate),"predicate_cfg":predicate_cfg,
+                    "lock_import_fixture":True,"production_ownership_verified":False,"promotion_authorized":False}
+                selection_proof["native_owner_notification_proof"]=notify_proof
+                print("REMAKE_OWNER_NOTIFICATION_PROOF",json.dumps(notify_proof),flush=True)
                 selection_proof["native_active_state_transition_proof"]=state_proof
                 print("REMAKE_ACTIVE_STATE_TRANSITION_PROOF",json.dumps(state_proof),flush=True)
                 selection_proof["native_tail_nonempty_list_proof"]=list_proof
