@@ -1917,6 +1917,26 @@ def main():
                         "stores":len(resolved_nested),"cfg":reachable(int(t,16),int(t,16)+0x400)}
                 selection_proof["nested_message_vptr_candidate"]=candidate
                 print("REMAKE_NESTED_MESSAGE_VPTR_CANDIDATE",json.dumps(candidate),flush=True)
+                # Distinguish repeated constructor stores from the later
+                # reverse-order rewrite instead of rejecting both candidates.
+                constructor_rows=[r for r in resolved_nested if r["vptr"]=="0x4937f50"]
+                rewrite_rows=[r for r in resolved_nested if r["vptr"]=="0x48fc7e8"]
+                assert len(constructor_rows)==32 and len(rewrite_rows)==8
+                assert {(r["domain"],r["group"],r["index"]) for r in constructor_rows}=={(d,g,i) for d,g,_,_,_ in member_pairs for i in range(8)}
+                assert [r["index"] for r in rewrite_rows]==list(range(7,-1,-1))
+                assert all(r["group"]=="caller_b" and r["domain"]=="FabricColor" for r in rewrite_rows)
+                reset_va=0x00b44264;rewrite_va=0x006f5e38
+                assert relative(0x04937f50+0x38)==reset_va-BASE
+                assert relative(0x048fc7e8+0x38)==rewrite_va-BASE
+                reset_cfg=reachable(reset_va,reset_va+0x400)
+                rewrite_cfg=reachable(rewrite_va,rewrite_va+0x400)
+                lifecycle={"constructor_store_count":32,"reverse_rewrite_count":8,
+                    "constructor_vptr":"0x04937f50","rewrite_vptr":"0x048fc7e8",
+                    "constructor_slot38_cfg":reset_cfg,"rewrite_slot38_cfg":rewrite_cfg,
+                    "rewrite_neighborhood":window(0x03587380,0x03587440),
+                    "cleanup_path_verified":False}
+                selection_proof["nested_message_lifecycle"]=lifecycle
+                print("REMAKE_NESTED_LIFECYCLE",json.dumps(lifecycle),flush=True)
                 selection_proof["nested_message_receiver_construction"]=nested_construction
                 print("REMAKE_NESTED_MESSAGE_RECEIVER_CONSTRUCTION",json.dumps(nested_construction),flush=True)
                 if a.message_dispatch:
@@ -1955,6 +1975,58 @@ def main():
                     emu.mem_map(msgmem,msgsize,UC_PROT_READ|UC_PROT_WRITE)
                     msg_array=msgmem+0x1000;msg_records=msgmem+0x2000;msg_ptrs=msgmem+0x3000
                     msg_out=msgmem+0x4008;capacity=1024
+                    # Execute the recovered reset virtual function by
+                    # itself before testing the full outer wrapper. Only
+                    # use a host adapter for the verified memset import.
+                    reset_closed=all(e["reason"]=="ret" for e in reset_cfg["exits"]) and all(c["target"]=="0x4004450" for c in reset_cfg["calls"])
+                    reset_proof={"cases":0,"closed_cfg":reset_closed,"external_memset_compatibility":True,
+                        "constructor_object_fixture":True,"production_object_lifetime_verified":False}
+                    if reset_closed:
+                        for r in reset_cfg["instructions"]:map_original(int(r["va"],16),4)
+                        memset_plt=0x04004450;map_original(memset_plt,16)
+                        reset_obj=msgmem+0x6000
+                        reset_text=msgmem+0x7008
+                        reset_name=msgmem+0x8008
+                        reset_key=msgmem+0x9008
+                        memset_calls=[]
+                        def host_reset_memset(uc,addr,size,user):
+                            dst,value,n=[uc.reg_read(r) for r in (UC_ARM64_REG_X0,UC_ARM64_REG_X1,UC_ARM64_REG_X2)]
+                            assert dst in (reset_text,reset_name,reset_key) and value==0 and 0<n<=2048,(hex(dst),value,n)
+                            uc.mem_write(dst,bytes(n))
+                            uc.reg_write(UC_ARM64_REG_X0,dst)
+                            uc.reg_write(UC_ARM64_REG_PC,uc.reg_read(UC_ARM64_REG_X30))
+                            memset_calls.append((dst,n))
+                        reset_h=emu.hook_add(UC_HOOK_CODE,host_reset_memset,begin=memset_plt,end=memset_plt)
+                        reset_cases=[]
+                        try:
+                            for cap in (1,8,64,128):
+                                for name_cap in (1,16,64):
+                                    for key_cap in (1,16,64):
+                                        emu.mem_write(reset_obj,bytes([165])*0x100)
+                                        pointer(reset_obj,0x04937f50)
+                                        pointer(reset_obj+8,reset_text);u32(reset_obj+0x10,cap)
+                                        pointer(reset_obj+0x38,reset_name);u32(reset_obj+0x40,name_cap)
+                                        pointer(reset_obj+0x90,reset_key);u32(reset_obj+0x98,key_cap)
+                                        for dst,n in ((reset_text,cap*2),(reset_name,name_cap),(reset_key,key_cap)):
+                                            emu.mem_write(dst-8,bytes([165])*8+bytes([90])*n+bytes([165])*8)
+                                        before=len(memset_calls)
+                                        execute(reset_va,reset_obj,budget=2048)
+                                        assert bytes(emu.mem_read(reset_text,cap*2))==bytes(cap*2)
+                                        for dst,n in ((reset_text,cap*2),(reset_name,name_cap),(reset_key,key_cap)):
+                                            assert bytes(emu.mem_read(dst-8,8))==bytes([165])*8
+                                            assert bytes(emu.mem_read(dst+n,8))==bytes([165])*8
+                                        assert bytes(emu.mem_read(reset_name,1))==bytes(1)
+                                        assert bytes(emu.mem_read(reset_key,1))==bytes(1)
+                                        assert bytes(emu.mem_read(reset_obj+0x14,1))==bytes(1)
+                                        reset_cases.append({"utf16_capacity":cap,"name_capacity":name_cap,"key_capacity":key_cap,
+                                            "memset_calls":[{"buffer":hex(d),"bytes":n} for d,n in memset_calls[before:]],
+                                            "state_14_30":bytes(emu.mem_read(reset_obj+0x14,0x1c)).hex()})
+                        finally:
+                            emu.hook_del(reset_h);emu.ctl_flush_tb()
+                        reset_proof.update({"cases":len(reset_cases),"records":reset_cases,
+                            "native_reset_executed":True,"guard_bytes_verified":True})
+                    selection_proof["native_nested_reset_proof"]=reset_proof
+                    print("REMAKE_NESTED_RESET_PROOF",json.dumps(reset_proof),flush=True)
                     adapters=[0];copies=[0];trace_counts={k:0 for k in ("item","lookup_adapter","core","resource","label","output")}
                     def host_copy(uc,addr,size,user):
                         dst,src,n=[uc.reg_read(r) for r in (UC_ARM64_REG_X0,UC_ARM64_REG_X1,UC_ARM64_REG_X2)]
@@ -2075,6 +2147,6 @@ def main():
     print("REMAKE_CALLER_A",json.dumps(windows["caller_a"][:48]))
     print("REMAKE_CALLER_B",json.dumps(windows["caller_b"][:48]))
     a.out.mkdir(parents=True,exist_ok=False)
-    report={"schema":"acnh-remake-getter-proof-candidates-v35","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"id_path_proof":id_proof,"representative_flag_proof":flag_proof,"photo_kind_resource_proof":photo_kind_proof,"final_initializer_cfg":final_cfg_proof,"receiver_origin_analysis":origin_report,"representative_origin_proof":representative_proof,"native_emulator_proof":emulator_proof,"bcsv_row_geometry":geometry,"runtime_mapping_probe":runtime_mapping_probe,"initializer_fixture_proof":fixture_proof,"full_kind_resolver_proof":resolver_proof,"formatter_argument_proof":formatter_argument_proof,"final_loaded_prefix_proof":final_prefix_proof,"final_kind_predicate_proof":predicate_proof,"special_formatter_argument_proof":special_proof,"dual_mapping_proof":dual_mapping_proof,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
+    report={"schema":"acnh-remake-getter-proof-candidates-v36","elf_sha256":sha(elf),"nso_sha256":sha(nso),"windows":windows,"vtable_slots":tables,"direct_calls":calls,"getter_domains":domains,"getter_domains_verified":True,"vptr_materializations":dict(refs),"vptr_data_refs":dict(datarefs),"vtable_got_candidates":{hx(k):v for k,v in got_candidates.items()},"indirect_vptr_candidates":dict(indirect),"vptr_store_candidates":stores,"first_member_offset_matches":member_matches,"array_calls":array_calls,"array_construction_windows":construction_windows,"array_store_call_matches":joined,"message_method_window":method_window,"message_indirect_dispatch_candidates":dispatch,"virtual_getter_dispatch_proof":dispatch_proof,"construction_callees":callees,"construction_import_proof":plt_proof,"message_format_proof":format_proof,"message_key_helpers":helpers,"message_key_helper_prefixes":helper_probes,"id_path_proof":id_proof,"representative_flag_proof":flag_proof,"photo_kind_resource_proof":photo_kind_proof,"final_initializer_cfg":final_cfg_proof,"receiver_origin_analysis":origin_report,"representative_origin_proof":representative_proof,"native_emulator_proof":emulator_proof,"bcsv_row_geometry":geometry,"runtime_mapping_probe":runtime_mapping_probe,"initializer_fixture_proof":fixture_proof,"full_kind_resolver_proof":resolver_proof,"formatter_argument_proof":formatter_argument_proof,"final_loaded_prefix_proof":final_prefix_proof,"final_kind_predicate_proof":predicate_proof,"special_formatter_argument_proof":special_proof,"dual_mapping_proof":dual_mapping_proof,"call_arguments":call_args,"member_ownership_verified":False,"runtime_verified":False}
     (a.out/"native-getters.json").write_text(json.dumps(report,indent=2)+"\n")
 if __name__=="__main__":main()
