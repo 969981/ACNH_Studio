@@ -2797,6 +2797,69 @@ def main():
                 recycler_proof={"entry":hex(recycle_va),"cases":recycler_cases,"native_recycler_executed":True,
                     "external_calls":0,"left_right_double_merge_verified":True,"physical_scan_strategy_verified":False,
                     "production_heap_ownership_verified":False,"promotion_authorized":False}
+                # Force the physical-block scan in both adaptive strategies.
+                # Populate a contiguous allocated block between the released
+                # block and the next free block; trace the original scan PCs.
+                scan_trace=[]
+                def recycler_scan_site(uc,addr,size,user):scan_trace.append(addr)
+                for va in (0x038c82d0,0x038c8300,0x038c830c,0x038c8318,0x038c83bc):
+                    re.hook_add(unicorn.UC_HOOK_CODE,recycler_scan_site,begin=va,end=va)
+                physical_cases=[]
+                for strategy in (0,2):
+                    for storage_mode in (0,1):
+                        for gap in (False,True):
+                            for left_adjacent in (False,True):
+                                oi=bytearray(0x210);hi=bytearray(0x1010)
+                                oi[:8]=oi[-8:]=bytes([0xa5])*8;hi[:8]=hi[-8:]=bytes([0xa5])*8
+                                struct.pack_into("<QQ",oi,8+0x30,rheap,0x1000)
+                                struct.pack_into("<I",oi,8+0x88,storage_mode)
+                                oi[8+0xd5]=strategy
+                                struct.pack_into("<I",oi,8+0xe8,2)
+                                struct.pack_into("<I",oi,8+0x100,2)
+                                prev_off=0x300 if left_adjacent else 0x200
+                                prev_size=0xe0 if left_adjacent else 0x80
+                                next_off=0x540 if gap else 0x4a0
+                                old=((prev_off,prev_size),(next_off,0x80))
+                                for off,sz in old:
+                                    struct.pack_into("<H",hi,8+off+0x10,0xffff)
+                                    struct.pack_into("<Q",hi,8+off+0x18,sz)
+                                struct.pack_into("<H",hi,8+rnew+0x10,0x1234)
+                                struct.pack_into("<Q",hi,8+rnew+0x18,rnew_size)
+                                if gap:
+                                    struct.pack_into("<H",hi,8+0x4a0+0x10,0x1234)
+                                    struct.pack_into("<Q",hi,8+0x4a0+0x18,0x80)
+                                write_list(oi,hi,old)
+                                eo=bytearray(oi);eh=bytearray(hi);remaining=dict(old)
+                                result_off=prev_off if left_adjacent else rnew
+                                result_size=rnew_size+(prev_size+0x20 if left_adjacent else 0)
+                                if not left_adjacent:struct.pack_into("<H",eh,8+rnew+0x10,0xffff)
+                                if not gap:
+                                    result_size+=0xa0;del remaining[next_off]
+                                    struct.pack_into("<QQ",eh,8+next_off,0,0)
+                                remaining[result_off]=result_size
+                                struct.pack_into("<Q",eh,8+result_off+0x18,result_size)
+                                struct.pack_into("<I",eo,8+0xe8,len(remaining))
+                                write_list(eo,eh,sorted(remaining.items()))
+                                re.mem_write(robj-8,bytes(oi));re.mem_write(rheap-8,bytes(hi))
+                                scan_trace.clear()
+                                re.reg_write(UC_ARM64_REG_X0,robj);re.reg_write(UC_ARM64_REG_X1,rheap+rnew)
+                                re.reg_write(UC_ARM64_REG_SP,rsp);re.reg_write(UC_ARM64_REG_X30,rstop)
+                                re.emu_start(recycle_va,rstop,count=4096)
+                                assert re.reg_read(UC_ARM64_REG_PC)==rstop
+                                assert re.reg_read(UC_ARM64_REG_X0)==rheap+result_off
+                                assert 0x038c82d0 in scan_trace and 0x038c83bc in scan_trace
+                                assert (0x038c8318 in scan_trace)==gap,(strategy,storage_mode,gap,scan_trace)
+                                assert bytes(re.mem_read(robj-8,0x210))==bytes(eo)
+                                assert bytes(re.mem_read(rheap-8,0x1010))==bytes(eh)
+                                physical_cases.append({"strategy":strategy,"storage_mode":storage_mode,"allocated_gap":gap,
+                                    "left_adjacent":left_adjacent,"returned_size":result_size,
+                                    "scan_sites":[hex(v) for v in scan_trace],"memory_verified":True})
+                assert len(physical_cases)==16
+                physical_proof={"cases":physical_cases,"adaptive_physical_scan_executed":True,
+                    "allocated_block_skip_verified":True,"both_storage_modes_verified":True,
+                    "production_heap_ownership_verified":False,"promotion_authorized":False}
+                selection_proof["native_resource_physical_scan_proof"]=physical_proof
+                print("REMAKE_RESOURCE_PHYSICAL_SCAN_PROOF",json.dumps(physical_proof),flush=True)
                 selection_proof["native_resource_recycler_proof"]=recycler_proof
                 print("REMAKE_RESOURCE_RECYCLER_PROOF",json.dumps(recycler_proof),flush=True)
                 selection_proof["native_resource_release_proof"]=release_proof
