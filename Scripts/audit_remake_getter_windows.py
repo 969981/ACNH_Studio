@@ -1981,8 +1981,14 @@ def main():
                     reset_closed=all(e["reason"]=="ret" for e in reset_cfg["exits"]) and all(c["target"]=="0x4004450" for c in reset_cfg["calls"])
                     reset_proof={"cases":0,"closed_cfg":reset_closed,"external_memset_compatibility":True,
                         "constructor_object_fixture":True,"production_object_lifetime_verified":False}
+                    rewrite_closed=bool(rewrite_cfg["exits"]) and all(e["reason"]=="ret" for e in rewrite_cfg["exits"]) and all(c["target"]=="0x4004450" for c in rewrite_cfg["calls"])
+                    assert reset_closed and rewrite_closed
+                    assert len(reset_cfg["instructions"])==len(rewrite_cfg["instructions"])==30
+                    differences=[(x,y) for x,y in zip(reset_cfg["instructions"],rewrite_cfg["instructions"]) if x["raw"]!=y["raw"]]
+                    assert len(differences)==1 and differences[0][0]["va"]=="0x00B442A8" and differences[0][1]["va"]=="0x006F5E7C"
                     if reset_closed:
-                        for r in reset_cfg["instructions"]:map_original(int(r["va"],16),4)
+                        for cfg3 in (reset_cfg,rewrite_cfg):
+                            for r in cfg3["instructions"]:map_original(int(r["va"],16),4)
                         memset_plt=0x04004450;map_original(memset_plt,16)
                         reset_obj=msgmem+0x6000
                         reset_text=msgmem+0x7008
@@ -1998,33 +2004,56 @@ def main():
                             memset_calls.append((dst,n))
                         reset_h=emu.hook_add(UC_HOOK_CODE,host_reset_memset,begin=memset_plt,end=memset_plt)
                         reset_cases=[]
+                        dual_reset_cases=[]
+                        def reset_snapshot(target,vptr,cap,name_cap,key_cap):
+                            emu.mem_write(reset_obj,bytes([165])*0x100)
+                            pointer(reset_obj,vptr)
+                            pointer(reset_obj+8,reset_text);u32(reset_obj+0x10,cap)
+                            pointer(reset_obj+0x38,reset_name);u32(reset_obj+0x40,name_cap)
+                            pointer(reset_obj+0x90,reset_key);u32(reset_obj+0x98,key_cap)
+                            regions=((reset_text,cap*2),(reset_name,name_cap),(reset_key,key_cap))
+                            for dst,n in regions:
+                                emu.mem_write(dst-8,bytes([165])*8+bytes([90])*n+bytes([165])*8)
+                            before=len(memset_calls)
+                            execute(target,reset_obj,budget=2048)
+                            obj=bytes(emu.mem_read(reset_obj,0x100))
+                            assert struct.unpack_from("<Q",obj)[0]==vptr
+                            assert bytes(emu.mem_read(reset_text,cap*2))==bytes(cap*2)
+                            for dst,n in regions:
+                                assert bytes(emu.mem_read(dst-8,8))==bytes([165])*8
+                                assert bytes(emu.mem_read(dst+n,8))==bytes([165])*8
+                            assert bytes(emu.mem_read(reset_name,1))==bytes(1)
+                            assert bytes(emu.mem_read(reset_key,1))==bytes(1)
+                            assert obj[0x14]==0
+                            calls=memset_calls[before:]
+                            assert calls==[(reset_text,cap*2)]
+                            buffers=tuple(bytes(emu.mem_read(dst-8,n+16)) for dst,n in regions)
+                            return obj[8:],buffers,calls
                         try:
                             for cap in (1,8,64,128):
                                 for name_cap in (1,16,64):
                                     for key_cap in (1,16,64):
-                                        emu.mem_write(reset_obj,bytes([165])*0x100)
-                                        pointer(reset_obj,0x04937f50)
-                                        pointer(reset_obj+8,reset_text);u32(reset_obj+0x10,cap)
-                                        pointer(reset_obj+0x38,reset_name);u32(reset_obj+0x40,name_cap)
-                                        pointer(reset_obj+0x90,reset_key);u32(reset_obj+0x98,key_cap)
-                                        for dst,n in ((reset_text,cap*2),(reset_name,name_cap),(reset_key,key_cap)):
-                                            emu.mem_write(dst-8,bytes([165])*8+bytes([90])*n+bytes([165])*8)
-                                        before=len(memset_calls)
-                                        execute(reset_va,reset_obj,budget=2048)
-                                        assert bytes(emu.mem_read(reset_text,cap*2))==bytes(cap*2)
-                                        for dst,n in ((reset_text,cap*2),(reset_name,name_cap),(reset_key,key_cap)):
-                                            assert bytes(emu.mem_read(dst-8,8))==bytes([165])*8
-                                            assert bytes(emu.mem_read(dst+n,8))==bytes([165])*8
-                                        assert bytes(emu.mem_read(reset_name,1))==bytes(1)
-                                        assert bytes(emu.mem_read(reset_key,1))==bytes(1)
-                                        assert bytes(emu.mem_read(reset_obj+0x14,1))==bytes(1)
+                                        first=reset_snapshot(reset_va,0x04937f50,cap,name_cap,key_cap)
+                                        second=reset_snapshot(rewrite_va,0x048fc7e8,cap,name_cap,key_cap)
+                                        assert first==second,(cap,name_cap,key_cap)
                                         reset_cases.append({"utf16_capacity":cap,"name_capacity":name_cap,"key_capacity":key_cap,
-                                            "memset_calls":[{"buffer":hex(d),"bytes":n} for d,n in memset_calls[before:]],
-                                            "state_14_30":bytes(emu.mem_read(reset_obj+0x14,0x1c)).hex()})
+                                            "memset_calls":[{"buffer":hex(d),"bytes":n} for d,n in first[2]],
+                                            "state_14_30":first[0][0x14-8:0x30-8].hex()})
+                                        dual_reset_cases.append({"utf16_capacity":cap,"name_capacity":name_cap,"key_capacity":key_cap,
+                                            "object_except_vptr_equal":True,"guarded_buffers_equal":True,"memset_trace_equal":True,
+                                            "both_vptrs_preserved":True})
                         finally:
                             emu.hook_del(reset_h);emu.ctl_flush_tb()
                         reset_proof.update({"cases":len(reset_cases),"records":reset_cases,
                             "native_reset_executed":True,"guard_bytes_verified":True})
+                    assert len(dual_reset_cases)==36
+                    dual_reset_proof={"cases":len(dual_reset_cases),"native_invocations":2*len(dual_reset_cases),
+                        "constructor_target":hex(reset_va),"rewrite_target":hex(rewrite_va),
+                        "full_object_except_vptr_equal":True,"guarded_buffers_equal":True,
+                        "memset_trace_equal":True,"both_vptrs_preserved":True,"records":dual_reset_cases,
+                        "fixture_only":True,"production_object_lifetime_verified":False,"promotion_authorized":False}
+                    selection_proof["native_dual_reset_proof"]=dual_reset_proof
+                    print("REMAKE_DUAL_RESET_PROOF",json.dumps(dual_reset_proof),flush=True)
                     selection_proof["native_nested_reset_proof"]=reset_proof
                     print("REMAKE_NESTED_RESET_PROOF",json.dumps(reset_proof),flush=True)
                     # Execute the real outer message receiver instead of
