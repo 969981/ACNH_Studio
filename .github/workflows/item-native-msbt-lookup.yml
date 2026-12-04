@@ -1,0 +1,46 @@
+name: Original MSBT resource and label lookup proof
+on:
+  push:
+    branches: [feat/item-instance-core-v1]
+    paths: ['Scripts/audit_native_msbt_lookup.py','.github/workflows/item-native-msbt-lookup.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: Scripts
+      - uses: actions/checkout@v4
+        with:
+          repository: 969981/ACNH_Resources
+          ref: 44ce9d269638f953429b37086195893724b9100c
+          path: upstream
+          filter: blob:none
+          lfs: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /Scripts/
+            /e10617820db06889e1638499478da0de_NCA/0/main
+            /e10617820db06889e1638499478da0de_NCA/0/main.elf
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r Scripts/requirements.txt -r Scripts/requirements-media.txt lz4==4.4.4 unicorn==2.1.2
+      - uses: actions/download-artifact@v4
+        with:
+          name: original-remake-message-dispatch
+          run-id: 46635533202
+          github-token: ${{ github.token }}
+          path: dispatch
+      - run: python -m py_compile Scripts/audit_native_msbt_lookup.py
+      - run: python Scripts/audit_native_msbt_lookup.py --upstream upstream --dispatch dispatch --out msbt-lookup
+      - uses: actions/upload-artifact@v4
+        with:
+          name: original-msbt-lookup-proof
+          path: msbt-lookup/
+          if-no-files-found: error
