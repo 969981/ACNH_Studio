@@ -2206,6 +2206,66 @@ def main():
                     "candidate_memory_unchanged":True,"virtual_match_fixture":True,"lock_import_fixture":True,
                     "tls_cache_path_verified":False,"ownership_verified":False,"promotion_authorized":False,
                     "records":child_cases}
+                # Exercise the original cache path, including real exclusive
+                # loads/stores. Thread-context lookup remains an import fixture.
+                tls_lookup=0x040033a0;mmap_orig(tls_lookup)
+                tls_root=mf+0x9000;tls_context=mf+0xa000
+                tls_id=7;tls_available=[True];atomic_trace=[]
+                mptr(tls_cell,tls_root);mu32(tls_root+0x68,tls_id)
+                def thread_context_boundary(uc,addr,size,user):
+                    assert uc.reg_read(UC_ARM64_REG_X0)==tls_id
+                    mtrace.append(("thread_context",tls_id))
+                    uc.reg_write(UC_ARM64_REG_X0,tls_context if tls_available[0] else 0)
+                    uc.reg_write(UC_ARM64_REG_PC,uc.reg_read(UC_ARM64_REG_X30))
+                def atomic_site(uc,addr,size,user):
+                    atomic_trace.append(addr)
+                me.hook_add(unicorn.UC_HOOK_CODE,thread_context_boundary,begin=tls_lookup,end=tls_lookup)
+                for va in (0x038cb654,0x038cb65c,0x038cb680,0x038cb688):
+                    me.hook_add(unicorn.UC_HOOK_CODE,atomic_site,begin=va,end=va)
+                tls_cases=[]
+                tls_scenarios=[
+                    ("cache_hit",True,ma,mb,(mc,),(),(ma,mb,mc),ma,ma,(("match",ma),)),
+                    ("cache_miss_alternate_hit",True,ma,mb,(mc,),(),(mb,mc),mb,mb,(("match",ma),("match",mb))),
+                    ("empty_cache_alternate_hit",True,0,mb,(mc,),(),(mb,mc),mb,mb,(("match",mb),)),
+                    ("empty_cache_global_hit",True,0,0,(mc,),(),(mc,),mc,mc,(("lock",lock_obj),("match",mc),("unlock",lock_obj))),
+                    ("cache_miss_global_hit",True,ma,0,(mc,),(),(mc,),mc,mc,(("match",ma),("lock",lock_obj),("match",mc),("unlock",lock_obj))),
+                    ("cache_miss_all_miss",True,ma,0,(mc,),(),(),0,ma,(("match",ma),("lock",lock_obj),("match",mc),("unlock",lock_obj))),
+                    ("context_unavailable",False,0,0,(),(mb,),(mb,),mb,0,(("lock",lock_obj),("match",mb),("unlock",lock_obj)))]
+                for name,available,cache,alternate,aa,bb,hits,want,want_cache,events in tls_scenarios:
+                    tls_available[0]=available
+                    matched.clear();matched.update(hits);mtrace.clear();atomic_trace.clear()
+                    for candidate_obj in (ma,mb,mc):
+                        me.mem_write(candidate_obj,bytes(0x100))
+                        mptr(candidate_obj,mvt);mptr(candidate_obj+0x50,candidate_obj+0x48)
+                    me.mem_write(tls_context-8,bytes([0xa5])*0xd0)
+                    mptr(tls_context+0xa8,alternate);mptr(tls_context+0xb0,cache)
+                    expected_context=bytearray(me.mem_read(tls_context-8,0xd0))
+                    struct.pack_into("<Q",expected_context,8+0xb0,want_cache)
+                    for hdr,arr,vals in ((list_a,arr_a,aa),(list_b,arr_b,bb)):
+                        mu32(hdr,len(vals));mptr(hdr+8,arr)
+                        for j,value in enumerate(vals):mptr(arr+j*8,value)
+                    me.reg_write(UC_ARM64_REG_X0,0);me.reg_write(UC_ARM64_REG_X1,request)
+                    me.reg_write(UC_ARM64_REG_SP,msp);me.reg_write(UC_ARM64_REG_X30,retpc)
+                    me.emu_start(lookup_boundary,retpc,count=4096)
+                    assert me.reg_read(UC_ARM64_REG_PC)==retpc and me.reg_read(UC_ARM64_REG_SP)==msp
+                    assert me.reg_read(UC_ARM64_REG_X0)==want,(name,hex(me.reg_read(UC_ARM64_REG_X0)),hex(want))
+                    assert mtrace==[("thread_context",tls_id)]+list(events),(name,mtrace)
+                    assert bytes(me.mem_read(tls_context-8,0xd0))==bytes(expected_context),name
+                    if available:
+                        assert set(atomic_trace)=={0x038cb654,0x038cb65c,0x038cb680,0x038cb688},(name,atomic_trace)
+                    else:assert not atomic_trace
+                    tls_cases.append({"case":name,"returned":hex(want),"cache_after":hex(want_cache),
+                        "atomic_sites":[hex(v) for v in atomic_trace],"trace":[[k,hex(v)] for k,v in mtrace]})
+                assert len(tls_cases)==7
+                tls_dynamic={"cases":len(tls_cases),"native_cache_path_executed":True,
+                    "exclusive_load_store_executed":True,"cache_pointer_update_verified":True,
+                    "cache_low_bit_cleared_on_return":True,"thread_context_import_fixture":True,
+                    "virtual_match_fixture":True,"lock_import_fixture":True,
+                    "concurrent_contention_verified":False,"ownership_verified":False,
+                    "promotion_authorized":False,"records":tls_cases}
+                selection_proof["native_manager_tls_dynamic_proof"]=tls_dynamic
+                print("REMAKE_MANAGER_TLS_DYNAMIC_PROOF",json.dumps(tls_dynamic),flush=True)
+                mptr(tls_cell,0)
                 selection_proof["native_manager_child_dynamic_proof"]=child_dynamic
                 print("REMAKE_MANAGER_CHILD_DYNAMIC_PROOF",json.dumps(child_dynamic),flush=True)
                 selection_proof["native_manager_lookup_dynamic_proof"]=manager_dynamic
