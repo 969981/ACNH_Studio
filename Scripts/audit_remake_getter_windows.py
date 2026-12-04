@@ -3280,6 +3280,79 @@ def main():
                     "sync_teardown_fixture":True,"lock_import_fixture":True,
                     "nonempty_cleanup_list_verified":False,"active_child_state_verified":False,
                     "production_ownership_verified":False,"promotion_authorized":False}
+                # Native nonempty intrusive list removal, including the
+                # receiver recovered from the signed node offset. Virtual
+                # member teardown is still an explicitly traced fixture.
+                list_objects=[rf+0xd000,rf+0xd400,rf+0xd800]
+                list_stub=rf+0xc300
+                eptr(member_vtable+0x18,list_stub)
+                list_dispatch=[]
+                def tail_list_boundary(uc,addr,size,user):
+                    receiver=uc.reg_read(UC_ARM64_REG_X0)
+                    assert receiver in list_objects
+                    count=struct.unpack("<I",bytes(uc.mem_read(outer+0x60,4)))[0]
+                    list_dispatch.append((receiver,count))
+                    tail_trace.append(("list_virtual",receiver))
+                    uc.reg_write(UC_ARM64_REG_PC,uc.reg_read(UC_ARM64_REG_X30))
+                re.hook_add(unicorn.UC_HOOK_CODE,tail_list_boundary,begin=list_stub,end=list_stub)
+                list_cases=[]
+                for count in (1,2,3):
+                    for offset in (0x20,0x40):
+                        for member_present in (False,True):
+                            ti=bytearray(0x210);ti[:8]=ti[-8:]=bytes([0xa5])*8
+                            sentinel=outer+0x50
+                            nodes=[obj+offset for obj in list_objects[:count]]
+                            struct.pack_into("<QQ",ti,8+0x50,nodes[0],nodes[-1])
+                            struct.pack_into("<Ii",ti,8+0x60,count,offset)
+                            struct.pack_into("<Q",ti,8+0x68,outer+0x68)
+                            struct.pack_into("<Q",ti,8+0xa0,member if member_present else 0)
+                            expected=bytearray(ti)
+                            struct.pack_into("<Q",expected,8,tail_vptr)
+                            struct.pack_into("<QQ",expected,8+0x50,sentinel,sentinel)
+                            struct.pack_into("<I",expected,8+0x60,0)
+                            if member_present:struct.pack_into("<Q",expected,8+0xa0,0)
+                            expected_members=[]
+                            for j,obj in enumerate(list_objects):
+                                mi=bytearray([0x5a])*0x110
+                                struct.pack_into("<Q",mi,8,member_vtable)
+                                if j<count:
+                                    struct.pack_into("<QQ",mi,8+offset,nodes[j+1] if j+1<count else sentinel,
+                                        nodes[j-1] if j else sentinel)
+                                re.mem_write(obj-8,bytes(mi))
+                                if j<count:struct.pack_into("<QQ",mi,8+offset,0,0)
+                                expected_members.append(bytes(mi))
+                            re.mem_write(outer-8,bytes(ti))
+                            tail_trace.clear();list_dispatch.clear()
+                            re.reg_write(UC_ARM64_REG_X0,outer);re.reg_write(UC_ARM64_REG_SP,rsp)
+                            re.reg_write(UC_ARM64_REG_X30,rstop)
+                            re.emu_start(tail_va,rstop,count=32768)
+                            assert re.reg_read(UC_ARM64_REG_PC)==rstop and re.reg_read(UC_ARM64_REG_SP)==rsp
+                            want=[("first_helper",outer),("lock",outer+0x188),("unlock",outer+0x188),("lock",outer+0x188)]
+                            want.extend(("list_virtual",obj) for obj in list_objects[:count])
+                            want.append(("unlock",outer+0x188))
+                            if member_present:want.append(("member_virtual",member))
+                            want.append(("sync_teardown",outer+0x168))
+                            assert tail_trace==want,(count,offset,member_present,tail_trace,want)
+                            assert list_dispatch==[(obj,count-j-1) for j,obj in enumerate(list_objects[:count])]
+                            assert bytes(re.mem_read(outer-8,0x210))==bytes(expected)
+                            for obj,mi in zip(list_objects,expected_members):
+                                assert bytes(re.mem_read(obj-8,len(mi)))==mi
+                            list_cases.append({"initial_count":count,"intrusive_offset":offset,
+                                "member_present":member_present,"final_count":0,
+                                "virtual_dispatch_order":[hex(obj) for obj,_ in list_dispatch],
+                                "count_at_dispatch":[n for _,n in list_dispatch],
+                                "sentinel_restored":True,"all_memory_verified":True})
+                assert len(list_cases)==12
+                active_state_cfg=reachable(0x03868eb8,0x03869200)
+                active_state_sites={int(r["va"],16) for r in active_state_cfg["instructions"]}
+                assert {0x03868ed4,0x03868ee4,0x03868ef0,0x03868ef8,0x03868f00}<=active_state_sites
+                list_proof={"cases":list_cases,"native_intrusive_unlink_verified":True,
+                    "receiver_offset_verified":True,"list_count_before_virtual_dispatch_verified":True,
+                    "virtual_teardown_fixture":True,"sync_teardown_fixture":True,
+                    "active_state_cfg":active_state_cfg,"active_state_dynamic_verified":False,
+                    "production_ownership_verified":False,"promotion_authorized":False}
+                selection_proof["native_tail_nonempty_list_proof"]=list_proof
+                print("REMAKE_TAIL_NONEMPTY_LIST_PROOF",json.dumps(list_proof),flush=True)
                 selection_proof["native_tail_destructor_dynamic_proof"]=tail_dynamic
                 print("REMAKE_TAIL_DESTRUCTOR_DYNAMIC_PROOF",json.dumps(tail_dynamic),flush=True)
                 selection_proof["native_outer_cleanup_entry_proof"]=entry_proof
