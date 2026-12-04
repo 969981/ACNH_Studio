@@ -2387,6 +2387,72 @@ def main():
                     "candidate_filter":"zero offset-to-top, null or relocated RTTI, 18 contiguous executable relocations",
                     "candidate_filter_complete":False,"receiver_identity_verified":False,"ownership_verified":False,
                     "candidates":slot_pairs,"promotion_authorized":False}
+                # A zero raw word is not a zero Itanium header when a
+                # relocation replaces it at load time. Exclude interior slots
+                # whose preceding words are themselves relocated code pointers.
+                refined_pairs=[]
+                rejected_headers=[]
+                for row in slot_pairs:
+                    ap=int(row["address_point"],16)-BASE
+                    if ap-16 in rel or ap-8 in code_targets:
+                        rejected_headers.append(row["address_point"]);continue
+                    refined_pairs.append(row)
+                refined_groups=defaultdict(list)
+                for row in refined_pairs:
+                    refined_groups[(row["release_target"],row["match_target"])].append(row["address_point"])
+                assert len(refined_pairs)+len(rejected_headers)==len(slot_pairs)
+                # Find exact ADR/ADRP materializations of both manager lists
+                # and their adjacent lock. Keep original windows, without
+                # assuming that nearby stores prove a registration routine.
+                global_targets={list_a-BASE:"list_a",list_b-BASE:"list_b",lock_obj-BASE:"lock"}
+                global_pages={v&~4095 for v in global_targets}
+                global_refs=[];seen_refs=set()
+                def add_global_ref(kind,pc,site,target):
+                    key=(kind,pc,site,target)
+                    if key in seen_refs:return
+                    seen_refs.add(key)
+                    global_refs.append({"kind":kind,"role":global_targets[target],
+                        "site":hx(site),"materialization":hx(pc),"target":hx(target),
+                        "window":window(BASE+max(start,pc-16),BASE+min(start+len(code),site+80))})
+                for j,(word,) in enumerate(struct.iter_unpack("<I",code)):
+                    pc=start+j*4
+                    adr=adr_target(word,pc)
+                    if adr in global_targets:add_global_ref("adr",pc,pc,adr)
+                    page=adrp_target(word,pc)
+                    if page not in global_pages:continue
+                    rd=word&31
+                    for step in range(1,13):
+                        off=(j+step)*4
+                        if off+4>len(code):break
+                        q=struct.unpack_from("<I",code,off)[0]
+                        if q&0x7c000000==0x14000000 or q&0xfffffc1f in (0xd61f0000,0xd63f0000,0xd65f0000):break
+                        if q&0x9f000000==0x90000000 and q&31==rd:break
+                        if (q>>5)&31!=rd:continue
+                        ai=add_imm(q)
+                        if ai and page+ai["imm"] in global_targets:
+                            add_global_ref("adrp_add",pc,pc+step*4,page+ai["imm"])
+                        if q&0xffc00000 in (0xf9400000,0xf9000000,0xb9400000,0xb9000000):
+                            scale=8 if q>>30==3 else 4
+                            target=page+((q>>10)&4095)*scale
+                            if target in global_targets:
+                                add_global_ref("adrp_memory",pc,pc+step*4,target)
+                        if q&31==rd:break
+                assert any(r["site"]=="0x038CB6E4" and r["role"]=="list_a" for r in global_refs)
+                assert any(r["site"]=="0x038CB7A0" and r["role"]=="list_b" for r in global_refs)
+                assert any(r["site"]=="0x038CB6D0" and r["role"]=="lock" for r in global_refs)
+                global_counts={role:sum(r["role"]==role for r in global_refs) for role in global_targets.values()}
+                resource_type_proof={"initial_address_points":len(slot_pairs),"refined_address_points":len(refined_pairs),
+                    "rejected_interior_header_candidates":len(rejected_headers),"refined_distinct_slot_pairs":len(refined_groups),
+                    "global_reference_counts":global_counts,"global_references":global_refs,
+                    "refined_candidates":refined_pairs,"receiver_identity_verified":False,
+                    "registration_write_verified":False,"ownership_verified":False,"promotion_authorized":False}
+                selection_proof["native_resource_type_refinement"]=resource_type_proof
+                print("REMAKE_RESOURCE_TYPE_REFINEMENT",json.dumps({k:v for k,v in resource_type_proof.items()
+                    if k not in ("global_references","refined_candidates")}),flush=True)
+                print("REMAKE_RESOURCE_GLOBAL_REFS",json.dumps(global_refs[:80]),flush=True)
+                print("REMAKE_RESOURCE_REFINED_PAIR_SAMPLE",json.dumps([
+                    {"release_target":k[0],"match_target":k[1],"address_points":v[:8],"count":len(v)}
+                    for k,v in sorted(refined_groups.items(),key=lambda p:(-len(p[1]),p[0]))[:24]]),flush=True)
                 selection_proof["native_resource_vtable_candidate_inventory"]=pair_inventory
                 print("REMAKE_RESOURCE_VTABLE_CANDIDATES",json.dumps({k:v for k,v in pair_inventory.items() if k!="candidates"}),flush=True)
                 print("REMAKE_RESOURCE_VTABLE_PAIR_SAMPLE",json.dumps([
