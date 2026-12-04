@@ -25,8 +25,9 @@ jobs:
       - name: Install Blender
         run: |
           sudo apt-get update -qq -o Acquire::Retries=3
-          sudo apt-get install -y --no-install-recommends -o Acquire::Retries=3 blender
+          sudo apt-get install -y --no-install-recommends -o Acquire::Retries=3 blender python3-numpy
           blender --version
+          blender -b --python-exit-code 1 --python-expr 'import numpy; print("BLENDER_NUMPY", numpy.__version__)'
       - name: Render original geometry with derived base-color materials
         run: blender -b --python-exit-code 1 --python Scripts/render_studio_structure_previews.py -- --input audit/preview --output result
       - name: Verify rendered PNG identities
