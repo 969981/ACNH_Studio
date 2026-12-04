@@ -2446,6 +2446,49 @@ def main():
                     "global_reference_counts":global_counts,"global_references":global_refs,
                     "refined_candidates":refined_pairs,"receiver_identity_verified":False,
                     "registration_write_verified":False,"ownership_verified":False,"promotion_authorized":False}
+                # Recover the exact append suffix, separately from the
+                # unresolved allocation/construction and registration entry.
+                append_entry=0x038cb5b0;append_end=0x038cb5dc
+                append_cfg=reachable(append_entry,append_end)
+                assert bl_target(0x038cb5ac)==0x038c6ffc
+                assert len(append_cfg["instructions"])==11
+                assert append_cfg["exits"] and all(e.get("target")==hex(append_end) for e in append_cfg["exits"])
+                assert decode_at(0x038cb5cc).op_str=="x0, [x10, x9, lsl #3]"
+                assert decode_at(0x038cb5d8).op_str=="w9, [x8]"
+                for ins in append_cfg["instructions"]:mmap_orig(int(ins["va"],16))
+                append_cases=[]
+                for capacity in range(5):
+                    for count in range(capacity+1):
+                        original_array=struct.pack("<6Q",*[0x11110000+i for i in range(6)])
+                        me.mem_write(arr_a-8,bytes([0xa5])*8+original_array+bytes([0xa5])*8)
+                        me.mem_write(list_a,struct.pack("<IIQ",count,capacity,arr_a))
+                        before_header=bytes(me.mem_read(list_a,16))
+                        expected_array=bytearray(original_array)
+                        expected_count=count
+                        if count<capacity:
+                            struct.pack_into("<Q",expected_array,count*8,ma)
+                            expected_count+=1
+                        me.reg_write(UC_ARM64_REG_X0,ma)
+                        me.reg_write(UC_ARM64_REG_SP,msp)
+                        me.emu_start(append_entry,append_end,count=64)
+                        assert me.reg_read(UC_ARM64_REG_PC)==append_end
+                        assert bytes(me.mem_read(list_a,16))==struct.pack("<IIQ",expected_count,capacity,arr_a)
+                        assert bytes(me.mem_read(arr_a-8,64))==bytes([0xa5])*8+bytes(expected_array)+bytes([0xa5])*8
+                        append_cases.append({"count_before":count,"capacity":capacity,"count_after":expected_count,
+                            "object_appended":count<capacity,"header_and_guards_verified":True})
+                assert len(append_cases)==15
+                constructor_target=bl_target(0x038cb5ac)
+                constructor_cfg=reachable(constructor_target,constructor_target+0x1000)
+                registration_proof={"append_cfg":append_cfg,"append_cases":append_cases,
+                    "native_append_suffix_executed":True,"capacity_checked":True,
+                    "candidate_constructor_target":hex(constructor_target),"candidate_constructor_cfg":constructor_cfg,
+                    "registration_entry_window":window(0x038cb480,0x038cb610),
+                    "unregister_window":window(0x038ca900,0x038cab00),
+                    "global_init_window":window(0x038cbb00,0x038cbc10),
+                    "full_registration_entry_verified":False,"registered_object_vptr_verified":False,
+                    "ownership_verified":False,"promotion_authorized":False}
+                selection_proof["native_resource_registration_proof"]=registration_proof
+                print("REMAKE_RESOURCE_REGISTRATION_PROOF",json.dumps(registration_proof),flush=True)
                 selection_proof["native_resource_type_refinement"]=resource_type_proof
                 print("REMAKE_RESOURCE_TYPE_REFINEMENT",json.dumps({k:v for k,v in resource_type_proof.items()
                     if k not in ("global_references","refined_candidates")}),flush=True)
