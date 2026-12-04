@@ -4072,6 +4072,130 @@ def main():
                 assert len(main_callback_cases)==6
                 main_callback_proof={"cases":main_callback_cases,"native_forwarding_thunks_executed":True,
                     "callback_adapter_calls":0,"actual_member_type_verified":False,"promotion_authorized":False}
+                # Original first internal cleanup: nonnull global, indexed
+                # lookup, lifecycle gates, lazy initialization and final call.
+                # The imported TLS/guard routines and unresolved virtual
+                # callbacks are explicitly modeled, not claimed as recovered.
+                re=Uc(UC_ARCH_ARM64,UC_MODE_ARM);rpages=set()
+                re.mem_map(rf,0x10000,UC_PROT_READ|UC_PROT_WRITE|UC_PROT_EXEC)
+                for ins in first_graph["instructions"]:rmap(int(ins["va"],16))
+                index_got=got_at(0x03407528,0x0340752c)
+                guard_got=got_at(0x034075d8,0x034075e0)
+                singleton_got=got_at(0x034075f0,0x034075fc)
+                init_vptr_got=got_at(0x03407654,0x0340765c)
+                init_vptr=relative(init_vptr_got)
+                assert isinstance(init_vptr,int)
+                init_vptr=BASE+init_vptr+16
+                tls_import=bl_target(0x03407588)
+                guard_enter=bl_target(0x03407648);guard_exit=bl_target(0x03407670)
+                final_cleanup=bl_target(0x03407628)
+                assert (tls_import,guard_enter,guard_exit,final_cleanup)==(0x040033a0,0x040030d0,0x040030e0,0x00901830)
+                for va in (first_got,index_got,guard_got,singleton_got,init_vptr_got,tls_got,
+                           tls_import,guard_enter,guard_exit,final_cleanup):rmap(va)
+                cell=rf+0x100;idcell=rf+0x200;guard=rf+0x300;singleton=rf+0x350;field=rf+0x400
+                root=rf+0x1000;table=rf+0x2000;array=rf+0x3000;candidate=rf+0x4000
+                tls_root=rf+0x5000;tls_ctx=rf+0x6000;vt=rf+0x7000;cb60=rf+0x7100;cb20=rf+0x7200
+                eptr(first_got,cell);eptr(index_got,idcell);eptr(guard_got,guard)
+                eptr(singleton_got,singleton);eptr(init_vptr_got,init_vptr-16)
+                eptr(tls_got,rf+0x380);eptr(rf+0x380,tls_root)
+                eptr(vt+0x60,cb60);eptr(vt+0x20,cb20)
+                first_trace=[];first_params=[0,0,0]
+                def first_boundary(uc,addr,size,user):
+                    x0=uc.reg_read(UC_ARM64_REG_X0);x1=uc.reg_read(UC_ARM64_REG_X1)
+                    if addr==tls_import:
+                        assert x0==0x1357;first_trace.append("tls")
+                        result=tls_ctx
+                    elif addr==cb60:
+                        assert x0==tls_ctx;first_trace.append("v60");result=first_params[0]
+                    elif addr==cb20:
+                        assert x0==candidate and x1==singleton
+                        first_trace.append("v20");result=first_params[1]
+                    elif addr==guard_enter:
+                        assert x0==guard;first_trace.append("guard_enter");result=first_params[2]
+                    elif addr==guard_exit:
+                        assert x0==guard;first_trace.append("guard_exit");result=0
+                    else:
+                        assert addr==final_cleanup and x0==candidate
+                        first_trace.append("final_cleanup");result=0
+                    uc.reg_write(UC_ARM64_REG_X0,result)
+                    uc.reg_write(UC_ARM64_REG_PC,uc.reg_read(UC_ARM64_REG_X30))
+                for va in (tls_import,cb60,cb20,guard_enter,guard_exit,final_cleanup):
+                    re.hook_add(unicorn.UC_HOOK_CODE,first_boundary,begin=va,end=va)
+                first_cases=[]
+                index_id=0x200001
+                # Cross the selector lookup with all significant global modes.
+                for mode in (0,1,2,0xffffffff):
+                    for lookup_case in ("zero_index","missing","disabled","id_mismatch","hit"):
+                        for category,level,pred,field_match in ((0,16,1,True),(0,17,1,True),
+                            (1,17,1,True),(2,17,1,True),(3,17,0,True),
+                            (4,17,1,False),(5,17,1,True)):
+                            ri=bytearray(0x600);ci=bytearray(0x300)
+                            struct.pack_into("<Q",ri,0x1c0,table)
+                            struct.pack_into("<I",ri,0x288,mode)
+                            struct.pack_into("<I",ri,0x5e8,category)
+                            struct.pack_into("<Q",ci,0,vt)
+                            struct.pack_into("<I",ci,0x248,2 if lookup_case=="disabled" else 0)
+                            struct.pack_into("<I",ci,0x230,index_id+(lookup_case=="id_mismatch"))
+                            struct.pack_into("<I",ci,0x274,0x1234)
+                            eptr(cell,root);eptr(table+8,array)
+                            re.mem_write(array,bytes(0x800))
+                            eptr(array+((index_id>>17)&0x7ff8),0 if lookup_case=="missing" else candidate)
+                            re.mem_write(idcell,struct.pack("<I",0 if lookup_case=="zero_index" else index_id))
+                            re.mem_write(root,bytes(ri));re.mem_write(candidate,bytes(ci))
+                            eptr(tls_ctx,vt);re.mem_write(tls_root+0x68,struct.pack("<I",0x1357))
+                            eptr(singleton,0x99887766);re.mem_write(guard,b"\x01")
+                            input_image=bytes([0xa5])*8+struct.pack("<I",0x1234 if field_match else 0x5678)+bytes([0xa5])*8
+                            re.mem_write(field-8,input_image)
+                            first_params[:]=[level,pred,0];first_trace.clear()
+                            re.reg_write(UC_ARM64_REG_X0,field);re.reg_write(UC_ARM64_REG_SP,rsp)
+                            re.reg_write(UC_ARM64_REG_X30,rstop);re.emu_start(0x03407504,rstop,count=8192)
+                            assert re.reg_read(UC_ARM64_REG_PC)==rstop and re.reg_read(UC_ARM64_REG_SP)==rsp
+                            mode_active=mode in (1,0xffffffff)
+                            gate=mode_active and (level<17 or (category<=4 and bool((0x1a>>category)&1)))
+                            hit=lookup_case=="hit"
+                            want=["tls","v60"] if mode_active else []
+                            if hit:
+                                want.append("v20")
+                                if gate and pred and field_match:want.append("final_cleanup")
+                            assert first_trace==want,(mode,lookup_case,category,level,pred,field_match,first_trace,want)
+                            assert bytes(re.mem_read(field-8,len(input_image)))==input_image[:8]+bytes(4)+input_image[12:]
+                            assert bytes(re.mem_read(root,len(ri)))==bytes(ri)
+                            assert bytes(re.mem_read(candidate,len(ci)))==bytes(ci)
+                            first_cases.append({"mode":mode,"lookup":lookup_case,"category":category,"level":level,
+                                "predicate":pred,"field_match":field_match,"final_call":int("final_cleanup" in want),
+                                "memory_verified":True})
+                assert len(first_cases)==140
+                lazy_cases=[]
+                # Cold guard path: preserve the real conditional singleton
+                # vptr initialization and the paired external guard calls.
+                eptr(cell,root);re.mem_write(root+0x288,struct.pack("<I",1))
+                re.mem_write(root+0x5e8,struct.pack("<I",1))
+                re.mem_write(idcell,struct.pack("<I",index_id))
+                eptr(array+((index_id>>17)&0x7ff8),candidate)
+                re.mem_write(candidate+0x248,bytes(4))
+                re.mem_write(candidate+0x230,struct.pack("<I",index_id))
+                for acquire in (0,1):
+                    for field_value in (0,0x1234):
+                        re.mem_write(guard,b"\x00");eptr(singleton,0x99887766)
+                        re.mem_write(field,struct.pack("<I",field_value))
+                        first_params[:]=[16,1,acquire];first_trace.clear()
+                        re.reg_write(UC_ARM64_REG_X0,field);re.reg_write(UC_ARM64_REG_SP,rsp)
+                        re.reg_write(UC_ARM64_REG_X30,rstop);re.emu_start(0x03407504,rstop,count=8192)
+                        assert re.reg_read(UC_ARM64_REG_PC)==rstop and re.reg_read(UC_ARM64_REG_SP)==rsp
+                        want=["tls","v60","guard_enter"]+(["guard_exit"] if acquire else [])+["v20"]
+                        if field_value==0x1234:want.append("final_cleanup")
+                        assert first_trace==want,(acquire,field_value,first_trace,want)
+                        assert struct.unpack("<Q",bytes(re.mem_read(singleton,8)))[0]==(init_vptr if acquire else 0x99887766)
+                        assert bytes(re.mem_read(field,4))==bytes(4)
+                        lazy_cases.append({"acquire":acquire,"field_value":field_value,"trace":list(first_trace)})
+                first_dynamic={"entry":"0x3407504","cases":first_cases,"lazy_cases":lazy_cases,
+                    "native_nonnull_global_path_executed":True,"native_index_and_state_gates_executed":True,
+                    "native_lazy_singleton_write_verified":True,"virtual_callback_fixture":True,
+                    "tls_guard_import_fixture":True,"final_cleanup_fixture":True,
+                    "final_cleanup_target":hex(final_cleanup),"final_cleanup_window":window(final_cleanup,final_cleanup+0x100),
+                    "production_ownership_verified":False,"promotion_authorized":False}
+                selection_proof["native_first_internal_cleanup_proof"]=first_dynamic
+                print("REMAKE_FIRST_INTERNAL_CLEANUP_PROOF",json.dumps(first_dynamic),flush=True)
                 selection_proof["native_main_callback_proof"]=main_callback_proof
                 print("REMAKE_MAIN_CALLBACK_PROOF",json.dumps(main_callback_proof),flush=True)
                 selection_proof["native_sync_teardown_proof"]=sync_dynamic
