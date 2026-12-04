@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - Scripts/audit_studio_room_instance_evidence.py
+      - Scripts/audit_studio_room_native_fields.py
       - .github/workflows/studio-room-instance-evidence.yml
   workflow_dispatch:
 permissions:
@@ -42,6 +43,13 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m pip install -r Scripts/requirements-media.txt
+      - name: Verify native constructor typed CRC names independently
+        run: python Scripts/audit_studio_room_native_fields.py --inventory inventory --upstream upstream --output native-result
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studio-room-native-field-evidence-v1
+          path: native-result/
+          if-no-files-found: error
       - run: python Scripts/audit_studio_room_instance_evidence.py --inventory inventory --profiles profiles --upstream upstream --output result
       - name: Verify original record accounting and packed byte roundtrip
         run: |
