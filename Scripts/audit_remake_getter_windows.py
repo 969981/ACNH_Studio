@@ -4333,6 +4333,63 @@ def main():
                     "second_cleanup_adapter_calls":0,"virtual_predicates_fixture":True,
                     "tls_guard_import_fixture":True,"production_ownership_verified":False,
                     "promotion_authorized":False}
+                # Bounded executable-wide scan for materializations of the
+                # recovered large field offset. Track ADD/SUB immediates and
+                # register copies along straight-line fallthrough only;
+                # report candidate receiver identities separately.
+                counter_refs=[];counter_seen=set();counter_seeds=0
+                for j,(word,) in enumerate(struct.iter_unpack("<I",code)):
+                    if word&0xff000000!=0x91000000:continue
+                    if not word&(1<<22) or ((word>>10)&0xfff) not in (0x30,0x31,0x32):continue
+                    seed=add_imm(word)
+                    if not seed or seed["rd"]==31:continue
+                    counter_seeds+=1
+                    seed_va=BASE+start+j*4
+                    tracked={"x"+str(seed["rd"]):seed["imm"]}
+                    for step in range(1,25):
+                        va=seed_va+step*4
+                        if va-BASE>=start+len(code) or not tracked:break
+                        ins=decode_at(va);m=ins.mnemonic;ops=ins.operands
+                        if m in ("b","bl","blr","br","ret","eret","brk","udf"):break
+                        for op in ops:
+                            if op.type!=ARM64_OP_MEM or op.mem.index or ins.writeback:continue
+                            reg=ins.reg_name(op.mem.base)
+                            if reg not in tracked or tracked[reg]+op.mem.disp!=count_off:continue
+                            key=(seed_va,va)
+                            if key in counter_seen:continue
+                            counter_seen.add(key)
+                            role="read" if m.startswith("ld") else "write" if m.startswith("st") else "other"
+                            counter_refs.append({"seed":hex(seed_va),"site":hex(va),"role":role,
+                                "instruction":m+" "+ins.op_str,
+                                "base_register":reg,"effective_offset":hex(count_off),
+                                "window":window(max(BASE+start,seed_va-12),min(BASE+start+len(code),va+36))})
+                        before=dict(tracked)
+                        for reg in ins.regs_access()[1]:
+                            tracked.pop(canonical(ins.reg_name(reg)),None)
+                        if len(ops)==3 and m in ("add","sub") and ops[0].type==ARM64_OP_REG and ops[1].type==ARM64_OP_REG and ops[2].type==ARM64_OP_IMM:
+                            dst=ins.reg_name(ops[0].reg);src=ins.reg_name(ops[1].reg)
+                            ai=add_imm(int.from_bytes(ins.bytes,"little")^(0x40000000 if m=="sub" else 0))
+                            if ai and dst.startswith("x") and src in before:
+                                tracked[dst]=before[src]+(ai["imm"] if m=="add" else -ai["imm"])
+                        elif m=="mov" and len(ops)==2 and all(o.type==ARM64_OP_REG for o in ops):
+                            dst=ins.reg_name(ops[0].reg);src=ins.reg_name(ops[1].reg)
+                            if dst.startswith("x") and src in before:tracked[dst]=before[src]
+                counter_sites={int(row["site"],16) for row in counter_refs}
+                assert {0x009018b8,0x009018c8}<=counter_sites
+                # Preserve neighboring original entry evidence separately:
+                # adjacency alone is not proof of a complementary operation.
+                adjacent_counter_cfg=reachable(0x00901910,0x00901b10)
+                counter_inventory={"offset":hex(count_off),"seed_count":counter_seeds,
+                    "candidate_reference_count":len(counter_refs),"unique_sites":len(counter_sites),
+                    "read_sites":sorted({r["site"] for r in counter_refs if r["role"]=="read"}),
+                    "write_sites":sorted({r["site"] for r in counter_refs if r["role"]=="write"}),
+                    "references":counter_refs,"adjacent_entry_cfg":adjacent_counter_cfg,
+                    "known_decrement_sites_verified":True,
+                    "scope":"ADD shifted immediate seeds 0x30000/0x31000/0x32000; 24-instruction fallthrough, no indexed addressing or interprocedural tracking",
+                    "receiver_identity_verified":False,"increment_verified":False,
+                    "initialization_verified":False,"promotion_authorized":False}
+                selection_proof["native_internal_counter_inventory"]=counter_inventory
+                print("REMAKE_INTERNAL_COUNTER_INVENTORY",json.dumps(counter_inventory),flush=True)
                 selection_proof["native_second_internal_cleanup_proof"]=second_proof
                 print("REMAKE_SECOND_INTERNAL_CLEANUP_PROOF",json.dumps(second_proof),flush=True)
                 selection_proof["native_first_internal_cleanup_proof"]=first_dynamic
