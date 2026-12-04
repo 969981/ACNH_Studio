@@ -1,0 +1,97 @@
+name: Studio room layout browser V2
+on:
+  pull_request:
+    paths:
+      - Scripts/build_studio_room_layout_browser_v2.py
+      - Scripts/studio_room_layout_browser_v2.html
+      - .github/workflows/studio-room-layout-browser-v2.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: Scripts
+      - uses: actions/checkout@v4
+        with:
+          repository: 969981/ACNH_Resources
+          ref: 8070bdffdaf57066e76b022e2f0b18d8220510f5
+          path: upstream
+          filter: blob:none
+          sparse-checkout: Scripts
+          lfs: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: studio-room-layout-browser-v1
+          run-id: 47286655810
+          github-token: ${{ github.token }}
+          path: browser
+      - uses: actions/download-artifact@v4
+        with:
+          name: studio-room-rotation-evidence-v1
+          run-id: 47299077064
+          github-token: ${{ github.token }}
+          path: rotation
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r Scripts/requirements-media.txt playwright
+      - run: python -m playwright install chromium
+      - run: python Scripts/build_studio_room_layout_browser_v2.py --browser browser --rotation rotation --upstream upstream --output result
+      - name: Test all rooms and space classifications in real Chromium
+        run: |
+          python - <<'PY'
+          import json,hashlib,pathlib,collections
+          from playwright.sync_api import sync_playwright
+          p=pathlib.Path("result")
+          m=json.loads((p/"manifest.json").read_text())
+          for n,d in m["files"].items():assert hashlib.sha256((p/n).read_bytes()).hexdigest()==d
+          rooms=json.loads((p/"room-browser-v2-data.json").read_text())
+          assert len(rooms)==426 and not m["ground_footprint_verified"] and not m["rotation_angle_verified"]
+          assert not m["spatial_function_evidence"]["layer_to_wall_type_verified"]
+          with sync_playwright() as pw:
+              b=pw.chromium.launch(headless=True)
+              page=b.new_page()
+              errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
+              page.goto((p/"index.html").resolve().as_uri())
+              assert page.locator("#room option").count()==426
+              default_count=0;extent_count=0;total=0
+              page.check("#extent")
+              for r in rooms:
+                  page.select_option("#room",r["stem"])
+                  expected=sum(x["role"]=="furniture" and x["space_class"]!="room_marker" for x in r["placements"])
+                  ordinary=sum(x["space_class"]=="ordinary_size" for x in r["placements"])
+                  assert page.locator("#plot circle").count()==page.locator("#rows tr").count()==expected
+                  assert page.locator("#plot rect[data-candidate]").count()==ordinary
+                  default_count+=expected;extent_count+=ordinary
+              page.check("#markers");page.check("#facilities")
+              for r in rooms:
+                  page.select_option("#room",r["stem"])
+                  assert page.locator("#plot circle").count()==page.locator("#rows tr").count()==len(r["placements"])
+                  total+=len(r["placements"])
+              class_checks=0
+              for cls in ("wall_size","rug_size","room_marker","facility_reference","ordinary_size"):
+                  r=next(x for x in rooms if any(y["space_class"]==cls for y in x["placements"]))
+                  page.select_option("#room",r["stem"])
+                  page.select_option("#space",cls)
+                  assert page.locator("#rows tr").count()==sum(y["space_class"]==cls for y in r["placements"])
+                  if cls!="ordinary_size":assert page.locator("#plot rect[data-candidate]").count()==0
+                  class_checks+=1
+              page.select_option("#space","all")
+              page.uncheck("#markers");page.uncheck("#facilities")
+              page.screenshot(path=str(p/"browser-v2-preview.png"),full_page=True)
+              assert (default_count,extent_count,total)==(5271,4556,6961)
+              assert not errors,errors
+              b.close()
+              print("ROOM_BROWSER_V2_CHROMIUM",json.dumps({"rooms":426,"default_records":default_count,"extent_candidates":extent_count,"all_records":total,"class_checks":class_checks,"errors":len(errors)}))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studio-room-layout-browser-v2
+          path: result/
+          if-no-files-found: error
