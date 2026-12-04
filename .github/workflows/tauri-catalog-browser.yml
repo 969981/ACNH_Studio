@@ -133,6 +133,50 @@ jobs:
         working-directory: apps/studio
       - name: Run real WebView IPC smoke
         run: python Scripts/check_tauri_webview.py
+      - name: Build deterministic bridge release candidate
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          python - <<'PY'
+          import hashlib,json,pathlib,zipfile
+          base=pathlib.Path("derived/studio/3.0.3/bridge-variants-v1")
+          raw=(base/"bridge-variants.json").read_bytes()
+          assert hashlib.sha256(raw).hexdigest()=="c31581392da829cf33a232d00425ac6759690f081ce32adaab399f109cc7d8fc"
+          groups=json.loads(raw)["groups"]
+          expected={"bridge-variants.json":hashlib.sha256(raw).hexdigest()}
+          for group in groups:
+              for v in group["variants"]:
+                  p=pathlib.PurePosixPath(v["source_path"])
+                  assert not p.is_absolute() and ".." not in p.parts and p.as_posix() not in expected
+                  expected[p.as_posix()]=v["glb_sha256"]
+          assert len(expected)==49
+          assert {p.relative_to(base).as_posix() for p in base.rglob("*") if p.is_file()}==set(expected)
+          out=pathlib.Path("bridge-release-candidate")
+          out.mkdir(exist_ok=True)
+          bundle=out/"bridge-variants-v1.zip"
+          with zipfile.ZipFile(bundle,"w",compression=zipfile.ZIP_STORED) as z:
+              for rel,digest in sorted(expected.items()):
+                  data=(base/rel).read_bytes()
+                  assert hashlib.sha256(data).hexdigest()==digest
+                  entry=zipfile.ZipInfo(base.as_posix()+"/"+rel,date_time=(1980,1,1,0,0,0))
+                  entry.create_system=3
+                  entry.external_attr=0o100644<<16
+                  z.writestr(entry,data)
+          with zipfile.ZipFile(bundle) as z:
+              assert z.testzip() is None and len(z.namelist())==49
+              for rel,digest in expected.items():
+                  assert hashlib.sha256(z.read(base.as_posix()+"/"+rel)).hexdigest()==digest
+          with bundle.open("rb") as f:
+              digest=hashlib.file_digest(f,"sha256").hexdigest()
+          (out/"SHA256SUMS.txt").write_text(digest+"  "+bundle.name+"\n",encoding="ascii")
+          print("BRIDGE_VARIANT_RELEASE_CANDIDATE",digest,49)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Linux'
+        with:
+          name: studio-bridge-variants-v1-release-candidate
+          path: bridge-release-candidate/
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: studio-desktop-debug-${{ matrix.os }}
